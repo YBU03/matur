@@ -10,13 +10,14 @@ import { simpanPromo, arsipPromo } from "@/lib/promo-actions";
 import { tanya } from "@/components/dialog-tanya";
 import { Badge, BarisAngka, HeaderHalaman, Kartu, KartuAngka, Kosong, tabKelas, tabel, tombolAksi, tombolHeaderUtama } from "@/components/ui-halaman";
 import { KANAL_PROMO, syaratPromo, LABEL_STATUS, NAMA_HARI, PRESET_JAM, SEMUA_HARI, cekSlot, diLuarJam, hargaPromo, jamLegacy, labelKuota, labelNilai, labelWaktu, pesanRamah, rentangTanggal, slotPromo, statusPromo, urutkanPromo, type StatusPromo } from "@/lib/promo-tampilan";
-import type { Promo, PemakaianPromo, AturanPromo, KuotaPromoHarian, SlotPromo } from "@/lib/promo";
+import type { Promo, PemakaianPromo, AturanPromo, SlotPromo } from "@/lib/promo";
+import { PromoPerforma } from "./performa";
+import type { DataPerforma } from "@/lib/promo-performa";
 type Opsi = { id: string; nama: string };
 const input =
   "w-full rounded-xl border border-matur-200 bg-white px-3 py-2 text-sm text-kopi-900 outline-none focus:border-matur-500 focus:ring-2 focus:ring-matur-100";
 const NADA_STATUS = { berjalan: "hijau", terjadwal: "biru", selesai: "netral", nonaktif: "kuning" } as const;
 const GARIS_STATUS: Record<StatusPromo, string> = { berjalan: "bg-emerald-500", terjadwal: "bg-sky-500", selesai: "bg-stone-300", nonaktif: "bg-amber-400" };
-const bayar = (n: number) => (Number(n) ? rp(n) : "Rp0");
 const TAB: ("semua" | "arsip" | StatusPromo)[] = ["semua", "berjalan", "terjadwal", "nonaktif", "selesai", "arsip"];
 
 function Bagian({ no, judul, keterangan, children, warna = "border-matur-100 bg-white" }: { no: number; judul: string; keterangan?: string; children: ReactNode; warna?: string }) {
@@ -116,7 +117,8 @@ export function PromoPanel({
   variants,
   laporan,
   kategori = [],
-  kuotaHarian = [],
+  performa,
+  selectedCampaign = "",
   error,
   bisaEdit,
   spv,
@@ -130,7 +132,8 @@ export function PromoPanel({
   variants: (Opsi & { menu_id: string; grup: string })[];
   laporan: PemakaianPromo[];
   kategori?: Opsi[];
-  kuotaHarian?: KuotaPromoHarian[];
+  performa?: DataPerforma | null;
+  selectedCampaign?: string;
   error?: string;
   bisaEdit: boolean;
   spv: boolean;
@@ -372,118 +375,7 @@ export function PromoPanel({
         ) : null}
       </section>
 
-      <Kartu judul="Pemakaian promo · Accounting" keterangan="Diskon promo sudah termasuk diskon transaksi pada laporan penjualan. Void/hapus tidak masuk total. Hari operasional berganti pukul 03.00 WIB.">
-        <form className="grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap">
-          <label className="text-xs font-semibold text-stone-600">
-            Dari
-            <input className={`${input} mt-1`} type="date" name="dari" defaultValue={dari} />
-          </label>
-          <label className="text-xs font-semibold text-stone-600">
-            Sampai
-            <input className={`${input} mt-1`} type="date" name="sampai" defaultValue={sampai} />
-          </label>
-          <label className="col-span-2 text-xs font-semibold text-stone-600 sm:min-w-48">
-            Outlet
-            <select className={`${input} mt-1`} name="outlet" defaultValue={outlet}>
-              {!spv && <option value="">Semua outlet</option>}
-              {outlets.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.nama}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button className="col-span-2 rounded-xl bg-matur-500 px-4 py-2 text-sm font-semibold text-white hover:bg-matur-600 sm:col-span-1">Tampilkan</button>
-        </form>
-        <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-          {([["Transaksi lunas", String(aktif.length)], ["Item promo", String(aktif.reduce((s, r) => s + Number(r.qty), 0))], ["Diskon promo", rp(totalDiskon)]] as const).map(([l, v]) => (
-            <div key={l} className="rounded-xl bg-matur-50 px-2 py-2.5">
-              <p className="text-[11px] text-stone-500">{l}</p>
-              <p className="truncate font-extrabold tabular-nums text-kopi-900">{v}</p>
-            </div>
-          ))}
-        </div>
-        {kuotaHarian.length > 0 && (
-          <div className="mt-4 space-y-2">
-            <h3 className="text-sm font-bold text-kopi-900">🎟️ Kuota per hari</h3>
-            <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-              {kuotaHarian.map((k, i) => {
-                const pct = Math.min(100, Math.round((k.terpakai / k.kuota) * 100));
-                return (
-                  <div key={i} className={`rounded-xl border p-3 text-sm ${k.habis_at ? "border-emerald-200 bg-emerald-50/50" : "border-stone-100 bg-white"}`}>
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="truncate font-semibold text-kopi-900">{k.promo}</p>
-                        <p className="truncate text-xs text-stone-500">{rentangTanggal(k.tanggal, k.tanggal)} · {k.outlet}{k.menu ? ` · ${k.menu}` : ""}</p>
-                      </div>
-                      {k.habis_at ? <Badge nada="hijau">✅ Habis {new Date(k.habis_at).toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" })}</Badge> : <Badge nada="biru">Sisa {Math.max(k.kuota - k.terpakai, 0)}</Badge>}
-                    </div>
-                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-stone-100">
-                      <div className={`h-full rounded-full ${k.habis_at ? "bg-emerald-500" : pct >= 80 ? "bg-amber-400" : "bg-matur-400"}`} style={{ width: `${pct}%` }} />
-                    </div>
-                    <p className="mt-1 text-xs tabular-nums text-stone-600">Terpakai {k.terpakai} / {k.kuota}</p>
-                  </div>
-                );
-              })}
-            </div>
-            <p className="text-[11px] text-stone-500">Jam habis = jam transaksi yang memakai kuota terakhir. Transaksi void/hapus tidak dihitung.</p>
-          </div>
-        )}
-        {laporan.length ? (
-          <>
-            <ul className="mt-4 space-y-2 md:hidden">
-              {laporan.map((r) => (
-                <li key={r.id} className="rounded-xl border border-stone-100 p-3 text-sm">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="font-semibold text-kopi-900 [overflow-wrap:anywhere]">{r.promo}</p>
-                      <p className="text-xs text-stone-500">#{r.nomor} · {r.outlet} · {new Date(r.waktu).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "short", timeStyle: "short" })}</p>
-                    </div>
-                    <Badge nada={r.status === "lunas" ? "hijau" : "netral"}>{r.status}</Badge>
-                  </div>
-                  <div className="mt-2 flex justify-between text-xs">
-                    <span>{r.qty} {r.cakupan === "transaksi" ? "transaksi" : "item"}</span>
-                    <span>Diskon <b className="text-matur-700">{rp(r.diskon)}</b> · Bayar <b>{bayar(r.total)}</b></span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-            <div className={`${tabel.bungkus} mt-4 hidden md:block`}>
-              <table className={tabel.tabel}>
-                <thead className={tabel.kepala}>
-                  <tr>
-                    {["Waktu / No.", "Outlet", "Promo", "Unit kuota", "Diskon promo", "Total bayar", "Status"].map((x) => (
-                      <th className={tabel.th} key={x}>
-                        {x}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {laporan.map((r) => (
-                    <tr className={tabel.baris} key={r.id}>
-                      <td className={tabel.td}>
-                        {new Date(r.waktu).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "short", timeStyle: "short" })}
-                        <span className="block text-xs text-stone-400">#{r.nomor}</span>
-                      </td>
-                      <td className={tabel.td}>{r.outlet}</td>
-                      <td className={tabel.td}>{r.promo}</td>
-                      <td className={`${tabel.td} tabular-nums`}>
-                        {r.qty} {r.cakupan === "transaksi" ? "transaksi" : "item"}
-                      </td>
-                      <td className={`${tabel.td} tabular-nums font-semibold text-matur-700`}>{rp(r.diskon)}</td>
-                      <td className={`${tabel.td} tabular-nums`}>{bayar(r.total)}</td>
-                      <td className={tabel.td}><Badge nada={r.status === "lunas" ? "hijau" : "netral"}>{r.status}</Badge></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
-        ) : (
-          <p className="mt-4 rounded-xl bg-stone-50 p-3 text-sm text-stone-500">Belum ada pemakaian pada periode ini.</p>
-        )}
-      </Kartu>
+      <PromoPerforma initialCampaign={selectedCampaign} data={performa} laporan={laporan} promos={promos} outlets={outlets} spv={spv} dari={dari} sampai={sampai} outlet={outlet} />
 
       {edit && (
         <Modal

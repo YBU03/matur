@@ -121,6 +121,7 @@ beforeAll(async () => {
   );
   await db.exec(src("../../../supabase/migrations/20261126023652_promo_batas_transaksi.sql"));
   await db.exec(src("../../../supabase/migrations/20261127023715_promo_archive.sql"));
+  await db.exec(src("../../../supabase/migrations/20261130085259_promo_performa_campaign.sql"));
   await as(owner);
   promo = await call<string>("simpan_promo", config());
 }, 30000);
@@ -1143,4 +1144,27 @@ it('archive/restore enforces management scope and versions on the server, includ
  await as(spv);await archive(own,2,true);
  expect((await q('select aktif,versi from promo_internal.promo where id=$1',[own]))[0]).toMatchObject({aktif:false,versi:3});
  expect((await q("select has_function_privilege('anon','public.arsip_promo(uuid,integer,boolean)','execute') allowed"))[0].allowed).toBe(false);
+});
+
+it('campaign analytics freezes selling prices, excludes void usage and enforces outlet/date guards without exposing HPP',async()=>{
+ await as(owner);const pid=await call<string>('simpan_promo',config({nama:'Analisis',kuota:30,bersama:true}));
+ await as(cash);const b=basket(pid,{items:[{menu_id:menu,varian_ids:[],qty:2}]});const quote=await call<{id:string}>('pesan_promo',b);const paid=await call<{id:string}>('matur_internal.buat_transaksi',sale(b,quote.id));
+ await as(owner);
+ const read=async(outlet:string|null=o)=>(await q<{v:import('../promo-performa').DataPerforma}>('select performa_promo($1,current_date-1,current_date+1) v',[outlet]))[0].v;
+ const before=await q('select to_jsonb(t) row from transaksi t where id=$1',[paid.id]);
+ const data=await read();const t=data.transaksi.find(t=>t.id===paid.id)!;
+ expect(t.items[0]).toMatchObject({qty:2,harga:10000,nama:'Kopi'});expect(t.rincian[menu]).toBe(2);
+ expect(JSON.stringify(data)).not.toMatch(/hpp|resep_hash|token_hash/);
+ const quotas=data.kuota.filter(k=>k.promo_id===pid);expect(quotas.length).toBe(3);expect(quotas.reduce((s,k)=>s+k.kuota,0)).toBe(90);expect(quotas.reduce((s,k)=>s+k.terpakai,0)).toBe(2);
+ await q('update menu set harga_langsung=99000 where id=$1',[menu]);expect((await read()).transaksi.find(t=>t.id===paid.id)?.items[0].harga).toBe(10000);await q('update menu set harga_langsung=10000 where id=$1',[menu]);
+ expect(await q('select to_jsonb(t) row from transaksi t where id=$1',[paid.id])).toEqual(before);
+ await q('update promo_internal.pesanan set outlet_id=$1 where transaksi_id=$2',[other,paid.id]);await q('update transaksi set outlet_id=$1 where id=$2',[other,paid.id]);
+ const shared=await read(o);expect(shared.transaksi.some(t=>t.id===paid.id)).toBe(false);expect(shared.kuota.filter(k=>k.promo_id===pid).reduce((s,k)=>s+k.terpakai,0)).toBe(2);
+ await q('update promo_internal.pesanan set outlet_id=$1 where transaksi_id=$2',[o,paid.id]);await q('update transaksi set outlet_id=$1 where id=$2',[o,paid.id]);
+ await q("update transaksi set status='void' where id=$1",[paid.id]);expect((await read()).kuota.filter(k=>k.promo_id===pid).reduce((s,k)=>s+k.terpakai,0)).toBe(0);
+ await as(finance);expect((await read()).transaksi.length).toBeGreaterThan(0);
+ await as(spv);await expect(read(other)).rejects.toThrow();
+ await as(cash);await expect(read()).rejects.toThrow();await as('');await expect(read()).rejects.toThrow();await as(owner);
+ await expect(q("select performa_promo(null,'2026-01-01','2028-01-01')")).rejects.toThrow('366');
+ expect((await q("select has_function_privilege('anon','public.performa_promo(uuid,date,date)','execute') allowed"))[0].allowed).toBe(false);
 });
