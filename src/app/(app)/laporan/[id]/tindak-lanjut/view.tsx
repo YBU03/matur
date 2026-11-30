@@ -1,4 +1,6 @@
 "use client";
+import { MeetingStatus } from "@/components/meeting-status";
+import { CalendarDays } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -495,11 +497,12 @@ export function TindakLanjutView({
           )}
         </div>
       </section>
-      <section className="space-y-3">
+      <section className="space-y-4 rounded-3xl border border-orange-100 bg-orange-50/30 p-4 sm:p-5" aria-label="Meeting pembahasan laporan">
         <div className="flex flex-wrap items-center gap-3">
           <h2 className="mr-auto text-lg font-bold">
             Meeting pembahasan laporan
           </h2>
+          {bisaMeeting && <Link href="/meeting-laporan" className="text-sm font-semibold text-orange-700 underline">Semua meeting →</Link>}
           {bisaMeeting && (
             <button
               disabled={pending}
@@ -688,20 +691,17 @@ export function TindakLanjutView({
         )}
         <div className="grid gap-3">
           {!meetings.length && (
-            <p className="rounded-xl border bg-white p-4">
-              Belum ada meeting yang dapat Anda akses.
-            </p>
+            <div className="rounded-2xl border border-dashed border-orange-200 bg-white p-6 text-center"><CalendarDays className="mx-auto mb-3 text-orange-400" size={32}/><h3 className="font-bold text-kopi-900">Belum ada jadwal meeting</h3><p className="mx-auto mt-2 max-w-md text-sm text-stone-500">{pusat ? "Undang mitra untuk membahas laporan ini. Lengkapi agenda dan usulkan waktu yang sesuai." : "Butuh penjelasan laporan ini? Ajukan pembahasan dengan akunting dan usulkan jadwal Anda."}</p></div>
           )}
           {meetings.map((m) => (
             <article
               key={m.id}
-              className="space-y-2 rounded-2xl border bg-white p-4"
+              id={`meeting-${m.id}`}
+              className="scroll-mt-24 space-y-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm sm:p-5"
             >
               <div className="flex flex-wrap gap-2">
                 <h3 className="mr-auto font-bold">{m.judul}</h3>
-                <span className="rounded-full bg-matur-50 px-3 py-1 text-sm">
-                  {m.status.replaceAll("_", " ")}
-                </span>
+                <MeetingStatus status={m.status}/>
               </div>
               <p>
                 {new Date(m.waktu).toLocaleString("id-ID", {

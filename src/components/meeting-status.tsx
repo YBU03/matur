@@ -1,0 +1,3 @@
+import { STATUS_MEETING } from "@/lib/meeting-tampilan";
+const warna: Record<string,string> = { diajukan: "border-amber-200 bg-amber-50 text-amber-800", jadwal_pengganti: "border-violet-200 bg-violet-50 text-violet-800", terjadwal: "border-sky-200 bg-sky-50 text-sky-800", selesai: "border-emerald-200 bg-emerald-50 text-emerald-800", batal: "border-stone-200 bg-stone-100 text-stone-600" };
+export function MeetingStatus({ status }: { status: string }) { return <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${warna[status] ?? warna.batal}`}><span aria-hidden className="size-1.5 rounded-full bg-current"/>{STATUS_MEETING[status] ?? status}</span>; }
