@@ -1168,3 +1168,25 @@ it('campaign analytics freezes selling prices, excludes void usage and enforces 
  await expect(q("select performa_promo(null,'2026-01-01','2028-01-01')")).rejects.toThrow('366');
  expect((await q("select has_function_privilege('anon','public.performa_promo(uuid,date,date)','execute') allowed"))[0].allowed).toBe(false);
 });
+it('Pulang Lagi saves/edits and applies Rp5000 once at Rp35000 minimum, with any variants and no stacking',async()=>{
+ await as(owner);
+ const snack=id(9901);
+ await q('insert into menu(id,nama,harga_langsung,harga_ojol) values($1,\'Snack voucher\',25000,25000)',[snack]);
+ await q("update matur_internal.pos_izin set katalog=jsonb_set(katalog,array['menu',$1],'{\"langsung\":25000,\"ojol\":25000}') where id=$2",[snack,permit]);
+ const cfg=config({nama:'Pulang Lagi',cakupan:'transaksi',nilai_voucher:5000,minimum_belanja:35000,dasar_minimum:'keranjang',kuota:null,boleh_manual:false,mulai:'2026-11-30',selesai:'2026-12-07',aturan:[{menu_id:menu,varian_ids:[],jenis:'persen',nilai:100},{menu_id:snack,varian_ids:[],jenis:'persen',nilai:100}]});
+ const pid=await call<string>('simpan_promo',cfg);
+ await call('simpan_promo',{...cfg,id:pid,versi:1});
+ expect((await q('select nilai_voucher,minimum_belanja,versi from promo_internal.promo where id=$1',[pid]))[0]).toMatchObject({nilai_voucher:5000,minimum_belanja:35000,versi:2});
+ // Explicit dates validate campaign boundaries; checkout uses an always-current clone to avoid time-dependent tests.
+ const slot=await q('select promo_internal.akhir_slot(p,$2::timestamptz) at from promo_internal.promo p where id=$1',[pid,'2026-12-07T23:59:00+07:00']);expect(slot[0].at).toBeTruthy();
+ for(const time of ['2026-11-29T12:00:00+07:00','2026-12-08T00:01:00+07:00'])expect((await q('select promo_internal.akhir_slot(p,$2::timestamptz) at from promo_internal.promo p where id=$1',[pid,time]))[0].at).toBeNull();
+ await call('simpan_promo',{...cfg,id:pid,versi:2,mulai:'2026-01-01',selesai:'2030-12-31'});
+ await as(cash);
+ await expect(call('pesan_promo',basket(pid,{items:[{menu_id:menu,varian_ids:[],qty:3}]}))).rejects.toThrow('Minimum total belanja');
+ for(const [items,normal,bayar] of [
+  [[{menu_id:menu,varian_ids:[],qty:1},{menu_id:snack,varian_ids:[],qty:1}],35000,30000],
+  [[{menu_id:menu,varian_ids:[],qty:4}],40000,35000],
+  [[{menu_id:menu,varian_ids:[variant],qty:1},{menu_id:snack,varian_ids:[],qty:1}],37000,32000],
+ ] as const){const b=basket(pid,{items});const quote=await call<{id:string;diskon:number;subtotal:number}>('pesan_promo',b);expect(quote.diskon).toBe(5000);expect(quote.subtotal).toBe(normal);expect((await call('matur_internal.buat_transaksi',sale(b,quote.id))).total).toBe(bayar);}
+ await expect(call('pesan_promo',basket(pid,{diskon:1000,items:[{menu_id:menu,varian_ids:[],qty:4}]}))).rejects.toThrow(/manual|gabung/i);
+});
