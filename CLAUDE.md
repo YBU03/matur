@@ -135,3 +135,5 @@ POS adaptif 27 November: dua kolom berdasarkan ruang browser dengan scroll menu/
 Arsip promo 27 November: Hapus/Arsipkan dengan konfirmasi dan tab Arsip; pulihkan selalu nonaktif, tidak menghapus histori/akunting. RPC versioned + scope edit yang sama, melepas quote belum dibayar dengan lock promo. Baca docs/promo-archive-2026-11-27.md.
 
 Kontak Mitra laporan 28 November: Owner/Admin/Finance menghubungi mitra sesuai outlet laporan via WhatsApp; pilih penerima jika banyak, master nomor terbaru/fallback akun, tanpa kirim otomatis/status berubah. RPC privat hanya proyeksi kontak, tidak memperluas RLS pengguna. Baca docs/laporan-kontak-mitra-2026-11-28.md.
+
+Performa Promo 30 November: tab Transaksi/Performa Campaign/Rincian Menu di `/promo`, filter bersama dan PDF/Excel. RPC baca `performa_promo`, snapshot harga/aturan, alokasi cap/voucher rupiah tanpa biaya kedua; target kuota diberi label konfigurasi saat ini, bukan target historis. Baca docs/promo-performa-2026-11-30.md.

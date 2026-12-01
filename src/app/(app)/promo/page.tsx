@@ -2,12 +2,17 @@ import { notFound } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import { tglOperasional } from "@/lib/hari-operasional";
-import type { Promo, PemakaianPromo, KuotaPromoHarian } from "@/lib/promo";
+import type { Promo, PemakaianPromo } from "@/lib/promo";
 import { PromoPanel } from "./panel";
 export default async function PromoPage({
   searchParams,
 }: {
-  searchParams: Promise<{ dari?: string; sampai?: string; outlet?: string }>;
+  searchParams: Promise<{
+    dari?: string;
+    sampai?: string;
+    outlet?: string;
+    campaign?: string;
+  }>;
 }) {
   const s = await getSession();
   if (
@@ -40,7 +45,7 @@ export default async function PromoPage({
   const mk = katalog?.data as
     | import("@/lib/marketing").KatalogMarketing
     | undefined;
-  const [promos, outlets, menus, variants, report, kategori, kuota] =
+  const [promos, outlets, menus, variants, kategori, performa] =
     await Promise.all([
       db.rpc("daftar_promo", { o, manajemen: true }),
       katalog
@@ -54,7 +59,9 @@ export default async function PromoPage({
         ? Promise.resolve({ data: mk?.menus ?? [], error: katalog.error })
         : db
             .from("menu")
-            .select("id,nama,kemasan,harga_langsung,harga_ojol,kategori_id,penyajian,jenis_kemasan")
+            .select(
+              "id,nama,kemasan,harga_langsung,harga_ojol,kategori_id,penyajian,jenis_kemasan",
+            )
             .eq("aktif", true)
             .eq("mode", "asli")
             .is("deleted_at", null)
@@ -66,7 +73,6 @@ export default async function PromoPage({
             .select("id,nama,grup,menu_id")
             .is("deleted_at", null)
             .order("nama"),
-      db.rpc("laporan_promo", { o, d: dari, s: sampai }),
       katalog
         ? Promise.resolve({ data: mk?.kategori ?? [], error: katalog.error })
         : db
@@ -75,27 +81,36 @@ export default async function PromoPage({
             .eq("mode", "asli")
             .is("deleted_at", null)
             .order("urutan"),
-      db.rpc("laporan_kuota_promo", { o, d: dari, s: sampai }),
+      db.rpc("performa_promo", { o, d: dari, s: sampai }),
     ]);
+  const analysis = performa.data as
+    | import("@/lib/promo-performa").DataPerforma
+    | null;
+  const fallback = performa.error
+    ? await db.rpc("laporan_promo", { o, d: dari, s: sampai })
+    : null;
   return (
     <PromoPanel
+      selectedCampaign={sp.campaign ?? ""}
       promos={(promos.data ?? []) as Promo[]}
       outlets={(outlets.data ?? []).filter(
         (x) => s.active!.role !== "spv" || x.id === o,
       )}
       menus={menus.data ?? []}
       variants={variants.data ?? []}
-      laporan={(report.data ?? []) as PemakaianPromo[]}
+      laporan={
+        (analysis?.transaksi ?? fallback?.data ?? []) as PemakaianPromo[]
+      }
       kategori={kategori.data ?? []}
-      kuotaHarian={(kuota.data ?? []) as KuotaPromoHarian[]}
+      performa={analysis}
       error={
         promos.error?.message ||
-        report.error?.message ||
+        fallback?.error?.message ||
         outlets.error?.message ||
         menus.error?.message ||
         variants.error?.message ||
         kategori.error?.message ||
-        kuota.error?.message
+        performa.error?.message
       }
       bisaEdit={s.active.role !== "finance"}
       spv={s.active.role === "spv"}
