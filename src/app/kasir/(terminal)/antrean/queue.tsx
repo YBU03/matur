@@ -1,7 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { supabaseBrowser } from "@/lib/supabase/browser";
+import { muatAntreanBarista } from "@/lib/antrean-barista-actions";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { ubahStatus } from "@/lib/pos-actions";
 
@@ -81,8 +82,18 @@ function ting() {
   } catch {}
 }
 
-export function Queue({ orders }: { orders: Order[] }) {
-  const router = useRouter();
+export function Queue({
+  orders: initial,
+  outletId,
+}: {
+  orders: Order[];
+  outletId: string;
+}) {
+  const [orders, setOrders] = useState(initial);
+  const [connection, setConnection] = useState(
+    "Menghubungkan pembaruan pesanan…",
+  );
+  const reload = useRef<() => void>(() => {});
   const [pending, start] = useTransition();
   const [err, setErr] = useState("");
   const [now, setNow] = useState(() => Date.now());
@@ -90,9 +101,93 @@ export function Queue({ orders }: { orders: Order[] }) {
   const [jam, setJam] = useState("");
   const dikenal = useRef<Set<string> | null>(null);
 
-  // segarkan otomatis tiap 5 detik, jam & lama tunggu tiap 15 detik
   useEffect(() => {
-    const t = setInterval(() => router.refresh(), 5000);
+    let live = true,
+      busy = false,
+      again = false,
+      connected = false;
+    let last = 0;
+    let debounce: ReturnType<typeof setTimeout>;
+    const load = async () => {
+      if (!live || document.visibilityState !== "visible" || !navigator.onLine)
+        return;
+      if (busy) {
+        again = true;
+        return;
+      }
+      busy = true;
+      try {
+        const r = await muatAntreanBarista(outletId);
+        if (!live) return;
+        if (r.orders) {
+          setOrders(r.orders);
+          last = Date.now();
+          setErr("");
+        } else setErr(r.error ?? "Antrean belum dapat diperbarui.");
+      } catch {
+        if (live)
+          setErr("Koneksi terputus. Daftar terakhir tetap ditampilkan.");
+      } finally {
+        busy = false;
+        if (live && again) {
+          again = false;
+          void load();
+        }
+      }
+    };
+    reload.current = () => void load();
+    const schedule = () => {
+      clearTimeout(debounce);
+      debounce = setTimeout(() => void load(), 400);
+    };
+    const sb = supabaseBrowser();
+    const ch = sb
+      .channel(`barista-${outletId}-${Math.random().toString(36).slice(2)}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "sinyal_antrean_pos",
+          filter: `outlet_id=eq.${outletId}`,
+        },
+        schedule,
+      )
+      .subscribe((status) => {
+        if (!live) return;
+        connected = status === "SUBSCRIBED";
+        setConnection(
+          connected
+            ? "Pembaruan pesanan terhubung"
+            : "Pengecekan cadangan aktif · setiap 30 detik",
+        );
+        if (connected) void load();
+      });
+    const resume = () => {
+      if (!navigator.onLine)
+        setConnection("Offline · menampilkan daftar terakhir");
+      else if (document.visibilityState === "visible") void load();
+    };
+    // Healthy realtime still receives a reconciliation every two minutes.
+    const timer = setInterval(() => {
+      if (Date.now() - last >= (connected ? 120_000 : 30_000)) void load();
+    }, 30_000);
+    document.addEventListener("visibilitychange", resume);
+    window.addEventListener("online", resume);
+    window.addEventListener("offline", resume);
+    return () => {
+      live = false;
+      clearTimeout(debounce);
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", resume);
+      window.removeEventListener("online", resume);
+      window.removeEventListener("offline", resume);
+      void sb.removeChannel(ch);
+    };
+  }, [outletId]);
+
+  // Local clock only; it never contacts the server.
+  useEffect(() => {
     const j = () => {
       setNow(Date.now());
       setJam(
@@ -109,10 +204,9 @@ export function Queue({ orders }: { orders: Order[] }) {
       setSuara(localStorage.getItem("matoer_antrean_suara") !== "0");
     } catch {}
     return () => {
-      clearInterval(t);
       clearInterval(u);
     };
-  }, [router]);
+  }, []);
 
   // bunyi bila ada pesanan baru yang belum pernah tampil
   useEffect(() => {
@@ -199,6 +293,9 @@ export function Queue({ orders }: { orders: Order[] }) {
         </div>
       </header>
 
+      <p role="status" className="text-xs text-stone-500">
+        {connection}
+      </p>
       {err && (
         <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">
           {err}
@@ -307,7 +404,7 @@ export function Queue({ orders }: { orders: Order[] }) {
                                   )
                                 ).error ?? "",
                               );
-                              router.refresh();
+                              reload.current();
                             })
                           }
                           className={`ml-auto rounded-xl px-4 py-3 text-base font-extrabold text-white shadow-sm transition active:scale-95 disabled:opacity-60 ${k.tombol}`}
