@@ -8,9 +8,10 @@ import type { MenuPromo } from "@/lib/promo-menu";
 import { PilihMenuPromo } from "@/components/pilih-menu-promo";
 import { simpanPromo, arsipPromo } from "@/lib/promo-actions";
 import { tanya } from "@/components/dialog-tanya";
-import { Badge, BarisAngka, HeaderHalaman, Kartu, KartuAngka, Kosong, tabKelas, tabel, tombolAksi, tombolHeaderUtama } from "@/components/ui-halaman";
+import { Badge, BarisAngka, HeaderHalaman, Kartu, KartuAngka, Kosong, tabKelas, tombolAksi, tombolHeaderUtama } from "@/components/ui-halaman";
 import { KANAL_PROMO, syaratPromo, LABEL_STATUS, NAMA_HARI, PRESET_JAM, SEMUA_HARI, cekSlot, diLuarJam, hargaPromo, jamLegacy, labelKuota, labelNilai, labelWaktu, pesanRamah, rentangTanggal, slotPromo, statusPromo, urutkanPromo, type StatusPromo } from "@/lib/promo-tampilan";
 import type { Promo, PemakaianPromo, AturanPromo, SlotPromo } from "@/lib/promo";
+import { semuaMenuVoucher, validasiFormPromo } from "@/lib/promo-form";
 import { PromoPerforma } from "./performa";
 import type { DataPerforma } from "@/lib/promo-performa";
 type Opsi = { id: string; nama: string };
@@ -189,7 +190,7 @@ export function PromoPanel({
     set({ aturan: edit!.aturan.map((a, k) => (i === k ? { ...a, ...p } : a)) });
   const simpan = async () => {
     const slot = edit!.slot ?? [];
-    const salah = cekSlot(slot) || (!(edit!.hari ?? []).length ? "Pilih minimal satu hari" : "");
+    const salah = validasiFormPromo(edit!) || cekSlot(slot) || (!(edit!.hari ?? []).length ? "Pilih minimal satu hari" : "");
     if (salah) return setErr(salah);
     let aktifkan = edit!.aktif;
     if (!aktifkan) aktifkan = await tanya("Promo ini akan disimpan dalam keadaan nonaktif sehingga belum muncul di kasir. Aktifkan sekarang?", { judul: "Aktifkan promo?", ya: "Ya, simpan & aktifkan" });
@@ -508,7 +509,7 @@ export function PromoPanel({
                 ] as const).map(([v, ikon, judul, ket]) => {
                   const on = (edit.cakupan ?? "item") === v;
                   return (
-                    <button type="button" role="radio" aria-checked={on} key={v} onClick={() => set({ cakupan: v, ...(v === "transaksi" ? { per_menu: false, nilai_voucher: edit.nilai_voucher ?? 15000 } : {}) })} className={`flex gap-3 rounded-2xl border-2 p-3 text-left transition ${on ? "border-matur-500 bg-white shadow-sm" : "border-transparent bg-white/60 hover:border-matur-200"}`}>
+                    <button type="button" role="radio" aria-checked={on} key={v} onClick={() => set({ cakupan: v, ...(v === "transaksi" ? { per_menu: false, nilai_voucher: edit.nilai_voucher ?? 15000, dasar_minimum: "keranjang" } : {}) })} className={`flex gap-3 rounded-2xl border-2 p-3 text-left transition ${on ? "border-matur-500 bg-white shadow-sm" : "border-transparent bg-white/60 hover:border-matur-200"}`}>
                       <span className={`grid size-10 shrink-0 place-items-center rounded-xl text-xl ${on ? "bg-matur-500 text-white" : "bg-matur-50"}`}>{ikon}</span>
                       <span className="min-w-0">
                         <b className="block text-sm text-kopi-900">{judul}</b>
@@ -559,6 +560,15 @@ export function PromoPanel({
                   ? "Voucher berlaku kalau keranjang berisi salah satu menu di bawah. Potongan tidak melebihi total menu yang memenuhi syarat; kuota dihitung per transaksi."
                   : "Harga akhir Rp15.000 = pembeli bayar Rp15.000 per cup. Potongan Rp15.000 = harga asli dikurangi Rp15.000 per cup. Satu transaksi hanya bisa memakai satu promo."}
               </p>
+              {edit.cakupan === "transaksi" && <div className="rounded-xl border border-matur-200 bg-matur-50 p-3 space-y-2">
+                <button type="button" disabled={pending || menus.length === 0 || menus.length > 200} className="rounded-xl bg-kopi-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" onClick={async () => {
+                  if(edit.aturan.some(a=>a.varian_ids.length) && !await tanya("Gunakan semua menu dan semua varian? Pembatasan varian yang dipilih akan dihapus dari formulir ini.")) return;
+                  set({ aturan: semuaMenuVoucher(menus), dasar_minimum: "keranjang", per_menu: false });setErr("");
+                }}>Gunakan semua menu & varian</button>
+                <p className="text-xs text-stone-600">Memilih {menus.length} menu/kemasan yang tersedia, termasuk semua variannya. Menu yang ditambahkan kemudian perlu dipilih kembali. Pilihan ini tidak mengubah outlet, nominal, periode, atau status aktif promo.</p>
+                {menus.length > 200 && <p className="text-xs text-amber-800">Katalog melebihi 200 menu. Pilih maksimal 200 menu melalui filter di bawah.</p>}
+                <p className="text-xs font-semibold text-kopi-900">{edit.aturan.length} menu dipilih · Potongan {rp(edit.nilai_voucher ?? 0)} sekali per transaksi · Minimum {rp(edit.minimum_belanja ?? 0)}</p>
+              </div>}
               <PromoMenuFilter menus={menus} kategori={kategori} terpilih={edit.aturan.map((a) => a.menu_id)} onTambah={(ids) => {
                 const contoh = edit.aturan.find((a) => a.menu_id);
                 const tambah: AturanPromo[] = ids.map((id) => ({ menu_id: id, varian_ids: [], jenis: contoh?.jenis ?? "persen", nilai: contoh?.nilai ?? 10 }));
@@ -695,12 +705,10 @@ export function PromoPanel({
               mengembalikan kuota; pemulihan transaksi memeriksa ketersediaan
               kuota lagi. Setiap perubahan dicatat dalam Log Aktivitas.
             </p>
-            {err && (
-              <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">
-                {err}
-              </p>
-            )}
-            <div className="sticky bottom-0 -mx-1 flex justify-end gap-2 bg-white/95 px-1 py-2 backdrop-blur">
+            <div className="sticky bottom-0 -mx-1 bg-white/95 px-1 py-2 backdrop-blur">
+              {err && <p role="alert" className="mb-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">{err}</p>}
+              <p className="mb-2 text-xs text-stone-500">{edit.aturan.length} menu dipilih · {edit.boleh_manual ? "Bisa digabung diskon manual" : "Tidak digabung diskon manual"} · Satu promo/voucher per transaksi.</p>
+              <div className="flex justify-end gap-2">
               <button
                 disabled={pending}
                 className="rounded-xl border border-stone-200 px-4 py-2 text-sm font-semibold"
@@ -715,6 +723,7 @@ export function PromoPanel({
               >
                 {pending ? "Menyimpan…" : "Simpan promo"}
               </button>
+              </div>
             </div>
           </div>
         </Modal>
