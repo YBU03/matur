@@ -45,7 +45,7 @@ Tidak ada tambahan reload/logout/redirect saat deploy dan service worker tidak d
 
 ## Validasi
 
-- Full suite 772 tes/144 file PASS. Setelah penyesuaian heartbeat 1 menit, 12 tes terkait diulang PASS, termasuk satu tes tambahan untuk tab tersembunyi. Total 773 tes unik, 15 baru.
+- Full suite 772 tes/144 file PASS. Setelah penyesuaian heartbeat 1 menit, 12 tes terkait diulang PASS, termasuk satu tes tambahan untuk tab tersembunyi. Uji tambahan label koneksi saat online kembali juga PASS (12 tes Queue). Total 774 tes unik, 16 baru.
 - Cakupan tambahan: event antrean, heartbeat kosong, online/offline, retry gagal tanpa loop, guard pembayaran aktif, penggabungan event Realtime, pause/resume, kegagalan pembaruan, identitas kartu/scroll, scope sesi server, serta trigger/RLS SQL.
 - Browser lokal pada 1280/1024/390 px: 24 kartu sintetis, 65 detik waktu virtual, satu navigasi dokumen, scroll bertahan, tanpa overflow. POST diblokir dan koneksi Supabase memakai placeholder, sehingga tidak mengirim pesanan produksi. Delivery WebSocket terautentikasi pada perangkat outlet belum diuji agent; fallback tetap tersedia.
 - Migrasi produksi, publikasi sinyal, RLS, dan hak akses diverifikasi. No-op update transaksi Demo di dalam BEGIN/ROLLBACK menghasilkan satu sinyal; setelah rollback tidak ada sinyal Demo tersimpan atau perubahan uji yang menetap.
