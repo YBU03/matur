@@ -92,6 +92,7 @@ export const ADMIN_MENU_GROUPS = [
       "/pengaturan/snap-sandbox",
       "/pengaturan/struk",
       "/pengaturan/support-outlet",
+      "/pengaturan/foto-absen",
       "/pengaturan/maintenance",
       "/log",
     ],

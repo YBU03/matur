@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { compressImage } from "@/lib/compress-image";
+import type { FotoAbsen } from "@/lib/kompres-foto-absen";
 import { formatDurasi, menitKerja } from "@/lib/jadwal/rekap";
 import { absen } from "@/lib/sdm-actions";
 import { KameraSelfie } from "./kamera-selfie";
@@ -75,6 +75,7 @@ export function AbsenView({
   const [jenis, setJenis] = useState<"masuk" | "pulang">("masuk");
   const [panel, setPanel] = useState(false);
   const [camera, setCamera] = useState(false);
+  const [hasilFoto, setHasilFoto] = useState<FotoAbsen | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
   const [loc, setLoc] = useState<Lokasi | null>(null);
@@ -126,6 +127,7 @@ export function AbsenView({
     setPanel(true);
     setMsg({});
     setFile(null);
+    setHasilFoto(null);
     setPreview("");
     setNote("");
     client.current = crypto.randomUUID();
@@ -206,7 +208,8 @@ export function AbsenView({
           {terbuka ? "Clock Out · Absen Pulang" : "Clock In · Absen Masuk"}
         </button>
         <p className="mt-2 text-xs text-stone-500">
-          Absen dengan akun sendiri. Waktu tercatat dari server.
+          Absen dengan akun sendiri. Waktu tercatat dari server. Foto disimpan
+          30 hari; catatan absensi tetap tersedia.
         </p>
       </section>
       {camera && (
@@ -215,9 +218,10 @@ export function AbsenView({
           nama={nama}
           onBatal={() => setCamera(false)}
           onGagal={gagalKamera}
-          onAmbil={async (f) => {
+          onAmbil={(hasil) => {
             setCamera(false);
-            const blob = await compressImage(f, 960, 0.8);
+            setHasilFoto(hasil);
+            const blob = hasil.blob;
             setFile(new File([blob], "selfie.jpg", { type: "image/jpeg" }));
             setPreview(URL.createObjectURL(blob));
           }}
@@ -237,6 +241,23 @@ export function AbsenView({
                 className="h-48 w-48 rounded-2xl object-cover"
               />
             </div>
+          )}
+          {hasilFoto && (
+            <p
+              role="status"
+              className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900"
+            >
+              ✓ Foto dioptimalkan otomatis ·{" "}
+              {(hasilFoto.blob.size / 1024).toLocaleString("id-ID", {
+                maximumFractionDigits: 1,
+              })}{" "}
+              KB · {hasilFoto.lebar} × {hasilFoto.tinggi} piksel.
+              <span className="mt-1 block text-xs">
+                {hasilFoto.sesuaiTarget
+                  ? "Ukuran diperkecil sebelum unggah. Pastikan wajah tetap jelas pada pratinjau."
+                  : "Detail foto dipertahankan meskipun ukurannya melebihi target 250 KB. Pastikan wajah tetap jelas."}
+              </span>
+            </p>
           )}
           <div className="flex gap-2">
             <button
@@ -314,7 +335,10 @@ export function AbsenView({
         <h2 className="mb-3 font-bold">Riwayat kehadiran saya</h2>
         <div className="max-h-96 space-y-3 overflow-auto">
           {riwayat.map((a) => (
-            <article key={a.id} className="rounded-2xl border border-garis p-3 text-sm">
+            <article
+              key={a.id}
+              className="rounded-2xl border border-garis p-3 text-sm"
+            >
               <div className="flex justify-between gap-2">
                 <b>{a.tanggal}</b>
                 <span
@@ -345,6 +369,10 @@ export function AbsenView({
                     >
                       {l}
                     </a>
+                  ) : path ? (
+                    <span key={l} className="text-xs text-stone-500">
+                      {l} tidak tersedia
+                    </span>
                   ) : null,
                 )}
               </div>
