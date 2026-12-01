@@ -269,3 +269,27 @@ it("device freshness heartbeat continues when a tab is hidden, without sending a
   expect(api.report).toHaveBeenCalledTimes(2);
   expect(api.send).not.toHaveBeenCalled();
 });
+
+it("connection notice recovers on online event even before the websocket emits a new status", async () => {
+  await mount(createElement(Queue, { orders: [order], outletId: "outlet1" }));
+  await act(async () => {
+    api.subscribed!("SUBSCRIBED");
+  });
+  Object.defineProperty(navigator, "onLine", {
+    value: false,
+    configurable: true,
+  });
+  await act(async () => {
+    window.dispatchEvent(new Event("offline"));
+  });
+  expect(host.textContent).toContain("Offline ·");
+  Object.defineProperty(navigator, "onLine", {
+    value: true,
+    configurable: true,
+  });
+  await act(async () => {
+    window.dispatchEvent(new Event("online"));
+  });
+  expect(host.textContent).not.toContain("Offline ·");
+  expect(host.textContent).toContain("Pembaruan pesanan terhubung");
+});

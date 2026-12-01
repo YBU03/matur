@@ -166,7 +166,14 @@ export function Queue({
     const resume = () => {
       if (!navigator.onLine)
         setConnection("Offline · menampilkan daftar terakhir");
-      else if (document.visibilityState === "visible") void load();
+      else if (document.visibilityState === "visible") {
+        setConnection(
+          connected
+            ? "Pembaruan pesanan terhubung"
+            : "Pengecekan cadangan aktif · setiap 30 detik",
+        );
+        void load();
+      }
     };
     // Healthy realtime still receives a reconciliation every two minutes.
     const timer = setInterval(() => {
