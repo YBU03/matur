@@ -109,19 +109,30 @@ export const galatJaringan = (e: unknown) =>
   !navigator.onLine ||
   e instanceof TypeError ||
   /fetch|network|Failed to|koneksi/i.test(String(e));
+// Shared with background sync: a durable write is not permission to race the live payment.
+const checkoutAktif = new Map<string, number>();
+export function checkoutSedangDikirim(id: string): boolean {
+  return (checkoutAktif.get(id) ?? 0) > 0;
+}
 export async function kirimCheckout(
   c: Checkout,
 ): Promise<{ error?: string; receipt?: import("./pos-actions").Receipt }> {
-  const res = await fetch("/api/pos/transaksi", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(c),
-    credentials: "same-origin",
-  });
-  if ([502, 503, 504].includes(res.status))
-    throw new TypeError("Koneksi server terputus.");
-  const data = await res.json();
-  return data;
+  checkoutAktif.set(c.client_id, (checkoutAktif.get(c.client_id) ?? 0) + 1);
+  try {
+    const res = await fetch("/api/pos/transaksi", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(c),
+      credentials: "same-origin",
+    });
+    if ([502, 503, 504].includes(res.status))
+      throw new TypeError("Koneksi server terputus.");
+    return await res.json();
+  } finally {
+    const remaining = (checkoutAktif.get(c.client_id) ?? 1) - 1;
+    if (remaining) checkoutAktif.set(c.client_id, remaining);
+    else checkoutAktif.delete(c.client_id);
+  }
 }
 
 export async function tandaiPindahBeku() {

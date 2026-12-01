@@ -25,5 +25,5 @@ export default async function AntreanPage({searchParams}:{searchParams:Promise<R
     .neq("status_pesanan", "diambil")
     .gte("created_at", since)
     .order("created_at");
-  return <>{nav}<Queue orders={(data ?? []) as Order[]} /></>;
+  return <>{nav}<Queue orders={(data ?? []) as Order[]} outletId={s.active.outletId} /></>;
 }

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { laporPerangkatPos } from "@/lib/pos-tim-actions";
 import {
   bacaAntrean,
+  checkoutSedangDikirim,
   tandaiPindahBeku,
   hapusTertunda,
   kirimCheckout,
@@ -10,6 +11,8 @@ import {
   simpanTertunda,
   type Tertunda,
 } from "@/lib/pos-offline";
+
+// Shared across mounts in this tab; an in-flight request survives navigation.
 let running = false;
 export function PosAntrean() {
   const [rows, setRows] = useState<Tertunda[]>([]);
@@ -18,6 +21,21 @@ export function PosAntrean() {
   useEffect(() => {
     let live = true;
     let beku = false;
+    let lastReport = "";
+    let reportedAt = 0;
+    const report = async (rows: Tertunda[]) => {
+      const ids = rows.map((x) => x.checkout.client_id).sort();
+      const key = JSON.stringify([ids, beku]);
+      if (key === lastReport && Date.now() - reportedAt < 60_000) return;
+      const status = await laporPerangkatPos(ids, beku);
+      lastReport = key;
+      reportedAt = Date.now();
+      if (status.beku) {
+        await tandaiPindahBeku();
+        beku = true;
+        window.dispatchEvent(new Event("matur-pos-beku"));
+      }
+    };
     const refresh = async () => {
       try {
         const r = await bacaAntrean();
@@ -26,24 +44,22 @@ export function PosAntrean() {
         if (live) setError((e as Error).message);
       }
     };
+    let followup = false;
     const sync = async () => {
-      if (running || !navigator.onLine) return;
+      if (!live || running || !navigator.onLine) return;
       running = true;
       if (live) setBusy(true);
       try {
         await migrasiAntreanLama();
         const awal = await bacaAntrean();
-        const status = await laporPerangkatPos(
-          awal.map((x) => x.checkout.client_id),
-          beku,
-        );
-        if (status.beku) {
-          await tandaiPindahBeku();
-          beku = true;
-          window.dispatchEvent(new Event("matur-pos-beku"));
-        }
+        // Device telemetry must never prevent a durable transaction retry.
+        const telemetry = report(awal).catch(() => {});
         for (const t of awal) {
-          if (!t.checkout.izin_id) continue;
+          if (
+            !t.checkout.izin_id ||
+            checkoutSedangDikirim(t.checkout.client_id)
+          )
+            continue;
           try {
             const r = await kirimCheckout({
               ...t.checkout,
@@ -60,30 +76,61 @@ export function PosAntrean() {
             break;
           }
         }
+        await telemetry;
         const akhir = await bacaAntrean();
-        await laporPerangkatPos(
-          akhir.map((x) => x.checkout.client_id),
-          beku,
+        followup = akhir.some(
+          (x) =>
+            !awal.some((a) => a.checkout.client_id === x.checkout.client_id),
         );
+        try {
+          await report(akhir);
+        } catch {
+          /* sales remain independently synced */
+        }
+        if (live) setError("");
       } catch (e) {
         if (live) setError((e as Error).message);
       } finally {
         running = false;
         if (live) setBusy(false);
         await refresh();
+        if (live && followup) {
+          followup = false;
+          void sync();
+        }
       }
     };
     void refresh();
     void sync();
-    const i = setInterval(() => void sync(), 15000);
-    const change = () => void refresh();
+    // Local reads are cheap; idle ticks never call the server before heartbeat is due.
+    const i = setInterval(() => {
+      void bacaAntrean()
+        .then((rows) => {
+          if (rows.length || Date.now() - reportedAt >= 60_000) void sync();
+        })
+        .catch(() => {});
+    }, 30_000);
+    let changeTimer: ReturnType<typeof setTimeout>;
+    const change = () => {
+      void refresh();
+      // IndexedDB writes during sync emit this too. Do not retry failures in a tight loop.
+      if (running) return;
+      clearTimeout(changeTimer);
+      changeTimer = setTimeout(() => void sync(), 300);
+    };
     const online = () => void sync();
+    const visible = () => {
+      if (document.visibilityState === "visible") void sync();
+    };
     window.addEventListener("online", online);
+    document.addEventListener("visibilitychange", visible);
     window.addEventListener("matoer-antrean", change);
     window.addEventListener("pos-sync", online);
     return () => {
       live = false;
       clearInterval(i);
+      clearTimeout(changeTimer);
+      document.removeEventListener("visibilitychange", visible);
       window.removeEventListener("online", online);
       window.removeEventListener("matoer-antrean", change);
       window.removeEventListener("pos-sync", online);
