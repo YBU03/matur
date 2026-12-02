@@ -81,6 +81,7 @@ export function FotoAbsenPanel({
           unggah; maksimal 100 foto per proses.
         </p>
         <form className="mt-4 flex flex-wrap items-end gap-3">
+          <input type="hidden" name="tab" value="foto" />
           <label className="text-sm">
             Dari
             <input
