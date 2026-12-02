@@ -1,5 +1,22 @@
 "use client";
 import { useState } from "react";
+import dynamic from "next/dynamic";
+import {
+  BarChart3,
+  CalendarDays,
+  FileSpreadsheet,
+  FileText,
+  Filter,
+  Info,
+  LoaderCircle,
+  Percent,
+  Receipt,
+  ShoppingBag,
+  TrendingUp,
+  TrendingDown,
+  Wallet,
+} from "lucide-react";
+import { angkaVisual, tanggalVisual } from "@/lib/analisis-penjualan-visual";
 import { ambilAnalisis } from "./actions";
 import { akhirBulan, hariJakarta } from "@/lib/komparasi-periode";
 import {
@@ -14,7 +31,16 @@ import {
   uraianFilter,
   type PaketAnalisis,
 } from "@/lib/analisis-penjualan-export";
-const cls = "rounded-xl border border-amber-200 bg-white px-3 py-2";
+const cls =
+  "min-w-0 rounded-xl border border-stone-200 bg-white px-3 py-2.5 text-sm text-stone-700 outline-none transition focus:border-amber-400 focus:ring-2 focus:ring-amber-100 disabled:opacity-50";
+const GrafikPenjualan = dynamic(
+  () => import("./grafik").then((m) => m.GrafikPenjualan),
+  { ssr: false, loading: () => <GrafikLoading /> },
+);
+const GrafikPerbandingan = dynamic(
+  () => import("./grafik").then((m) => m.GrafikPerbandingan),
+  { ssr: false, loading: () => <GrafikLoading /> },
+);
 export function AnalisisView({
   awal,
   awalData,
@@ -121,15 +147,53 @@ export function AnalisisView({
     }
   };
   return (
-    <main className="mx-auto max-w-7xl space-y-5 p-4 md:p-6">
-      <div>
-        <h1 className="text-2xl font-bold">Analisis & Unduhan Penjualan</h1>
-        <p className="mt-1 text-sm text-stone-500">
-          Telusuri transaksi lunas dan bandingkan periode sebelum–sesudah promo
-          dengan hari serta jam yang sama.
-        </p>
-      </div>
-      <div className="flex gap-2" role="tablist" aria-label="Tampilan analisis">
+    <main
+      className="mx-auto min-w-0 max-w-7xl space-y-5 p-2 accent-amber-500 sm:p-4 md:space-y-6 md:p-6"
+      aria-busy={busy}
+    >
+      <header className="relative overflow-hidden rounded-3xl bg-[#302016] p-5 text-white sm:p-7">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-16 -top-24 size-72 rounded-full bg-amber-500/15 blur-3xl"
+        />
+        <div className="relative flex items-start justify-between gap-4">
+          <div>
+            <p className="mb-3 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-amber-300">
+              <span className="size-1.5 rounded-full bg-amber-400" />
+              Matoer · Wawasan penjualan
+            </p>
+            <h1 className="text-xl font-bold tracking-tight sm:text-3xl">
+              Analisis & Unduhan Penjualan
+            </h1>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-stone-300">
+              Dari transaksi menjadi gambaran yang jelas. Baca tren omzet, lihat
+              kontribusi promo, dan bandingkan dua periode dalam satu tempat.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2 text-[11px] text-stone-300">
+              <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5">
+                Transaksi lunas
+              </span>
+              <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5">
+                Waktu Indonesia Barat
+              </span>
+              <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5">
+                PDF & Excel
+              </span>
+            </div>
+          </div>
+          <div
+            aria-hidden="true"
+            className="hidden rounded-2xl border border-amber-300/20 bg-amber-400/10 p-4 text-amber-300 sm:block"
+          >
+            <BarChart3 size={36} strokeWidth={1.5} />
+          </div>
+        </div>
+      </header>
+      <div
+        className="flex w-fit max-w-full gap-1 rounded-2xl border border-stone-200/70 bg-stone-100/70 p-1.5"
+        role="tablist"
+        aria-label="Tampilan analisis"
+      >
         {(
           [
             ["data", "Data penjualan"],
@@ -142,17 +206,34 @@ export function AnalisisView({
             aria-selected={tab === v}
             disabled={busy}
             onClick={() => setTab(v)}
-            className={`${cls} ${tab === v ? "bg-amber-100 font-bold" : ""}`}
+            className={`flex items-center justify-center gap-2 rounded-xl px-3 py-3 text-xs font-semibold transition sm:px-5 sm:text-sm ${tab === v ? "bg-white text-amber-800 shadow-sm ring-1 ring-stone-200/50" : "text-stone-500 hover:text-stone-800"}`}
           >
+            {v === "data" ? <Receipt size={16} /> : <BarChart3 size={16} />}{" "}
             {label}
           </button>
         ))}
       </div>
       <fieldset
         disabled={busy}
-        className="space-y-4 rounded-2xl border border-amber-200 bg-white p-4"
+        className="min-w-0 space-y-5 rounded-2xl border border-stone-200/80 bg-white p-4 shadow-[0_3px_20px_-12px_#38200d30] sm:p-5"
       >
-        <div className="grid gap-3 md:grid-cols-3">
+        <div className="flex items-center justify-between gap-2 border-b border-stone-100 pb-4">
+          <div className="flex items-center gap-2.5">
+            <span className="rounded-xl bg-amber-50 p-2 text-amber-700">
+              <Filter size={17} />
+            </span>
+            <div>
+              <h2 className="text-sm font-bold">Atur tampilan data</h2>
+              <p className="mt-0.5 text-xs text-stone-400">
+                Pilih cakupan, periode, dan waktu penjualan.
+              </p>
+            </div>
+          </div>
+          <span className="hidden rounded-full bg-stone-50 px-2.5 py-1 text-[10px] font-semibold text-stone-500 sm:block">
+            Filter berlaku untuk semua grafik
+          </span>
+        </div>
+        <div className="grid gap-3 text-xs font-semibold text-stone-600 md:grid-cols-3">
           <label>
             Outlet
             <select
@@ -214,7 +295,9 @@ export function AnalisisView({
             </select>
           </label>
         </div>
-        <div className="grid gap-4 md:grid-cols-2">
+        <div
+          className={`grid gap-4 ${tab === "banding" ? "md:grid-cols-2" : "md:grid-cols-1"}`}
+        >
           {[
             {
               label: "Periode A",
@@ -226,14 +309,20 @@ export function AnalisisView({
               ? [{ label: "Periode B", value: b, set: setB }]
               : []),
           ].map((p) => (
-            <div key={p.label} className="space-y-2 rounded-xl bg-amber-50 p-3">
-              <b>{p.label}</b>
+            <div
+              key={p.label}
+              className={`min-w-0 rounded-2xl border border-stone-100 bg-stone-50/70 p-4 text-xs font-medium text-stone-500 ${tab === "data" ? "grid items-center gap-3 lg:grid-cols-[130px_1fr_2fr]" : "space-y-3"}`}
+            >
+              <b className="flex items-center gap-2 text-sm text-stone-800">
+                <CalendarDays size={16} className="text-amber-600" />
+                {p.label}
+              </b>
               <label className="block text-xs">
                 Pilih bulan
                 <input
                   aria-label={`Bulan ${p.label}`}
                   type="month"
-                  className={`${cls} ml-2`}
+                  className={`${cls} ml-2 max-w-full`}
                   value={p.value.dari.slice(0, 7)}
                   onChange={(e) => {
                     if (e.target.value)
@@ -301,7 +390,7 @@ export function AnalisisView({
             Senin–Jumat
           </button>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3 border-t border-stone-100 pt-4 text-xs text-stone-600">
           <label>
             <input
               type="checkbox"
@@ -336,17 +425,29 @@ export function AnalisisView({
           )}
           <button
             onClick={() => void tampilkan()}
-            className="rounded-xl bg-amber-600 px-5 py-2 font-bold text-white"
+            className="ml-auto flex min-h-11 items-center justify-center gap-2 rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-bold text-[#38230d] shadow-sm transition hover:bg-amber-400 disabled:opacity-50"
           >
+            {busy ? (
+              <LoaderCircle size={16} className="animate-spin" />
+            ) : (
+              <BarChart3 size={16} />
+            )}{" "}
             {busy ? "Memuat…" : "Tampilkan data"}
           </button>
         </div>
-        <p className="text-xs text-stone-500">
-          Tanggal mengikuti hari operasional mulai 03.00 WIB. Akhir jam tidak
-          termasuk, misalnya 07.00–10.00 berarti sebelum pukul 10.00. Data impor
-          tanpa jam dikecualikan saat memakai filter jam. Kosongkan filter promo
-          untuk membandingkan seluruh penjualan sebelum dan sesudah campaign.
-        </p>
+        <details className="rounded-xl bg-stone-50 p-3 text-xs text-stone-500">
+          <summary className="flex cursor-pointer items-center gap-1.5 font-medium">
+            <Info size={14} />
+            Cara membaca periode dan filter jam
+          </summary>
+          <p className="mt-2 leading-relaxed">
+            Tanggal mengikuti hari operasional mulai 03.00 WIB. Akhir jam tidak
+            termasuk, misalnya 07.00–10.00 berarti sebelum pukul 10.00. Data
+            impor tanpa jam dikecualikan saat memakai filter jam. Kosongkan
+            filter promo untuk membandingkan seluruh penjualan sebelum dan
+            sesudah campaign.
+          </p>
+        </details>
       </fieldset>
       {error && (
         <p role="alert" className="rounded-xl bg-red-50 p-3 text-red-800">
@@ -355,7 +456,7 @@ export function AnalisisView({
       )}
       {paket.length > 0 && (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200/60 bg-white/60 px-4 py-3">
             <p className="text-xs text-stone-500">
               Hasil di bawah mengikuti filter terakhir yang ditampilkan. Ubah
               filter lalu tekan Tampilkan data.
@@ -363,90 +464,44 @@ export function AnalisisView({
             <div className="flex gap-2">
               <button
                 disabled={busy}
-                className={cls}
+                className={`${cls} flex items-center gap-2 font-semibold hover:border-emerald-300 hover:bg-emerald-50`}
                 onClick={() => void ekspor("excel")}
               >
-                Unduh Excel
+                <FileSpreadsheet size={16} className="text-emerald-600" /> Unduh
+                Excel
               </button>
               <button
                 disabled={busy}
-                className={cls}
+                className={`${cls} flex items-center gap-2 font-semibold hover:border-amber-300 hover:bg-amber-50`}
                 onClick={() => void ekspor("pdf")}
               >
-                Unduh PDF
+                <FileText size={16} className="text-amber-600" /> Unduh PDF
               </button>
             </div>
           </div>
+          {paket.length === 2 && (
+            <>
+              <RingkasanPerubahan paket={paket} />
+              <GrafikPerbandingan paket={paket} />
+            </>
+          )}
           {paket.map((p) => (
-            <section
-              key={p.label}
-              className="rounded-2xl border border-amber-200 bg-white p-4"
-            >
-              <h2 className="font-bold">
-                {p.label} ·{" "}
-                {p.filter.outlet
-                  ? p.data.outlet.find((o) => o.id === p.filter.outlet)?.nama
-                  : "Semua outlet sesuai akses"}
-              </h2>
-              <p className="my-2 text-xs text-stone-500">
-                {uraianFilter(p.filter)}
-              </p>
-              <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                {[
-                  ["Transaksi lunas", p.data.jumlah],
-                  ["Item / cup", p.data.ringkasan.qty],
-                  ["Total diskon", formatRupiah(p.data.ringkasan.diskon)],
-                  ["Penjualan bersih", formatRupiah(p.data.ringkasan.bersih)],
-                ].map(([k, v]) => (
-                  <div key={k} className="rounded-xl bg-amber-50 p-3">
-                    <p className="text-xs text-stone-500">{k}</p>
-                    <b className="text-lg">{v}</b>
-                  </div>
-                ))}
-              </div>
-              <p className="mt-2 text-xs">
-                {p.data.hari} hari terpilih (termasuk hari tanpa transaksi) ·{" "}
-                {p.data.tanpa_jam} transaksi impor tanpa jam dikecualikan ·{" "}
-                {p.data.ringkasan.tanpa_qty} transaksi tanpa rincian jumlah
-                item.
-              </p>
-              <details className="mt-3">
-                <summary className="cursor-pointer font-semibold">
-                  Tren penjualan harian
-                </summary>
-                <div className="mt-2 max-h-72 space-y-2 overflow-auto">
-                  {p.data.harian.length === 0 ? (
-                    <p>Belum ada transaksi sesuai filter.</p>
-                  ) : (
-                    p.data.harian.map((d) => (
-                      <div
-                        key={d.tanggal}
-                        className="flex items-center gap-2 text-xs"
-                      >
-                        <span className="w-24 shrink-0">{d.tanggal}</span>
-                        <div className="flex-1 rounded bg-amber-50">
-                          <div
-                            className="h-3 rounded bg-amber-500"
-                            style={{
-                              width: `${Math.max(1, (d.bersih / Math.max(1, ...p.data.harian.map((x) => x.bersih))) * 100)}%`,
-                            }}
-                          />
-                        </div>
-                        <span className="w-32 text-right">
-                          {formatRupiah(d.bersih)} · {d.trx} struk
-                        </span>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </details>
+            <section key={p.label} className="min-w-0 space-y-4">
+              <RingkasanPeriode paket={p} />
+              <GrafikPenjualan paket={p} />
             </section>
           ))}
           {paket.length === 2 && (
-            <section className="overflow-auto rounded-2xl border bg-white p-4">
-              <h2 className="mb-3 font-bold">Perbandingan A → B</h2>
+            <section className="min-w-0 overflow-auto rounded-2xl border border-stone-200/80 bg-white p-4 shadow-[0_3px_20px_-12px_#38200d30] sm:p-5">
+              <h2 className="mb-1 flex items-center gap-2 font-bold">
+                <BarChart3 size={18} className="text-amber-600" />
+                Perbandingan A → B
+              </h2>
+              <p className="mb-4 text-xs text-stone-400">
+                Angka lengkap di balik perubahan setiap metrik.
+              </p>
               <table className="w-full text-sm">
-                <thead>
+                <thead className="bg-stone-50 text-xs font-semibold text-stone-500">
                   <tr>
                     {[
                       "Metrik",
@@ -475,7 +530,10 @@ export function AnalisisView({
                           <th className="p-2 text-left font-normal">{k}</th>
                           <td>{fmt(a)}</td>
                           <td>{fmt(bv)}</td>
-                          <td>{fmt(d.nominal)}</td>
+                          <td className="tabular-nums">
+                            {d.nominal > 0 ? "+" : ""}
+                            {fmt(d.nominal)}
+                          </td>
                           <td>
                             {d.persen === null
                               ? "Basis A nol"
@@ -494,10 +552,16 @@ export function AnalisisView({
               </p>
             </section>
           )}
-          <section className="overflow-auto rounded-2xl border bg-white p-4">
-            <h2 className="font-bold">Rincian transaksi · Periode A</h2>
+          <section className="min-w-0 overflow-auto rounded-2xl border border-stone-200/80 bg-white p-4 shadow-[0_3px_20px_-12px_#38200d30] sm:p-5">
+            <h2 className="flex items-center gap-2 font-bold">
+              <Receipt size={18} className="text-amber-600" />
+              Rincian transaksi · Periode A
+            </h2>
+            <p className="mt-1 text-xs text-stone-400">
+              Telusuri menu, potongan, dan total yang dibayar pada setiap nota.
+            </p>
             <table className="my-3 w-full text-sm">
-              <thead>
+              <thead className="bg-stone-50 text-xs font-semibold text-stone-500">
                 <tr>
                   {[
                     "Waktu / struk",
@@ -550,7 +614,7 @@ export function AnalisisView({
             {paket[0].data.jumlah === 0 && (
               <p>Tidak ada transaksi sesuai filter.</p>
             )}
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <button
                 className={cls}
                 disabled={busy || halaman === 0}
@@ -577,5 +641,180 @@ export function AnalisisView({
         </>
       )}
     </main>
+  );
+}
+
+function GrafikLoading() {
+  return (
+    <div
+      className="grid gap-4 xl:grid-cols-[1.7fr_1fr]"
+      role="status"
+      aria-label="Memuat grafik"
+    >
+      <div className="h-96 animate-pulse rounded-2xl border border-stone-100 bg-stone-100/60" />
+      <div className="h-96 animate-pulse rounded-2xl border border-stone-100 bg-stone-100/60" />
+      <span className="sr-only">Memuat grafik…</span>
+    </div>
+  );
+}
+function RingkasanPeriode({ paket: p }: { paket: PaketAnalisis }) {
+  const s = p.data.ringkasan;
+  const kartu = [
+    {
+      nama: "Omzet bersih",
+      nilai: formatRupiah(s.bersih),
+      ket: "Total yang dibayar pelanggan",
+      icon: Wallet,
+      utama: true,
+    },
+    {
+      nama: "Transaksi lunas",
+      nilai: angkaVisual(s.trx),
+      ket: `${angkaVisual(p.data.hari)} hari dalam filter`,
+      icon: Receipt,
+    },
+    {
+      nama: "Item / cup",
+      nilai: angkaVisual(s.qty),
+      ket: "Jumlah unit yang tercatat",
+      icon: ShoppingBag,
+    },
+    {
+      nama: "Total diskon",
+      nilai: formatRupiah(s.diskon),
+      ket: "Promo, voucher & potongan lain",
+      icon: Percent,
+    },
+  ];
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="rounded-lg border border-amber-200/70 bg-amber-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-amber-800">
+          {p.label}
+        </span>
+        <h2 className="text-sm font-bold text-stone-800">
+          {p.filter.outlet
+            ? p.data.outlet.find((o) => o.id === p.filter.outlet)?.nama
+            : "Semua outlet sesuai akses"}
+        </h2>
+        <span className="text-xs text-stone-400">
+          {tanggalVisual(p.filter.dari)} – {tanggalVisual(p.filter.sampai)}{" "}
+          {p.filter.sampai.slice(0, 4)}
+        </span>
+      </div>
+      <p className="text-[11px] leading-relaxed text-stone-500">
+        {uraianFilter(p.filter)}
+      </p>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {kartu.map((k) => (
+          <div
+            key={k.nama}
+            className={`relative min-w-0 overflow-hidden rounded-2xl border p-4 shadow-[0_3px_20px_-12px_#38200d30] sm:p-5 ${k.utama ? "border-amber-800 bg-gradient-to-br from-[#47301d] to-[#261b14] text-white" : "border-stone-200/80 bg-white text-stone-800"}`}
+          >
+            <div className="mb-4 flex items-center justify-between gap-2">
+              <p
+                className={`text-xs font-medium ${k.utama ? "text-amber-100/80" : "text-stone-500"}`}
+              >
+                {k.nama}
+              </p>
+              <k.icon
+                size={17}
+                className={k.utama ? "text-amber-200/80" : "text-amber-600"}
+              />
+            </div>
+            <b className="block break-words text-xl font-bold tracking-tight tabular-nums sm:text-2xl">
+              {k.nilai}
+            </b>
+            <p
+              className={`mt-1.5 text-[10px] leading-relaxed ${k.utama ? "text-amber-200/80" : "text-stone-400"}`}
+            >
+              {k.ket}
+            </p>
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-x-6 gap-y-2 rounded-xl border border-stone-200/70 bg-white px-4 py-3 text-xs text-stone-500">
+        <span>
+          Penjualan kotor{" "}
+          <b className="ml-1 text-stone-700">{formatRupiah(s.kotor)}</b>
+        </span>
+        <span>
+          Rata-rata / struk{" "}
+          <b className="ml-1 text-stone-700">
+            {formatRupiah(s.trx ? s.bersih / s.trx : 0)}
+          </b>
+        </span>
+        <span>
+          Rata-rata / hari{" "}
+          <b className="ml-1 text-stone-700">
+            {formatRupiah(p.data.hari ? s.bersih / p.data.hari : 0)}
+          </b>
+        </span>
+      </div>
+      {(p.data.tanpa_jam > 0 || s.tanpa_qty > 0) && (
+        <p className="flex items-start gap-2 rounded-xl border border-amber-100 bg-amber-50 p-3 text-xs leading-relaxed text-amber-800">
+          <Info size={15} className="mt-0.5 shrink-0" />
+          {p.data.tanpa_jam} transaksi impor tanpa jam dikecualikan;{" "}
+          {s.tanpa_qty} transaksi tanpa rincian jumlah item.
+        </p>
+      )}
+    </div>
+  );
+}
+function RingkasanPerubahan({ paket }: { paket: PaketAnalisis[] }) {
+  const [a, b] = paket.map((p) => p.data);
+  const items = [
+    {
+      nama: "Perubahan omzet bersih",
+      a: a.ringkasan.bersih,
+      b: b.ringkasan.bersih,
+      uang: true,
+    },
+    {
+      nama: "Perubahan transaksi",
+      a: a.ringkasan.trx,
+      b: b.ringkasan.trx,
+      uang: false,
+    },
+    {
+      nama: "Perubahan omzet / hari",
+      a: a.hari ? a.ringkasan.bersih / a.hari : 0,
+      b: b.hari ? b.ringkasan.bersih / b.hari : 0,
+      uang: true,
+    },
+  ];
+  return (
+    <div className="grid gap-3 md:grid-cols-3">
+      {items.map((x) => {
+        const d = selisihPenjualan(x.a, x.b),
+          naik = d.nominal > 0,
+          turun = d.nominal < 0;
+        return (
+          <div
+            key={x.nama}
+            className="rounded-2xl border border-stone-200/80 bg-white p-4"
+          >
+            <p className="text-xs text-stone-500">{x.nama}</p>
+            <b className="my-2 block text-xl tracking-tight tabular-nums">
+              {d.nominal > 0 ? "+" : ""}
+              {x.uang ? formatRupiah(d.nominal) : angkaVisual(d.nominal)}
+            </b>
+            <span
+              className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold ${naik ? "bg-emerald-50 text-emerald-700" : turun ? "bg-rose-50 text-rose-700" : "bg-stone-100 text-stone-600"}`}
+            >
+              {naik ? (
+                <TrendingUp size={13} />
+              ) : turun ? (
+                <TrendingDown size={13} />
+              ) : null}
+              {d.persen === null
+                ? "Basis A nol"
+                : `${naik ? "Naik" : turun ? "Turun" : "Tetap"} ${angkaVisual(Math.abs(d.persen))}%`}{" "}
+              · A → B
+            </span>
+          </div>
+        );
+      })}
+    </div>
   );
 }
