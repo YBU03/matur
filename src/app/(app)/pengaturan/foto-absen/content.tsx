@@ -33,6 +33,11 @@ export async function FotoAbsenContent({
         />
       </div>
       <FotoAbsenPanel
+        key={JSON.stringify([
+          dari,
+          sampai,
+          error ? null : data?.files?.map((f: { path: string }) => f.path),
+        ])}
         dari={dari}
         sampai={sampai}
         data={error ? null : (data as DaftarFoto)}

@@ -77,3 +77,24 @@ export async function aturRetensiFoto(
     },
   };
 }
+
+export async function lihatFotoAbsen(path: string) {
+  const s = await getSession();
+  if (!s?.active || !["owner", "admin_pusat"].includes(s.active.role))
+    return { error: "Tidak diizinkan" };
+  if (
+    typeof path !== "string" ||
+    !path ||
+    path.length > 1024 ||
+    path.startsWith("/") ||
+    path.split("/").some((p) => p === "." || p === "..")
+  )
+    return { error: "Foto tidak valid" };
+  const db = await supabaseServer();
+  const { data, error } = await db.storage
+    .from("absensi")
+    .createSignedUrl(path, 60);
+  if (error || !data?.signedUrl)
+    return { error: "Foto tidak tersedia atau sudah dibersihkan." };
+  return { url: data.signedUrl };
+}
