@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { loadDashboardPos } from "@/lib/dashboard-pos";
-import { LiveRefresh } from "@/components/live-refresh";
+import { DashboardLive } from "@/components/dashboard-live";
+import { sidikDashboard } from "@/lib/dashboard-sidik";
 import { HeaderHalaman, tombolHeader } from "@/components/ui-halaman";
 import { Filters } from "../dashboard/filters";
 import { SalesDashboard } from "../dashboard/sales";
@@ -14,15 +15,13 @@ export default async function DashboardPos({
 }: {
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
+  const sidik = await sidikDashboard();
   const { outlets, outletId, mode, error, sp } = await loadDashboardPos(
     await searchParams,
   );
   return (
     <div className="space-y-5">
-      <LiveRefresh
-        pantau={[{ table: "transaksi" }, { table: "outlet" }]}
-        cadanganDetik={60}
-      />
+      <DashboardLive awal={sidik} />
       <HeaderHalaman
         ikon="📊"
         judul="Dashboard POS"
@@ -34,8 +33,26 @@ export default async function DashboardPos({
         }
       />
       <nav className={tabKelas.wadah} aria-label="Tampilan Dashboard POS">
-        {([["ringkasan", "📊 Ringkasan"], ["komparasi", "⚔️ Komparasi"]] as const).map(([k, l]) => (
-          <Link key={k} href={`/dashboard-pos?tab=${k}${mode === "simulasi" ? "&mode=simulasi" : ""}`} aria-current={(sp.tab === "komparasi" ? "komparasi" : "ringkasan") === k ? "page" : undefined} className={(sp.tab === "komparasi" ? "komparasi" : "ringkasan") === k ? tabKelas.aktif : tabKelas.pasif}>
+        {(
+          [
+            ["ringkasan", "📊 Ringkasan"],
+            ["komparasi", "⚔️ Komparasi"],
+          ] as const
+        ).map(([k, l]) => (
+          <Link
+            key={k}
+            href={`/dashboard-pos?tab=${k}${mode === "simulasi" ? "&mode=simulasi" : ""}`}
+            aria-current={
+              (sp.tab === "komparasi" ? "komparasi" : "ringkasan") === k
+                ? "page"
+                : undefined
+            }
+            className={
+              (sp.tab === "komparasi" ? "komparasi" : "ringkasan") === k
+                ? tabKelas.aktif
+                : tabKelas.pasif
+            }
+          >
             {l}
           </Link>
         ))}
@@ -45,7 +62,14 @@ export default async function DashboardPos({
           Daftar outlet belum dapat dimuat. Silakan muat ulang halaman.
         </p>
       ) : sp.tab === "komparasi" ? (
-        <Suspense fallback={<div className="h-96 animate-pulse rounded-2xl bg-matur-50" aria-busy="true" />}>
+        <Suspense
+          fallback={
+            <div
+              className="h-96 animate-pulse rounded-2xl bg-matur-50"
+              aria-busy="true"
+            />
+          }
+        >
           <Komparasi outlets={outlets} sp={sp} mode={mode} />
         </Suspense>
       ) : (

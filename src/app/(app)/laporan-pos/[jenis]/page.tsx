@@ -10,6 +10,8 @@ import {
 import { getSession } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import { LaporanView } from "./laporan-view";
+import { LaporanBertahap } from "./laporan-bertahap";
+import type { HalamanRincian } from "@/lib/laporan-bertahap";
 
 const tglOk = (v?: string) => {
   if (!v || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return null;
@@ -85,19 +87,25 @@ export default async function LaporanPos({
   const bahanId =
     lap.bahan && bahan?.some((b) => b.id === sp.bahan) ? sp.bahan! : null;
 
+  const bertahap = jenis === "transaksi" || jenis === "mutasi_barang";
+  let halaman: HalamanRincian | null = null;
   let rows: Record<string, unknown>[] = [];
   let err: string | null = null;
   if (lap.bahan !== "wajib" || bahanId) {
-    const { data, error } = await supabase.rpc("laporan_operasional", {
-      p_jenis: jenis,
-      p_outlet: pilihan === "gudang" ? null : pilihan,
-      p_dari: dari > sampai ? sampai : dari,
-      p_sampai: sampai,
-      p_mode: sim ? "simulasi" : "asli",
-      p_bahan: bahanId,
-    });
+    const { data, error } = await supabase.rpc(
+      bertahap ? "laporan_rincian_halaman" : "laporan_operasional",
+      {
+        p_jenis: jenis,
+        p_outlet: pilihan === "gudang" ? null : pilihan,
+        p_dari: dari > sampai ? sampai : dari,
+        p_sampai: sampai,
+        p_mode: sim ? "simulasi" : "asli",
+        p_bahan: bahanId,
+      },
+    );
     if (error) err = error.message.replace(/^.*?ERROR:\s*/, "");
-    rows = (data ?? []) as Record<string, unknown>[];
+    if (bertahap && data) halaman = data as HalamanRincian;
+    rows = halaman?.rows ?? ((data ?? []) as Record<string, unknown>[]);
   }
   const { count: impor } =
     lap.tab === "penjualan" || lap.tab === "ikhtisar"
@@ -118,26 +126,28 @@ export default async function LaporanPos({
       ? "Gudang Pusat"
       : (outlets.find((o) => o.id === pilihan)?.nama ?? "");
 
-  return (
-    <LaporanView
-      key={`${jenis}-${pilihan}-${dari}-${sampai}-${bahanId}-${sim}`}
-      sertakanTersembunyi={sertakanTersembunyi}
-      jenis={jenis}
-      outlets={outlets}
-      bisaGudang={bisaGudang}
-      pilihan={pilihan}
-      namaTempat={namaTempat}
-      dari={dari}
-      sampai={sampai}
-      hariIni={hari}
-      bahan={bahan ?? []}
-      bahanId={bahanId}
-      imporTanpaRincian={impor ?? 0}
-      rows={rows}
-      err={err}
-      sim={sim}
-      bolehSim={peran === "owner"}
-      bisaKoreksi={["owner", "admin_pusat", "finance"].includes(peran)}
-    />
+  const laporan = {
+    sertakanTersembunyi,
+    jenis,
+    outlets,
+    bisaGudang,
+    pilihan,
+    namaTempat,
+    dari,
+    sampai,
+    hariIni: hari,
+    bahan: bahan ?? [],
+    bahanId,
+    imporTanpaRincian: impor ?? 0,
+    err,
+    sim,
+    bolehSim: peran === "owner",
+    bisaKoreksi: ["owner", "admin_pusat", "finance"].includes(peran),
+  };
+  const key = `${jenis}-${pilihan}-${dari}-${sampai}-${bahanId}-${sim}-${halaman?.sidik ?? ""}`;
+  return halaman && !err ? (
+    <LaporanBertahap key={key} awal={halaman} laporan={laporan} />
+  ) : (
+    <LaporanView key={key} {...laporan} rows={rows} />
   );
 }

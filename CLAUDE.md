@@ -139,3 +139,5 @@ Kontak Mitra laporan 28 November: Owner/Admin/Finance menghubungi mitra sesuai o
 Performa Promo 30 November: tab Transaksi/Performa Campaign/Rincian Menu di `/promo`, filter bersama dan PDF/Excel. RPC baca `performa_promo`, snapshot harga/aturan, alokasi cap/voucher rupiah tanpa biaya kedua; target kuota diberi label konfigurasi saat ini, bukan target historis. Baca docs/promo-performa-2026-11-30.md.
 
 Voucher Pulang Lagi 1 Desember: `/promo` tombol semua menu/varian (daftar ID saat ini), validasi form sebelum aktivasi/simpan, error pada footer sticky. Voucher kasir Kominot Rp5.000/minimum keranjang Rp35.000, 30 Nov–7 Des, 48 menu; baca docs/voucher-pulang-lagi-2026-12-01.md. Mesin/jurnal tetap, menu baru perlu dipilih lagi.
+
+Optimasi dashboard & laporan 2 Desember: `/dashboard`, `/dashboard-pos`, `/pantau-pos` memakai `DashboardLive` + sidik RLS, bukan refresh interval seluruh halaman. Penjualan/Pergerakan Barang lewat RPC rincian bertahap dan revisi konsisten, ekspor lengkap. Baca `docs/optimasi-dashboard-laporan-2026-12-02.md`; jangan memasang refresh otomatis pada form akunting atau checkout POS.
