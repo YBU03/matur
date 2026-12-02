@@ -61,3 +61,12 @@ it("menyamakan jumlah hari terpilih ketika rentang awal berbeda panjang", () => 
   );
   expect(r.b.sampai).toBe("2026-11-30");
 });
+
+it("tidak merusak render ketika input tanggal sedang dikosongkan", () => {
+  expect(
+    benturanPeriode(
+      { dari: "2026-11-23", sampai: "2026-11-28" },
+      { dari: "", sampai: "2026-12-05" },
+    ),
+  ).toBe("");
+});

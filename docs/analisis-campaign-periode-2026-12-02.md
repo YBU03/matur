@@ -15,7 +15,7 @@
 Migration `20261202033050_analisis_campaign_periode.sql` mengganti implementasi privat `marketing_internal.analisis_penjualan(jsonb)`, mempertahankan guard aktif/peran, penugasan outlet, outlet visible, wrapper invoker dan grants lama. Tambahan field opsional; frontend lama tetap berjalan. Tidak ada update transaksi, nominal, stok, jurnal atau setoran. Satu snapshot campaign per transaksi dan filter array tidak membuat join pengganda.
 
 ## Verifikasi
-- 9 tes periode/visual/campaign: lintas bulan, lintas tahun, durasi14hari, minggu kalender, hari lengkap, pemisahan ID bernama sama dan nol.
+- 10 tes periode/visual/campaign: lintas bulan, lintas tahun, durasi14hari, minggu kalender, input tanggal kosong saat diedit, hari lengkap, pemisahan ID bernama sama dan nol.
 - Browser fixture: 23–28Nov vs30Nov–5Des diterima, durasi14hari, pintasan mingguan, hari lengkap, multi campaign, alert benturan, filter tab independen, PDF/Excel dan1440/800/390 tanpa overflow/errorJS. PDF31halaman dirender, termasuk ringkasan dan rincian campaign/menu.
 - Baca produksi Finance: contoh07–10WIB menghasilkan sesudah25transaksi/bersih860.600, sama dengan sum transaksi sumber saat pengecekan; sebelum47transaksi/bersih1.708.000. Tanggal efektif2Des,3hari, bukan6hari. Angka dinamis, bukan koreksi data.
 - Marketing: gabungan NGOPAG/PulangLagi22transaksi sama dengan11+11 meskipun ID input duplikat. Pemantau ditolak, anon tanpa EXECUTE. Rentang4–5Des menghasilkan0hari/0transaksi/nulltanggalefektif.

@@ -16,6 +16,12 @@ export function benturanPeriode(
   a: Pick<FilterPenjualan, "dari" | "sampai">,
   b: Pick<FilterPenjualan, "dari" | "sampai">,
 ) {
+  if (
+    [a.dari, a.sampai, b.dari, b.sampai].some(
+      (d) => !/^\d{4}-\d{2}-\d{2}$/.test(d) || Number.isNaN(Date.parse(d)),
+    )
+  )
+    return "";
   return a.sampai >= b.dari
     ? `Periode sebelum (${a.dari} – ${a.sampai}) bertemu periode sesudah (${b.dari} – ${b.sampai}). Akhiri periode sebelum paling lambat ${geserTanggal(b.dari, -1)}.`
     : "";
