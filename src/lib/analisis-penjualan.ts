@@ -1,3 +1,17 @@
+export type CampaignPilihan = {
+  id: string;
+  nama: string;
+  mulai?: string;
+  selesai?: string;
+  hari?: number[];
+  slot?: { mulai: string; selesai: string }[];
+  kanal_ids?: string[];
+  outlet_ids?: string[];
+  kuota?: number | null;
+  per_menu?: boolean;
+  bersama?: boolean;
+  aktif?: boolean;
+};
 export type FilterPenjualan = {
   outlet: string;
   dari: string;
@@ -8,6 +22,8 @@ export type FilterPenjualan = {
   jam_selesai: string;
   kanal: string;
   promo: string;
+  campaign_ids?: string[];
+  hanya_campaign?: boolean;
 };
 export type BarisPenjualan = {
   id: string;
@@ -27,7 +43,28 @@ export type BarisPenjualan = {
   cakupan: string | null;
 };
 export type AnalisisPenjualan = {
-  promo_pilihan: { id: string; nama: string }[];
+  promo_pilihan: CampaignPilihan[];
+  periode?: {
+    diminta_sampai: string;
+    efektif_sampai: string | null;
+    hari_ini: string;
+    belum_selesai: boolean;
+  };
+  campaign?: {
+    id: string;
+    nama: string;
+    trx: number;
+    kotor: number;
+    bersih: number;
+    diskon: number;
+    qty: number;
+  }[];
+  campaign_menu?: {
+    campaign: string;
+    nama: string;
+    menu: string;
+    qty: number;
+  }[];
   outlet: { id: string; nama: string }[];
   sidik: string;
   jumlah: number;
@@ -64,6 +101,13 @@ export const hariPenjualan = [
   "Minggu",
 ];
 export function validasiFilter(p: FilterPenjualan) {
+  if (
+    p.campaign_ids &&
+    (!Array.isArray(p.campaign_ids) ||
+      p.campaign_ids.length > 100 ||
+      p.campaign_ids.some((id) => typeof id !== "string"))
+  )
+    throw new Error("Pilih maksimal 100 campaign.");
   const valid = (s: string) =>
     /^\d{4}-\d{2}-\d{2}$/.test(s) &&
     !isNaN(Date.parse(s)) &&

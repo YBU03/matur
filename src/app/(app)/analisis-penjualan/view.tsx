@@ -17,6 +17,14 @@ import {
   Wallet,
 } from "lucide-react";
 import { angkaVisual, tanggalVisual } from "@/lib/analisis-penjualan-visual";
+import {
+  akhirEfektif,
+  benturanPeriode,
+  mingguPembanding,
+  samakanHariLengkap,
+  durasiCampaign,
+} from "@/lib/analisis-periode";
+import { RincianCampaign } from "./rincian-campaign";
 import { ambilAnalisis } from "./actions";
 import { akhirBulan, hariJakarta } from "@/lib/komparasi-periode";
 import {
@@ -67,7 +75,59 @@ export function AnalisisView({
   const setRincian = (n: 0 | 1) =>
     setPilihanRincian((p) => ({ ...p, [tab]: n }));
   const [barisLokal, setBarisLokal] = useState({ data: 0, banding: 0 });
-  const [campaign, setCampaign] = useState("");
+  const [pilihanCampaign, setPilihanCampaign] = useState(
+    awalData?.promo_pilihan ?? [],
+  );
+  const ids = filter.campaign_ids ?? [];
+  const terpilih = pilihanCampaign.filter((p) => ids.includes(p.id));
+  const campaign =
+    (terpilih.length > 2
+      ? `${terpilih.length} campaign`
+      : terpilih.map((p) => p.nama).join(", ")) || "Semua campaign";
+  const periodeError =
+    tab === "banding" && mode === "campaign" ? benturanPeriode(filter, b) : "";
+  const aturRentang = (p: {
+    a: { dari: string; sampai: string };
+    b: { dari: string; sampai: string };
+  }) => {
+    setFilter((f) => ({ ...f, ...p.a }));
+    setB(p.b);
+    setError("");
+  };
+  const saranCampaign = (id?: string) => {
+    const p = id
+      ? pilihanCampaign.find((p) => p.id === id)
+      : terpilih.length === 1
+        ? terpilih[0]
+        : undefined;
+    if (!p?.mulai || !p.selesai) {
+      setError(
+        "Pilih satu campaign untuk saran durasi. Untuk gabungan, gunakan tanggal kustom atau tombol Pakai periode pada campaign acuan.",
+      );
+      return;
+    }
+    try {
+      const r = durasiCampaign(p.mulai, p.selesai);
+      aturRentang(r);
+      setFilter((f) => ({
+        ...f,
+        ...r.a,
+        hari: p.hari?.length ? p.hari : f.hari,
+        ...(p.slot?.length === 1
+          ? {
+              semua_jam: false,
+              jam_mulai: p.slot[0].mulai.slice(0, 5),
+              jam_selesai: p.slot[0].selesai.slice(0, 5),
+            }
+          : {}),
+        kanal: p.kanal_ids?.length === 1 ? p.kanal_ids[0] : "",
+        outlet:
+          !terkunci && p.outlet_ids?.length === 1 ? p.outlet_ids[0] : f.outlet,
+      }));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Periode tidak valid");
+    }
+  };
   const [hasilTab, setHasilTab] = useState<{
     data: PaketAnalisis[];
     banding: PaketAnalisis[];
@@ -98,19 +158,25 @@ export function AnalisisView({
     setBusy(true);
     setError("");
     try {
-      if (tab === "banding" && mode === "campaign" && filter.sampai >= b.dari)
-        throw new Error(
-          "Periode sebelum promo harus berakhir sebelum periode sesudah promo dimulai.",
-        );
+      if (periodeError) throw new Error(periodeError);
       const filters =
         tab === "banding"
           ? [filter, { ...filter, ...b }].map((p) =>
-              mode === "campaign" ? { ...p, promo: "" } : p,
+              mode === "campaign"
+                ? { ...p, promo: "", hanya_campaign: false }
+                : p,
             )
           : [filter];
       const hasil = await Promise.all(filters.map((p) => ambilAnalisis(p)));
       const gagal = hasil.find((r) => r.error || !r.data);
       if (gagal) throw new Error(gagal.error ?? "Data belum tersedia");
+      setPilihanCampaign((prev) => [
+        ...new Map(
+          [...prev, ...hasil.flatMap((r) => r.data?.promo_pilihan ?? [])].map(
+            (p) => [p.id, p],
+          ),
+        ).values(),
+      ]);
       setPaket(
         hasil.map((r, i) => ({
           filter: filters[i],
@@ -326,28 +392,31 @@ export function AnalisisView({
             </select>
           </label>
           <label>
-            Promo / voucher (opsional)
-            <select
-              className={`${cls} mt-1 w-full`}
-              value={
-                tab === "banding" && mode === "campaign" ? "" : filter.promo
-              }
-              disabled={tab === "banding" && mode === "campaign"}
-              onChange={(e) => ubah("promo", e.target.value)}
-            >
-              <option value="">Semua transaksi</option>
-              {[
-                ...new Map(
-                  paket
-                    .flatMap((p) => p.data.promo_pilihan ?? [])
-                    .map((p) => [p.id, p]),
-                ).values(),
-              ].map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.nama}
+            Cakupan penjualan
+            {tab === "banding" && mode === "campaign" ? (
+              <p className="mt-2 rounded-xl bg-amber-50 p-3">
+                Seluruh penjualan — kontribusi campaign pilihan dirinci
+                terpisah.
+              </p>
+            ) : (
+              <select
+                aria-label="Cakupan penjualan"
+                className={`${cls} mt-1 w-full`}
+                value={filter.hanya_campaign ? "campaign" : "semua"}
+                onChange={(e) =>
+                  setFilter((f) => ({
+                    ...f,
+                    promo: "",
+                    hanya_campaign: e.target.value === "campaign",
+                  }))
+                }
+              >
+                <option value="semua">Seluruh penjualan</option>
+                <option value="campaign">
+                  Hanya transaksi campaign pilihan
                 </option>
-              ))}
-            </select>
+              </select>
+            )}
           </label>
         </div>
         {tab === "banding" && (
@@ -366,25 +435,59 @@ export function AnalisisView({
                 <option value="campaign">Sebelum–sesudah campaign</option>
               </select>
             </label>
+            <div className="flex flex-wrap gap-2">
+              <button
+                className={cls}
+                onClick={() => aturRentang(mingguPembanding())}
+              >
+                Minggu lalu vs minggu ini
+              </button>
+              {mode === "campaign" && (
+                <button className={cls} onClick={() => saranCampaign()}>
+                  Sesuai durasi campaign
+                </button>
+              )}
+              <button
+                className={cls}
+                onClick={() => {
+                  try {
+                    aturRentang(
+                      samakanHariLengkap(filter, b, undefined, filter.hari),
+                    );
+                  } catch (e) {
+                    setError(
+                      e instanceof Error ? e.message : "Periode tidak valid",
+                    );
+                  }
+                }}
+              >
+                Samakan hari yang sudah lengkap
+              </button>
+            </div>
+            <p>
+              Periode sebelum:{" "}
+              <b>
+                {filter.dari} – {filter.sampai}
+              </b>
+              . Periode sesudah:{" "}
+              <b>
+                {b.dari} – {b.sampai}
+              </b>
+              .
+            </p>
             {mode === "campaign" && (
-              <>
-                <label className="block">
-                  Nama campaign (keterangan laporan)
-                  <input
-                    className={`${cls} ml-2`}
-                    maxLength={60}
-                    value={campaign}
-                    onChange={(e) => setCampaign(e.target.value)}
-                    placeholder="Misalnya NGOPAG"
-                  />
-                </label>
-                <p>
-                  Pilih tanggal sebelum promo di kiri dan sejak promo berjalan
-                  di kanan. Samakan hari, jam, outlet, dan kanal. Semua
-                  transaksi dibandingkan; kontribusi promo tetap terlihat.
-                  Tanggal tidak ditentukan otomatis dari nama campaign.
-                </p>
-              </>
+              <p>
+                Seluruh penjualan dibandingkan, bukan hanya transaksi berpromo.
+                Pilih campaign di bawah untuk melihat kontribusinya. Saran
+                memakai konfigurasi campaign saat ini; tinjau hari, jam, outlet,
+                dan kanal sebelum menerapkan. Beberapa slot/kanal perlu dipilih
+                sendiri.
+              </p>
+            )}
+            {periodeError && (
+              <p role="alert" className="font-semibold text-red-700">
+                {periodeError}
+              </p>
             )}
             <p className="text-xs text-stone-600">
               Filter dan hasil tab ini tersimpan terpisah dari Data Penjualan.
@@ -393,6 +496,80 @@ export function AnalisisView({
             </p>
           </div>
         )}
+        <details
+          open
+          className="rounded-xl border border-stone-200 p-4 text-sm"
+        >
+          <summary className="cursor-pointer font-bold">
+            Campaign yang dianalisis —{" "}
+            {ids.length ? `${ids.length} dipilih` : "Semua campaign"}
+          </summary>
+          <p className="my-2 text-xs text-stone-500">
+            Pilihan ini untuk rincian kontribusi. Pada mode sebelum–sesudah,
+            total tetap seluruh penjualan. Kosong berarti semua campaign. Daftar
+            berasal dari konfigurasi saat ini, termasuk campaign
+            selesai/nonaktif.
+          </p>
+          <button
+            className="mb-2 text-amber-800 underline"
+            onClick={() => ubah("campaign_ids", [])}
+          >
+            Pilih semua campaign
+          </button>
+          <div className="grid max-h-64 gap-2 overflow-auto md:grid-cols-2">
+            {pilihanCampaign
+              .filter(
+                (p) =>
+                  !filter.outlet ||
+                  !p.outlet_ids?.length ||
+                  p.outlet_ids.includes(filter.outlet) ||
+                  ids.includes(p.id),
+              )
+              .map((p) => (
+                <div
+                  key={p.id}
+                  className="flex gap-2 rounded-lg bg-stone-50 p-3"
+                >
+                  <input
+                    type="checkbox"
+                    aria-label={`Campaign ${p.nama}`}
+                    checked={ids.includes(p.id)}
+                    onChange={(e) =>
+                      ubah(
+                        "campaign_ids",
+                        e.target.checked
+                          ? [...ids, p.id]
+                          : ids.filter((id) => id !== p.id),
+                      )
+                    }
+                  />
+                  <span>
+                    {p.nama}
+                    <small className="block text-stone-500">
+                      {p.mulai} – {p.selesai}
+                      {p.aktif === false ? " · Nonaktif" : ""}
+                    </small>
+                  </span>
+                  {tab === "banding" && mode === "campaign" && (
+                    <button
+                      type="button"
+                      className="ml-auto text-xs text-amber-800 underline"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        ubah("campaign_ids", [p.id]);
+                        saranCampaign(p.id);
+                      }}
+                    >
+                      Pakai periode
+                    </button>
+                  )}
+                </div>
+              ))}
+          </div>
+          {!pilihanCampaign.length && (
+            <p>Belum ada campaign pada outlet yang dapat diakses.</p>
+          )}
+        </details>
         <div
           className={`grid gap-4 ${tab === "banding" ? "md:grid-cols-2" : "md:grid-cols-1"}`}
         >
@@ -628,8 +805,26 @@ export function AnalisisView({
           )}
           {paket.map((p) => (
             <section key={p.label} className="min-w-0 space-y-4">
+              {p.data.periode?.belum_selesai && (
+                <p className="rounded-xl bg-amber-50 p-3 text-sm">
+                  Periode belum selesai. Diminta sampai{" "}
+                  {p.data.periode.diminta_sampai}; data tersedia sampai{" "}
+                  {p.data.periode.efektif_sampai ?? "belum dimulai"}. Hari
+                  operasional {p.data.periode.hari_ini} masih berjalan. Tanggal
+                  mendatang tidak dihitung sebagai nol atau pembagi rata-rata.
+                </p>
+              )}
               <RingkasanPeriode paket={p} />
-              <GrafikPenjualan paket={p} />
+              <GrafikPenjualan
+                paket={{
+                  ...p,
+                  filter: {
+                    ...p.filter,
+                    sampai: akhirEfektif(p),
+                  },
+                }}
+              />
+              <RincianCampaign paket={p} />
             </section>
           ))}
           {paket.length === 2 && (
