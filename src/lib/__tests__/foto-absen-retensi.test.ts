@@ -34,6 +34,12 @@ beforeAll(async () => {
     ),
   );
   await db.exec(
+    readFileSync(
+      "supabase/migrations/20261202070515_pilihan_retensi_foto_absen.sql",
+      "utf8",
+    ),
+  );
+  await db.exec(
     "create trigger jaga_foto_absensi before delete on storage.objects for each row execute function matur_internal.jaga_foto_absensi()",
   );
   await db.exec(
@@ -128,4 +134,69 @@ it("daily job is 03 WIB and invokes the authenticated worker rather than deletin
   );
   expect(r.rows[0].schedule).toBe("0 20 * * *");
   expect(r.rows[0].command).toContain("jalankan(false)");
+});
+
+it("retention preview is read only, admin changes are versioned and automatic deletion follows selected age", async () => {
+  await identity("finance");
+  await expect(
+    db.query("select public.pengaturan_retensi_foto() "),
+  ).rejects.toThrow("Tidak diizinkan");
+  await identity("owner");
+  await db.exec(
+    "insert into storage.objects values('absensi','eight',now()-interval '8 days','{}'),('absensi','six',now()-interval '6 days','{}')",
+  );
+  const preview = await db.query<{
+    x: { hari: number; versi: number; jumlah: number };
+  }>("select public.pengaturan_retensi_foto(7,'harian') x");
+  expect(preview.rows[0].x.jumlah).toBe(2);
+  expect(
+    (
+      await db.query<{ x: { hari: number } }>(
+        "select public.pengaturan_retensi_foto() x",
+      )
+    ).rows[0].x.hari,
+  ).toBe(30);
+  await db.query("select public.pengaturan_retensi_foto(7,'harian',1,true)");
+  await expect(
+    db.query("select public.pengaturan_retensi_foto(30,'harian',1,true)"),
+  ).rejects.toThrow("Pengaturan berubah");
+  await expect(
+    db.query("select public.pengaturan_retensi_foto(8,'harian')"),
+  ).rejects.toThrow("tidak valid");
+  await identity("", "service_role");
+  expect(
+    (
+      await db.query<{ x: string[] }>(
+        "select public.antrean_foto_absen_bersih(repeat('ab',32)) x",
+      )
+    ).rows[0].x,
+  ).toEqual(["old", "eight"]);
+  const p = await db.query<{ x: { files: { path: string }[] } }>(
+    "select public.foto_absen_siapkan_hapus(array['eight','six'],true,repeat('ab',32)) x",
+  );
+  expect(p.rows[0].x.files.map((f) => f.path)).toEqual(["eight"]);
+  expect(
+    (await db.query<{ n: number }>("select count(*)::int n from absensi"))
+      .rows[0].n,
+  ).toBe(1);
+});
+it("end-of-month window is calendar-aware including February and year boundaries", async () => {
+  await identity("owner");
+  await db.query(
+    "select public.pengaturan_retensi_foto(7,'akhir_bulan',2,true)",
+  );
+  for (const [day, expected] of [
+    ["2026-02-20", false],
+    ["2026-02-21", true],
+    ["2026-02-28", true],
+    ["2026-12-23", false],
+    ["2026-12-24", true],
+    ["2027-01-01", false],
+  ] as const) {
+    const r = await db.query<{ x: boolean }>(
+      "select retensi_absen_internal.layak('2025-01-01'::timestamptz,($1||' 03:00:00+07')::timestamptz) x",
+      [day],
+    );
+    expect(r.rows[0].x).toBe(expected);
+  }
 });

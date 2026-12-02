@@ -28,6 +28,7 @@ export async function hapusFotoAbsen(paths: string[]) {
     p_berhasil: !hapusError,
   });
   revalidatePath("/pengaturan/foto-absen");
+  revalidatePath("/pengaturan/maintenance");
   revalidatePath("/absensi");
   revalidatePath("/karyawan/absen");
   if (hapusError)
@@ -38,4 +39,62 @@ export async function hapusFotoAbsen(paths: string[]) {
         "Foto telah dihapus, tetapi pencatatan penyelesaiannya belum berhasil. Periksa Log Aktivitas.",
     };
   return { jumlah: job.files.length as number };
+}
+
+export async function aturRetensiFoto(
+  hari: number,
+  jadwal: string,
+  versi?: number,
+  simpan = false,
+) {
+  const s = await getSession();
+  if (!s?.active || !["owner", "admin_pusat"].includes(s.active.role))
+    return { error: "Tidak diizinkan" };
+  if (![7, 30].includes(hari) || !["harian", "akhir_bulan"].includes(jadwal))
+    return { error: "Pilihan tidak valid" };
+  const db = await supabaseServer();
+  const { data, error } = await db.rpc("pengaturan_retensi_foto", {
+    p_hari: hari,
+    p_jadwal: jadwal,
+    p_versi: versi ?? null,
+    p_simpan: simpan,
+  });
+  if (error)
+    return {
+      error: "Pengaturan belum tersimpan. Muat ulang dan periksa kembali.",
+    };
+  if (simpan) {
+    revalidatePath("/pengaturan/foto-absen");
+    revalidatePath("/pengaturan/maintenance");
+  }
+  return {
+    data: data as {
+      hari: number;
+      jadwal: string;
+      versi: number;
+      jumlah: number;
+      bytes: number;
+    },
+  };
+}
+
+export async function lihatFotoAbsen(path: string) {
+  const s = await getSession();
+  if (!s?.active || !["owner", "admin_pusat"].includes(s.active.role))
+    return { error: "Tidak diizinkan" };
+  if (
+    typeof path !== "string" ||
+    !path ||
+    path.length > 1024 ||
+    path.startsWith("/") ||
+    path.split("/").some((p) => p === "." || p === "..")
+  )
+    return { error: "Foto tidak valid" };
+  const db = await supabaseServer();
+  const { data, error } = await db.storage
+    .from("absensi")
+    .createSignedUrl(path, 60);
+  if (error || !data?.signedUrl)
+    return { error: "Foto tidak tersedia atau sudah dibersihkan." };
+  return { url: data.signedUrl };
 }

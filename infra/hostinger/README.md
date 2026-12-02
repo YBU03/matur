@@ -33,3 +33,9 @@ Jangan mengisi file ini dengan password Supabase/produksi. Data salinan, dump, r
 Backup terenkripsi di lokasi terpisah, uji restore, HTTPS, leastprivilege, pemantauan CPU/RAM/disk/IO, notifikasi gangguan, patch terjadwal dan prosedur insiden. Konfigurasi Compose ini hanya sandbox; bukan konfigurasi server produksi terkelola.
 
 Referensi: https://nextjs.org/docs/app/guides/self-hosting ; https://dev.mysql.com/doc/refman/8.4/en/docker-mysql-more-topics.html
+
+## Kit hosting tahap1 (tambahan)
+
+Template layanan ada di `app/matoer.service.example`, reverse proxy di `app/nginx.conf.example`, serta daftar environment kosong `app/runtime.env.example`. Semuanya belum diinstal di VPS. Baca `app/RUNBOOK.md` untuk gate APK, Server Actions, DNS, rehearsal dan rollback; jangan menilai siap cutover hanya dari adanya branch.
+
+Branch dipadukan dengan perubahan produksi sampai `6a88e484641f1b489a056f2b23407c7c96dc9eff`, termasuk panel maintenance dan pemilihan foto. Tidak ada perubahan konfigurasi aplikasi produksi untuk self-hosting pada langkah ini.

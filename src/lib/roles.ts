@@ -88,7 +88,7 @@ export const ROLES: Record<Role, RoleDef> = {
       { href: "/portal/bep", label: "BEP Outlet", stage: 4 },
       { href: "/hpp-menu", label: "HPP Menu", stage: 4 },
       { href: "/simulasi", label: "Simulasi Kemitraan", stage: 4 },
-      { href: "/pengaturan/maintenance", label: "Mode Maintenance", stage: 4 },
+      { href: "/pengaturan/maintenance", label: "Maintenance & Penyimpanan", stage: 4 },
       { href: "/pengaturan/qris", label: "QRIS Outlet", stage: 4 },
       { href: "/pengaturan/struk", label: "Pengaturan Struk", stage: 4 },
       {
@@ -96,7 +96,6 @@ export const ROLES: Record<Role, RoleDef> = {
         label: "Kelola Support Outlet",
         stage: 4,
       },
-      { href: "/pengaturan/foto-absen", label: "Penyimpanan Foto Absen", stage: 4 },
       { href: "/log", label: "Log Aktivitas", stage: 2 },
     ],
   },
@@ -204,7 +203,7 @@ export const ROLES: Record<Role, RoleDef> = {
       { href: "/transfer", label: "Transfer Mitra", stage: 4 },
       { href: "/portal/bep", label: "BEP Outlet", stage: 4 },
       { href: "/proyek", label: "Proyek Pembangunan", stage: 4 },
-      { href: "/pengaturan/maintenance", label: "Mode Maintenance", stage: 4 },
+      { href: "/pengaturan/maintenance", label: "Maintenance & Penyimpanan", stage: 4 },
       { href: "/pengaturan/qris", label: "QRIS Outlet", stage: 4 },
       { href: "/pengaturan/struk", label: "Pengaturan Struk", stage: 4 },
       {
@@ -212,7 +211,6 @@ export const ROLES: Record<Role, RoleDef> = {
         label: "Kelola Support Outlet",
         stage: 4,
       },
-      { href: "/pengaturan/foto-absen", label: "Penyimpanan Foto Absen", stage: 4 },
       { href: "/simulasi", label: "Simulasi Kemitraan", stage: 4 },
     ],
   },
