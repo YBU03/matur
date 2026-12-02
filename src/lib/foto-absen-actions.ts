@@ -28,6 +28,7 @@ export async function hapusFotoAbsen(paths: string[]) {
     p_berhasil: !hapusError,
   });
   revalidatePath("/pengaturan/foto-absen");
+  revalidatePath("/pengaturan/maintenance");
   revalidatePath("/absensi");
   revalidatePath("/karyawan/absen");
   if (hapusError)
@@ -62,7 +63,10 @@ export async function aturRetensiFoto(
     return {
       error: "Pengaturan belum tersimpan. Muat ulang dan periksa kembali.",
     };
-  if (simpan) revalidatePath("/pengaturan/foto-absen");
+  if (simpan) {
+    revalidatePath("/pengaturan/foto-absen");
+    revalidatePath("/pengaturan/maintenance");
+  }
   return {
     data: data as {
       hari: number;

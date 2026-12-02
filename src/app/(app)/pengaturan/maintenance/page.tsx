@@ -1,20 +1,25 @@
 import { notFound } from "next/navigation";
-import { MaintenanceToggle } from "@/components/maintenance-toggle";
+import { MaintenanceHub } from "./hub";
 import { KEBAL_MAINTENANCE, statusMaintenance } from "@/lib/maintenance";
 import { getSession } from "@/lib/session";
+import { FotoAbsenContent } from "../foto-absen/content";
 
-// Saklar mode maintenance (hanya owner & admin pusat), dipakai bila perlu saja.
-export default async function Maintenance() {
+export default async function Maintenance({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string; dari?: string; sampai?: string }>;
+}) {
   const s = await getSession();
   if (!s?.active || !KEBAL_MAINTENANCE.includes(s.active.role)) notFound();
-  const m = await statusMaintenance();
+  const sp = await searchParams;
+  const tab = sp.tab === "foto" || sp.tab === "mode" ? sp.tab : "ringkasan";
+  // Only load photo inventory when its tab is requested. No timer/polling.
+  const m = tab !== "foto" ? await statusMaintenance() : null;
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">Mode Maintenance</h1>
-        <p className="text-sm text-stone-500">Saat aktif, semua pengguna (termasuk aplikasi POS kasir) melihat layar maintenance. Owner & admin pusat tetap bisa masuk.</p>
-      </div>
-      <MaintenanceToggle aktif={m.aktif} pesan={m.pesan} />
-    </div>
+    <MaintenanceHub tab={tab} m={m}>
+      {tab === "foto" ? (
+        <FotoAbsenContent searchParams={Promise.resolve(sp)} />
+      ) : null}
+    </MaintenanceHub>
   );
 }
