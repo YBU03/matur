@@ -39,3 +39,5 @@ Migrasi produksi: `20261202012555_optimasi_dashboard_query`, `20261202012600_sin
 - Finance dapat memuat 61 rincian UHB 22–23 November lewat RPC baru; setiap nilai/baris identik dengan RPC lama. Finance dapat membaca sidik dan tidak mempunyai izin INSERT metadata.
 - Build produksi lokal dan ESLint lulus. Setelah penyesuaian nama migrasi ke riwayat server, keenam tes baru dijalankan ulang dan lulus.
 - Advisor keamanan ditinjau. RPC rincian baru memang `SECURITY DEFINER` untuk proyeksi lintas tabel yang diotorisasi: menyalin guard peran/outlet dari RPC lama, membatasi jenis/rentang/ukuran halaman, mencabut PUBLIC/anon, serta memberi EXECUTE hanya authenticated. Tidak membuka tabel sumber atau schema privat kepada klien.
+
+Pemuatan laporan yang ditinggalkan/diganti periodenya dibatalkan dengan AbortController, termasuk penghentian paket selanjutnya. Tes pembatalan tambahan lulus; total cakupan menjadi 781 tes (780 suite sebelumnya + 1 tes pembatalan).

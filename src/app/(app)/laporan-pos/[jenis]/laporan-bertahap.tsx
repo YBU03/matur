@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ComponentProps } from "react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { lengkapiRincian, type HalamanRincian } from "@/lib/laporan-bertahap";
@@ -18,6 +18,8 @@ export function LaporanBertahap({
   const [progres, setProgres] = useState(awal.rows.length);
   const [error, setError] = useState("");
   const berjalan = useRef(false);
+  const kendali = useRef<AbortController | null>(null);
+  useEffect(() => () => kendali.current?.abort(), []);
   const router = useRouter();
   const lengkap = data.rows.length === data.total;
   const muat = async (semua: boolean) => {
@@ -25,14 +27,15 @@ export function LaporanBertahap({
     berjalan.current = true;
     setBusy(true);
     setError("");
+    const controller = new AbortController();
+    kendali.current = controller;
     const baca = async (
       offset: number,
       limit: number,
       sidik: string,
     ): Promise<HalamanRincian> => {
-      const { data: page, error } = await supabaseBrowser().rpc(
-        "laporan_rincian_halaman",
-        {
+      const { data: page, error } = await supabaseBrowser()
+        .rpc("laporan_rincian_halaman", {
           p_jenis: laporan.jenis,
           p_outlet: laporan.pilihan === "gudang" ? null : laporan.pilihan,
           p_dari: laporan.dari,
@@ -42,14 +45,17 @@ export function LaporanBertahap({
           p_offset: offset,
           p_limit: limit,
           p_sidik: sidik,
-        },
-      );
+        })
+        .abortSignal(controller.signal);
       if (error || !page)
         throw new Error(error?.message ?? "Rincian belum dapat dimuat.");
       return page as HalamanRincian;
     };
     try {
-      if (semua) setData(await lengkapiRincian(data, baca, setProgres));
+      if (semua)
+        setData(
+          await lengkapiRincian(data, baca, setProgres, controller.signal),
+        );
       else {
         const page = await baca(data.rows.length, 100, data.sidik);
         if (
@@ -63,6 +69,7 @@ export function LaporanBertahap({
         setProgres(rows.length);
       }
     } catch (e) {
+      if (controller.signal.aborted) return;
       setError(
         e instanceof Error ? e.message : "Periksa koneksi lalu coba lagi.",
       );

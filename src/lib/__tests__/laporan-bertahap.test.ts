@@ -38,3 +38,20 @@ it("loads every detail beyond 5000 without partial exports and verifies the fina
     })),
   ).rejects.toThrow("Data berubah");
 });
+it("stops requesting old pages when the user leaves or changes the report period", async () => {
+  const controller = new AbortController();
+  let calls = 0;
+  await expect(
+    lengkapiRincian(
+      { rows: [], total: 1000, sidik: "a" },
+      async () => {
+        calls++;
+        controller.abort();
+        return { rows: [{ id: 1 }], total: 1000, sidik: "a" };
+      },
+      () => {},
+      controller.signal,
+    ),
+  ).rejects.toThrow("dibatalkan");
+  expect(calls).toBe(1);
+});
