@@ -1,3 +1,4 @@
+import { sidikDashboard } from "@/lib/dashboard-sidik";
 import { notFound } from "next/navigation";
 import { Kosong } from "@/components/ui-halaman";
 import { getSession } from "@/lib/session";
@@ -22,11 +23,17 @@ export default async function PantauPos({
   const s = await getSession();
   if (!["pemantau_pos", "owner", "marketing"].includes(s?.active?.role ?? ""))
     notFound();
+  const sidik = await sidikDashboard();
   const sp = await searchParams;
   const supabase = await supabaseServer();
 
+  const diminta = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(
+    sp.outlet ?? "",
+  )
+    ? sp.outlet!.toLowerCase()
+    : null;
   const { data: awal, error } = await supabase.rpc("pantau_pos_periode", {
-    p_outlet: null,
+    p_outlet: diminta,
   });
   if (error || !awal) {
     return (
@@ -39,13 +46,10 @@ export default async function PantauPos({
   const outletId =
     outlets.length === 1
       ? outlets[0].id
-      : outlets.some((o) => o.id === sp.outlet)
-        ? sp.outlet!
+      : outlets.some((o) => o.id === diminta)
+        ? diminta!
         : null;
-  const ringkas = outletId
-    ? (((await supabase.rpc("pantau_pos_periode", { p_outlet: outletId }))
-        .data as Ringkas | null) ?? (awal as Ringkas))
-    : (awal as Ringkas);
+  const ringkas = awal as Ringkas;
   const hariIni = ringkas.hari_ini;
 
   // rentang detail: pilihan cepat atau kustom (maks. 400 hari)
@@ -75,28 +79,33 @@ export default async function PantauPos({
     outlet: [],
   };
   const kemarin = tambah(hariIni, -1);
+  const permintaan = new Map<
+    string,
+    Promise<Awaited<ReturnType<typeof supabase.rpc>>>
+  >();
+  const detail = (awal: string, akhir: string) => {
+    const key = `${awal}/${akhir}`;
+    if (!permintaan.has(key)) {
+      permintaan.set(
+        key,
+        Promise.resolve(
+          supabase.rpc("pantau_pos", {
+            p_outlet: outletId,
+            p_dari: awal,
+            p_sampai: akhir,
+          }),
+        ),
+      );
+    }
+    return permintaan.get(key)!;
+  };
   const [{ data: det }, { data: hIni }, { data: hKemarin }] = await Promise.all(
-    [
-      supabase.rpc("pantau_pos", {
-        p_outlet: outletId,
-        p_dari: dari,
-        p_sampai: sampai,
-      }),
-      supabase.rpc("pantau_pos", {
-        p_outlet: outletId,
-        p_dari: hariIni,
-        p_sampai: hariIni,
-      }),
-      supabase.rpc("pantau_pos", {
-        p_outlet: outletId,
-        p_dari: kemarin,
-        p_sampai: kemarin,
-      }),
-    ],
+    [detail(dari, sampai), detail(hariIni, hariIni), detail(kemarin, kemarin)],
   );
   const d = (det as Detail | null) ?? kosong;
   return (
     <PantauView
+      sidik={sidik}
       ringkas={ringkas}
       d={d}
       kartu={kartuHariIni(

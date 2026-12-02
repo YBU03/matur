@@ -3,8 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { flushSync } from "react-dom";
 import { minta, tanya } from "@/components/dialog-tanya";
-import { hapusTransaksi, koreksiTransaksi, pulihkanTransaksi } from "@/lib/transaksi-admin-actions";
+import {
+  hapusTransaksi,
+  koreksiTransaksi,
+  pulihkanTransaksi,
+} from "@/lib/transaksi-admin-actions";
 import {
   Bar,
   BarChart,
@@ -85,6 +90,7 @@ const nilaiUrut = (v: unknown) =>
       : String(v ?? "");
 
 export function LaporanView(p: {
+  belumLengkap?: boolean;
   sertakanTersembunyi?: boolean;
   imporTanpaRincian?: number;
   jenis: string;
@@ -109,17 +115,61 @@ export function LaporanView(p: {
   const [dari, setDari] = useState(p.dari);
   const [sampai, setSampai] = useState(p.sampai);
   const [cari, setCari] = useState("");
+  const [halaman, setHalaman] = useState(0);
+  const [cetak, setCetak] = useState(false);
+  useEffect(() => {
+    const sebelum = () => flushSync(() => setCetak(true));
+    const sesudah = () => setCetak(false);
+    window.addEventListener("beforeprint", sebelum);
+    window.addEventListener("afterprint", sesudah);
+    return () => {
+      window.removeEventListener("beforeprint", sebelum);
+      window.removeEventListener("afterprint", sesudah);
+    };
+  }, []);
   const isTrx = p.jenis === "transaksi";
   const [fMetode, setFMetode] = useState("");
   const [fKategori, setFKategori] = useState("");
   const [sampah, setSampah] = useState(false);
   const [koreksi, setKoreksi] = useState<Row | null>(null);
-  const [pesanAksi, setPesanAksi] = useState<{ error?: string; ok?: string } | null>(null);
+  const [pesanAksi, setPesanAksi] = useState<{
+    error?: string;
+    ok?: string;
+  } | null>(null);
   const [aksiBusy, setAksiBusy] = useState(false);
-  const pilihanMetode = useMemo(() => [...new Set(p.rows.flatMap((r) => String(r.metode ?? "").split(" + ").filter(Boolean)))].sort(), [p.rows]);
-  const pilihanKategori = useMemo(() => [...new Set(p.rows.flatMap((r) => String(r.kategori ?? "").split(", ").filter(Boolean)))].sort(), [p.rows]);
-  const jumlahSampah = useMemo(() => p.rows.filter((r) => r.status === "dihapus").length, [p.rows]);
-  const jalankanAksi = async (f: () => Promise<{ error?: string; ok?: string }>) => {
+  const pilihanMetode = useMemo(
+    () =>
+      [
+        ...new Set(
+          p.rows.flatMap((r) =>
+            String(r.metode ?? "")
+              .split(" + ")
+              .filter(Boolean),
+          ),
+        ),
+      ].sort(),
+    [p.rows],
+  );
+  const pilihanKategori = useMemo(
+    () =>
+      [
+        ...new Set(
+          p.rows.flatMap((r) =>
+            String(r.kategori ?? "")
+              .split(", ")
+              .filter(Boolean),
+          ),
+        ),
+      ].sort(),
+    [p.rows],
+  );
+  const jumlahSampah = useMemo(
+    () => p.rows.filter((r) => r.status === "dihapus").length,
+    [p.rows],
+  );
+  const jalankanAksi = async (
+    f: () => Promise<{ error?: string; ok?: string }>,
+  ) => {
     setAksiBusy(true);
     setPesanAksi(null);
     try {
@@ -130,7 +180,9 @@ export function LaporanView(p: {
         router.refresh();
       }
     } catch {
-      setPesanAksi({ error: "Belum berhasil. Periksa koneksi lalu coba lagi." });
+      setPesanAksi({
+        error: "Belum berhasil. Periksa koneksi lalu coba lagi.",
+      });
     } finally {
       setAksiBusy(false);
     }
@@ -179,9 +231,21 @@ export function LaporanView(p: {
     const q = cari.trim().toLowerCase();
     let sumber = p.rows;
     if (isTrx) {
-      sumber = sumber.filter((x) => (sampah ? x.status === "dihapus" : x.status !== "dihapus"));
-      if (fMetode) sumber = sumber.filter((x) => String(x.metode ?? "").split(" + ").includes(fMetode));
-      if (fKategori) sumber = sumber.filter((x) => String(x.kategori ?? "").split(", ").includes(fKategori));
+      sumber = sumber.filter((x) =>
+        sampah ? x.status === "dihapus" : x.status !== "dihapus",
+      );
+      if (fMetode)
+        sumber = sumber.filter((x) =>
+          String(x.metode ?? "")
+            .split(" + ")
+            .includes(fMetode),
+        );
+      if (fKategori)
+        sumber = sumber.filter((x) =>
+          String(x.kategori ?? "")
+            .split(", ")
+            .includes(fKategori),
+        );
     }
     let r = q
       ? sumber.filter((x) =>
@@ -196,9 +260,23 @@ export function LaporanView(p: {
       });
     return r;
   }, [p.rows, cari, urut, lap.kolom, isTrx, sampah, fMetode, fKategori]);
+  const halamanAman = Math.min(
+    halaman,
+    Math.max(0, Math.ceil(baris.length / 100) - 1),
+  );
+  const tampilan = cetak
+    ? baris
+    : baris.slice(halamanAman * 100, halamanAman * 100 + 100);
   // total transaksi hanya menghitung yang lunas (void & tempat sampah tidak dijumlah)
   const total = (k: Kolom) =>
-    baris.reduce((s, x) => s + (isTrx && x.status !== "lunas" && x.status !== undefined ? 0 : Number(x[k.k]) || 0), 0);
+    baris.reduce(
+      (s, x) =>
+        s +
+        (isTrx && x.status !== "lunas" && x.status !== undefined
+          ? 0
+          : Number(x[k.k]) || 0),
+      0,
+    );
   const adaTotal =
     !lap.kartu &&
     lap.kolom.some((k) => k.total && (k.tipe === "rp" || k.tipe === "angka"));
@@ -334,7 +412,7 @@ export function LaporanView(p: {
         </div>
         {p.jenis === "transaksi" && (
           <button
-            disabled={pdfBusy || !baris.length || !!p.err}
+            disabled={p.belumLengkap || pdfBusy || !baris.length || !!p.err}
             onClick={pratinjauPdf}
             className="rounded-xl bg-kopi-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"
           >
@@ -342,13 +420,14 @@ export function LaporanView(p: {
           </button>
         )}
         <button
-          disabled={busy || !p.rows.length}
+          disabled={p.belumLengkap || busy || !p.rows.length}
           onClick={unduh}
           className="rounded-xl border border-green-600 bg-white px-3 py-2 text-sm font-semibold text-green-700 disabled:opacity-40"
         >
           {busy ? "Menyiapkan…" : "⬇ Excel"}
         </button>
         <button
+          disabled={p.belumLengkap}
           onClick={() => window.print()}
           className="rounded-xl border px-3 py-2 text-sm font-semibold print:hidden"
         >
@@ -381,7 +460,8 @@ export function LaporanView(p: {
           onClose={() => setPreview(null)}
         >
           <p className="mb-3 text-sm text-stone-500">
-            {p.namaTempat} · {periode} · {baris.length} transaksi ditampilkan.
+            {p.namaTempat} · {periode} · {baris.length} transaksi dalam PDF.
+            Pratinjau tabel menampilkan maksimal 100 baris; PDF memuat semuanya.
             PDF mengikuti pencarian dan urutan tabel saat ini. Kertas A3
             landscape agar seluruh kolom terbaca.
           </p>
@@ -411,7 +491,7 @@ export function LaporanView(p: {
                 </tr>
               </thead>
               <tbody>
-                {baris.map((r, i) => (
+                {baris.slice(0, 100).map((r, i) => (
                   <tr
                     key={i}
                     className="border-t border-matur-100 odd:bg-matur-50/40"
@@ -657,18 +737,33 @@ export function LaporanView(p: {
         </section>
       )}
 
+      {p.belumLengkap && (
+        <p className="hidden print:block">
+          Rincian belum dimuat lengkap. Muat seluruh data sebelum mencetak
+          laporan.
+        </p>
+      )}
       {!lap.kartu && (
-        <section className="rounded-2xl border border-matur-200 bg-white p-3">
+        <section
+          className={`rounded-2xl border border-matur-200 bg-white p-3 ${p.belumLengkap ? "print:hidden" : ""}`}
+        >
           <div className="mb-2 flex flex-wrap items-center gap-2 print:hidden">
             <input
+              disabled={p.belumLengkap}
               value={cari}
-              onChange={(e) => setCari(e.target.value)}
+              onChange={(e) => (setHalaman(0), setCari(e.target.value))}
               placeholder="🔍 Cari di laporan…"
               className="min-w-48 flex-1 rounded-lg border px-3 py-2 text-sm"
             />
             {isTrx && (
               <>
-                <select value={fMetode} onChange={(e) => setFMetode(e.target.value)} aria-label="Filter metode bayar" className="rounded-lg border px-2 py-2 text-sm">
+                <select
+                  disabled={p.belumLengkap}
+                  value={fMetode}
+                  onChange={(e) => (setHalaman(0), setFMetode(e.target.value))}
+                  aria-label="Filter metode bayar"
+                  className="rounded-lg border px-2 py-2 text-sm"
+                >
                   <option value="">Semua metode bayar</option>
                   {pilihanMetode.map((m) => (
                     <option key={m} value={m}>
@@ -676,7 +771,16 @@ export function LaporanView(p: {
                     </option>
                   ))}
                 </select>
-                <select value={fKategori} onChange={(e) => setFKategori(e.target.value)} aria-label="Filter kategori menu" className="rounded-lg border px-2 py-2 text-sm">
+                <select
+                  disabled={p.belumLengkap}
+                  value={fKategori}
+                  onChange={(e) => (
+                    setHalaman(0),
+                    setFKategori(e.target.value)
+                  )}
+                  aria-label="Filter kategori menu"
+                  className="rounded-lg border px-2 py-2 text-sm"
+                >
                   <option value="">Semua kategori menu</option>
                   {pilihanKategori.map((m) => (
                     <option key={m} value={m}>
@@ -688,6 +792,7 @@ export function LaporanView(p: {
                   <button
                     type="button"
                     onClick={() => setSampah(!sampah)}
+                    disabled={p.belumLengkap}
                     aria-pressed={sampah}
                     className={`rounded-lg border px-3 py-2 text-sm font-semibold ${sampah ? "border-red-300 bg-red-50 text-red-700" : "text-stone-600 hover:bg-stone-50"}`}
                   >
@@ -699,13 +804,17 @@ export function LaporanView(p: {
             <span className="text-xs text-stone-500">{baris.length} baris</span>
           </div>
           {pesanAksi && (
-            <p role="status" className={`mb-2 rounded-lg px-3 py-2 text-sm ${pesanAksi.error ? "bg-red-50 text-red-700" : "bg-green-50 text-green-800"}`}>
+            <p
+              role="status"
+              className={`mb-2 rounded-lg px-3 py-2 text-sm ${pesanAksi.error ? "bg-red-50 text-red-700" : "bg-green-50 text-green-800"}`}
+            >
               {pesanAksi.error ?? pesanAksi.ok}
             </p>
           )}
           {isTrx && sampah && (
             <p className="mb-2 rounded-lg bg-stone-50 px-3 py-2 text-xs text-stone-600">
-              Transaksi di tempat sampah tidak dihitung di omzet, kas, dan laporan. Tekan ♻️ Pulihkan untuk mengembalikan.
+              Transaksi di tempat sampah tidak dihitung di omzet, kas, dan
+              laporan. Tekan ♻️ Pulihkan untuk mengembalikan.
             </p>
           )}
           <div className="overflow-x-auto">
@@ -716,6 +825,7 @@ export function LaporanView(p: {
                     <th
                       key={k.k}
                       onClick={() =>
+                        !p.belumLengkap &&
                         setUrut(
                           urut?.k === k.k
                             ? { k: k.k, naik: !urut.naik }
@@ -731,11 +841,15 @@ export function LaporanView(p: {
                       {urut?.k === k.k ? (urut.naik ? " ▲" : " ▼") : ""}
                     </th>
                   ))}
-                  {isTrx && p.bisaKoreksi && <th className="px-2 py-2 text-right font-semibold print:hidden">Aksi</th>}
+                  {isTrx && p.bisaKoreksi && (
+                    <th className="px-2 py-2 text-right font-semibold print:hidden">
+                      Aksi
+                    </th>
+                  )}
                 </tr>
               </thead>
               <tbody>
-                {baris.map((r, i) => (
+                {tampilan.map((r, i) => (
                   <tr
                     key={i}
                     className="border-t border-stone-100 hover:bg-matur-50/50"
@@ -754,14 +868,32 @@ export function LaporanView(p: {
                           <button
                             type="button"
                             disabled={aksiBusy || !r.id}
-                            onClick={async () => (await tanya(`Pulihkan transaksi #${r.nomor}? Transaksi kembali dihitung di omzet, kas, dan stok.`, { ya: "Ya, pulihkan", bahaya: false })) && jalankanAksi(() => pulihkanTransaksi(String(r.id)))}
+                            onClick={async () =>
+                              (await tanya(
+                                `Pulihkan transaksi #${r.nomor}? Transaksi kembali dihitung di omzet, kas, dan stok.`,
+                                { ya: "Ya, pulihkan", bahaya: false },
+                              )) &&
+                              jalankanAksi(() =>
+                                pulihkanTransaksi(String(r.id)),
+                              )
+                            }
                             className="rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-40"
                           >
                             ♻️ Pulihkan
                           </button>
                         ) : r.status === "lunas" && !r.nomor_sumber ? (
                           <span className="inline-flex gap-1">
-                            <button type="button" disabled={aksiBusy || !r.id} onClick={() => (setPesanAksi(null), setKoreksi(r))} title="Koreksi kanal / metode bayar" aria-label={`Koreksi transaksi ${r.nomor}`} className="grid size-8 place-items-center rounded-lg text-stone-500 hover:bg-matur-50 hover:text-kopi-900 disabled:opacity-40">
+                            <button
+                              type="button"
+                              disabled={aksiBusy || !r.id}
+                              onClick={() => (
+                                setPesanAksi(null),
+                                setKoreksi(r)
+                              )}
+                              title="Koreksi kanal / metode bayar"
+                              aria-label={`Koreksi transaksi ${r.nomor}`}
+                              className="grid size-8 place-items-center rounded-lg text-stone-500 hover:bg-matur-50 hover:text-kopi-900 disabled:opacity-40"
+                            >
                               ✏️
                             </button>
                             <button
@@ -770,8 +902,19 @@ export function LaporanView(p: {
                               title="Hapus (pindah ke tempat sampah)"
                               aria-label={`Hapus transaksi ${r.nomor}`}
                               onClick={async () => {
-                                const alasan = await minta(`Hapus transaksi #${r.nomor} (${formatRupiah(Number(r.total))})? Transaksi pindah ke tempat sampah dan bisa dipulihkan. Tulis alasannya:`, { judul: "Hapus transaksi", ya: "Ya, hapus", bahaya: true, placeholder: "mis. tes print / input dobel" });
-                                if (alasan) jalankanAksi(() => hapusTransaksi(String(r.id), alasan));
+                                const alasan = await minta(
+                                  `Hapus transaksi #${r.nomor} (${formatRupiah(Number(r.total))})? Transaksi pindah ke tempat sampah dan bisa dipulihkan. Tulis alasannya:`,
+                                  {
+                                    judul: "Hapus transaksi",
+                                    ya: "Ya, hapus",
+                                    bahaya: true,
+                                    placeholder: "mis. tes print / input dobel",
+                                  },
+                                );
+                                if (alasan)
+                                  jalankanAksi(() =>
+                                    hapusTransaksi(String(r.id), alasan),
+                                  );
                               }}
                               className="grid size-8 place-items-center rounded-lg text-stone-500 hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
                             >
@@ -786,7 +929,9 @@ export function LaporanView(p: {
                 {baris.length === 0 && (
                   <tr>
                     <td
-                      colSpan={lap.kolom.length + (isTrx && p.bisaKoreksi ? 1 : 0)}
+                      colSpan={
+                        lap.kolom.length + (isTrx && p.bisaKoreksi ? 1 : 0)
+                      }
                       className="py-8 text-center text-stone-500"
                     >
                       Tidak ada data pada periode ini.
@@ -794,7 +939,7 @@ export function LaporanView(p: {
                   </tr>
                 )}
               </tbody>
-              {adaTotal && baris.length > 0 && (
+              {!p.belumLengkap && adaTotal && baris.length > 0 && (
                 <tfoot>
                   <tr className="border-t-2 border-stone-300 bg-stone-50 font-bold">
                     {lap.kolom.map((k, i) => (
@@ -814,6 +959,32 @@ export function LaporanView(p: {
               )}
             </table>
           </div>
+          {baris.length > 100 && (
+            <nav
+              aria-label="Halaman rincian laporan"
+              className="mt-3 flex items-center justify-between gap-3 text-sm print:hidden"
+            >
+              <button
+                disabled={halamanAman === 0}
+                onClick={() => setHalaman(halamanAman - 1)}
+                className="rounded-lg border px-3 py-2 disabled:opacity-40"
+              >
+                ← Sebelumnya
+              </button>
+              <span>
+                {halamanAman * 100 + 1}–
+                {Math.min((halamanAman + 1) * 100, baris.length)} dari{" "}
+                {baris.length} baris{p.belumLengkap ? " dimuat" : ""}
+              </span>
+              <button
+                disabled={(halamanAman + 1) * 100 >= baris.length}
+                onClick={() => setHalaman(halamanAman + 1)}
+                className="rounded-lg border px-3 py-2 disabled:opacity-40"
+              >
+                Berikutnya →
+              </button>
+            </nav>
+          )}
         </section>
       )}
       {koreksi && (
@@ -822,17 +993,53 @@ export function LaporanView(p: {
           busy={aksiBusy}
           pesan={pesanAksi}
           onBatal={() => setKoreksi(null)}
-          onSimpan={(d) => jalankanAksi(() => koreksiTransaksi(String(koreksi.id), d))}
+          onSimpan={(d) =>
+            jalankanAksi(() => koreksiTransaksi(String(koreksi.id), d))
+          }
         />
       )}
     </div>
   );
 }
 
-const KANAL_KOREKSI = ["langsung", "gofood", "grabfood", "shopeefood", "tiktok", "ruma_app", "tumbler"];
-const METODE_KOREKSI = ["tunai", "qris", "debit", "transfer", "gofood", "grabfood", "shopeefood", "shopeepay", "tiktok"];
+const KANAL_KOREKSI = [
+  "langsung",
+  "gofood",
+  "grabfood",
+  "shopeefood",
+  "tiktok",
+  "ruma_app",
+  "tumbler",
+];
+const METODE_KOREKSI = [
+  "tunai",
+  "qris",
+  "debit",
+  "transfer",
+  "gofood",
+  "grabfood",
+  "shopeefood",
+  "shopeepay",
+  "tiktok",
+];
 
-function KoreksiTrx({ r, busy, pesan, onBatal, onSimpan }: { r: Row; busy: boolean; pesan: { error?: string } | null; onBatal: () => void; onSimpan: (d: { kanal: string | null; metode: string | null; alasan: string }) => void }) {
+function KoreksiTrx({
+  r,
+  busy,
+  pesan,
+  onBatal,
+  onSimpan,
+}: {
+  r: Row;
+  busy: boolean;
+  pesan: { error?: string } | null;
+  onBatal: () => void;
+  onSimpan: (d: {
+    kanal: string | null;
+    metode: string | null;
+    alasan: string;
+  }) => void;
+}) {
   const kanalAwal = String(r.kanal ?? "");
   const metodeAwal = String(r.metode ?? "");
   const satuBayar = !!metodeAwal && !metodeAwal.includes(" + ");
@@ -841,15 +1048,29 @@ function KoreksiTrx({ r, busy, pesan, onBatal, onSimpan }: { r: Row; busy: boole
   const [alasan, setAlasan] = useState("");
   const berubah = kanal !== kanalAwal || (satuBayar && metode !== metodeAwal);
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-4" onClick={(e) => e.target === e.currentTarget && onBatal()}>
-      <div role="dialog" aria-modal="true" aria-label="Koreksi transaksi" className="w-full max-w-md rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl">
-        <p className="text-lg font-bold text-kopi-900">✏️ Koreksi transaksi #{String(r.nomor)}</p>
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-4"
+      onClick={(e) => e.target === e.currentTarget && onBatal()}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Koreksi transaksi"
+        className="w-full max-w-md rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl"
+      >
+        <p className="text-lg font-bold text-kopi-900">
+          ✏️ Koreksi transaksi #{String(r.nomor)}
+        </p>
         <p className="mb-4 text-sm text-stone-500">
           {formatRupiah(Number(r.total))} · {String(r.item ?? "")}
         </p>
         <label className="mb-3 block text-xs font-semibold text-stone-500">
           Kanal penjualan
-          <select value={kanal} onChange={(e) => setKanal(e.target.value)} className="mt-1 block w-full rounded-xl border px-3 py-2.5 text-sm text-kopi-900">
+          <select
+            value={kanal}
+            onChange={(e) => setKanal(e.target.value)}
+            className="mt-1 block w-full rounded-xl border px-3 py-2.5 text-sm text-kopi-900"
+          >
             {KANAL_KOREKSI.map((k) => (
               <option key={k} value={k}>
                 {LABEL[k] ?? k}
@@ -859,8 +1080,17 @@ function KoreksiTrx({ r, busy, pesan, onBatal, onSimpan }: { r: Row; busy: boole
         </label>
         <label className="mb-3 block text-xs font-semibold text-stone-500">
           Metode bayar
-          <select value={metode} disabled={!satuBayar} onChange={(e) => setMetode(e.target.value)} className="mt-1 block w-full rounded-xl border px-3 py-2.5 text-sm text-kopi-900 disabled:bg-stone-50">
-            {!satuBayar && <option value={metodeAwal}>{metodeAwal || "-"} (split, tidak bisa diubah)</option>}
+          <select
+            value={metode}
+            disabled={!satuBayar}
+            onChange={(e) => setMetode(e.target.value)}
+            className="mt-1 block w-full rounded-xl border px-3 py-2.5 text-sm text-kopi-900 disabled:bg-stone-50"
+          >
+            {!satuBayar && (
+              <option value={metodeAwal}>
+                {metodeAwal || "-"} (split, tidak bisa diubah)
+              </option>
+            )}
             {satuBayar &&
               METODE_KOREKSI.map((k) => (
                 <option key={k} value={k}>
@@ -871,18 +1101,44 @@ function KoreksiTrx({ r, busy, pesan, onBatal, onSimpan }: { r: Row; busy: boole
         </label>
         <label className="mb-3 block text-xs font-semibold text-stone-500">
           Alasan koreksi (wajib)
-          <input value={alasan} onChange={(e) => setAlasan(e.target.value)} maxLength={300} placeholder="mis. salah pilih kanal Ruma App" className="mt-1 block w-full rounded-xl border px-3 py-2.5 text-sm text-kopi-900" />
+          <input
+            value={alasan}
+            onChange={(e) => setAlasan(e.target.value)}
+            maxLength={300}
+            placeholder="mis. salah pilih kanal Ruma App"
+            className="mt-1 block w-full rounded-xl border px-3 py-2.5 text-sm text-kopi-900"
+          />
         </label>
-        <p className="mb-3 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900">Kas shift (tunai seharusnya) ikut menyesuaikan bila metode tunai diubah. Riwayat koreksi tercatat di log.</p>
-        {pesan?.error && <p role="alert" className="mb-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{pesan.error}</p>}
+        <p className="mb-3 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900">
+          Kas shift (tunai seharusnya) ikut menyesuaikan bila metode tunai
+          diubah. Riwayat koreksi tercatat di log.
+        </p>
+        {pesan?.error && (
+          <p
+            role="alert"
+            className="mb-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700"
+          >
+            {pesan.error}
+          </p>
+        )}
         <div className="flex gap-2">
-          <button type="button" onClick={onBatal} className="flex-1 rounded-xl border py-3 text-sm font-semibold text-stone-600">
+          <button
+            type="button"
+            onClick={onBatal}
+            className="flex-1 rounded-xl border py-3 text-sm font-semibold text-stone-600"
+          >
             Batal
           </button>
           <button
             type="button"
             disabled={busy || !berubah || alasan.trim().length < 3}
-            onClick={() => onSimpan({ kanal: kanal !== kanalAwal ? kanal : null, metode: satuBayar && metode !== metodeAwal ? metode : null, alasan: alasan.trim() })}
+            onClick={() =>
+              onSimpan({
+                kanal: kanal !== kanalAwal ? kanal : null,
+                metode: satuBayar && metode !== metodeAwal ? metode : null,
+                alasan: alasan.trim(),
+              })
+            }
             className="flex-1 rounded-xl bg-matur-500 py-3 text-sm font-bold text-white disabled:opacity-40"
           >
             {busy ? "Menyimpan…" : "💾 Simpan koreksi"}
