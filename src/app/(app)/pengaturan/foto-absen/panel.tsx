@@ -70,9 +70,8 @@ export function FotoAbsenPanel({
       <header>
         <h1 className="text-2xl font-bold">Penyimpanan Foto Absen</h1>
         <p className="mt-2 text-sm text-stone-600">
-          Foto disimpan 30 hari sejak diunggah, lalu dibersihkan otomatis setiap
-          hari pukul 03.00 WIB, termasuk foto lama. Catatan absensi, jam, lokasi
-          dan rekap tetap disimpan.
+          Foto mengikuti masa simpan dan jadwal di atas, termasuk foto lama.
+          Catatan absensi, jam, lokasi dan rekap tetap disimpan.
         </p>
       </header>
       <section className="rounded-2xl border border-matur-200 bg-white p-4">

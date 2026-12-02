@@ -1,3 +1,4 @@
+import { RetensiFoto, type Retensi } from "./retensi";
 import { notFound } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -24,16 +25,24 @@ export default async function Page({
     d: dari,
     a: sampai,
   });
+  const konfigurasi = await db.rpc("pengaturan_retensi_foto");
   return (
-    <FotoAbsenPanel
-      dari={dari}
-      sampai={sampai}
-      data={error ? null : (data as DaftarFoto)}
-      error={
-        error
-          ? "Rentang tidak valid atau daftar belum dapat dimuat. Pilih maksimal 366 hari sampai hari ini."
-          : undefined
-      }
-    />
+    <>
+      <div className="mx-auto mb-5 max-w-5xl">
+        <RetensiFoto
+          awal={konfigurasi.error ? null : (konfigurasi.data as Retensi)}
+        />
+      </div>
+      <FotoAbsenPanel
+        dari={dari}
+        sampai={sampai}
+        data={error ? null : (data as DaftarFoto)}
+        error={
+          error
+            ? "Rentang tidak valid atau daftar belum dapat dimuat. Pilih maksimal 366 hari sampai hari ini."
+            : undefined
+        }
+      />
+    </>
   );
 }
