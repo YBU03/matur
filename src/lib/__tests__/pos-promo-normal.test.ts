@@ -135,11 +135,19 @@ it("jam/tanggal lewat menghilangkan pilihan tanpa perlu muat ulang atau panggila
   expect(api.daftarPromoKasir).not.toHaveBeenCalled();
 });
 it("reservasi sah tetap berlaku saat sisa nol; saat kedaluwarsa dipesan ulang, bila kuota habis potongan dilepas", async () => {
-  api.pesanPromo.mockResolvedValueOnce({ quote }).mockResolvedValueOnce({ error: "Kuota promo tidak cukup (sisa 0). Kurangi jumlah atau pilih promo lain" });
+  api.pesanPromo
+    .mockResolvedValueOnce({ quote })
+    .mockResolvedValueOnce({
+      error:
+        "Kuota promo tidak cukup (sisa 0). Kurangi jumlah atau pilih promo lain",
+    });
   const p = props();
   await render(p);
   await apply();
-  expect(p.onQuote).toHaveBeenLastCalledWith({ ...quote, promo_id: "trial" }, expect.any(String));
+  expect(p.onQuote).toHaveBeenLastCalledWith(
+    { ...quote, promo_id: "trial" },
+    expect.any(String),
+  );
   await render({ ...p, awal: [promo({ sisa_kuota: { semua: 0 } })] });
   expect(p.onQuote).toHaveBeenCalledTimes(1);
   await act(async () => vi.advanceTimersByTime(10000));
@@ -149,22 +157,50 @@ it("reservasi sah tetap berlaku saat sisa nol; saat kedaluwarsa dipesan ulang, b
   expect(host.textContent).not.toContain("Lepas promo");
 });
 it("satu nota banyak menu promo: keranjang berubah → promo dipesan ulang otomatis tanpa klik", async () => {
-  const q2 = { ...quote, id: "r2", diskon: 33000, subtotal: 66000, sampai_at: "2026-11-20T12:15:00+07:00" };
-  api.pesanPromo.mockResolvedValueOnce({ quote: { ...quote, sampai_at: "2026-11-20T12:15:00+07:00" } }).mockResolvedValueOnce({ quote: q2 });
+  const q2 = {
+    ...quote,
+    id: "r2",
+    diskon: 33000,
+    subtotal: 66000,
+    sampai_at: "2026-11-20T12:15:00+07:00",
+  };
+  api.pesanPromo
+    .mockResolvedValueOnce({
+      quote: { ...quote, sampai_at: "2026-11-20T12:15:00+07:00" },
+    })
+    .mockResolvedValueOnce({ quote: q2 });
   const p = props();
   await render(p);
   await apply();
-  expect(p.onQuote).toHaveBeenLastCalledWith(expect.objectContaining({ diskon: 11000 }), expect.any(String));
-  await render({ ...p, items: [{ menu_id: "matcha", qty: 3, varian_ids: [] }], subtotal: 66000 });
+  expect(p.onQuote).toHaveBeenLastCalledWith(
+    expect.objectContaining({ diskon: 11000 }),
+    expect.any(String),
+  );
+  await render({
+    ...p,
+    items: [{ menu_id: "matcha", qty: 3, varian_ids: [] }],
+    subtotal: 66000,
+  });
   expect(host.textContent).toContain("Menyesuaikan promo");
   await act(async () => vi.advanceTimersByTime(500));
   expect(api.lepasPromo).toHaveBeenCalledWith("reservation");
-  expect(api.pesanPromo).toHaveBeenLastCalledWith(expect.objectContaining({ items: [{ menu_id: "matcha", qty: 3, varian_ids: [] }] }));
-  expect(p.onQuote).toHaveBeenLastCalledWith(expect.objectContaining({ id: "r2", diskon: 33000 }), expect.any(String));
+  expect(api.pesanPromo).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      items: [{ menu_id: "matcha", qty: 3, varian_ids: [] }],
+    }),
+  );
+  expect(p.onQuote).toHaveBeenLastCalledWith(
+    expect.objectContaining({ id: "r2", diskon: 33000 }),
+    expect.any(String),
+  );
   expect(host.textContent).toContain("Diskon");
 });
 it("nominal tidak diubah ketika pembayaran sedang diproses", async () => {
-  api.pesanPromo.mockResolvedValueOnce({ quote }).mockResolvedValueOnce({ error: "Promo tidak aktif untuk outlet/waktu ini" });
+  api.pesanPromo
+    .mockResolvedValueOnce({ quote })
+    .mockResolvedValueOnce({
+      error: "Promo tidak aktif untuk outlet/waktu ini",
+    });
   const p = props();
   await render(p);
   await apply();
@@ -184,4 +220,82 @@ it("kegagalan izin tetap ditampilkan, tidak disamarkan sebagai kuota habis", asy
     "Tidak diizinkan",
   );
   expect(api.daftarPromoKasir).not.toHaveBeenCalled();
+});
+
+it("voucher fisik wajib dicentang; dilepas mengembalikan total dan respons terlambat tidak memasang ulang", async () => {
+  const p = {
+    ...props(),
+    onVoucher: vi.fn(),
+    subtotal: 40000,
+    awal: [promo({ cakupan: "transaksi", nilai_voucher: 5000 })],
+  };
+  await render(p);
+  await act(async () => vi.advanceTimersByTime(500));
+  expect(api.pesanPromo).not.toHaveBeenCalled();
+  const checkbox = host.querySelector<HTMLInputElement>(
+    'input[type="checkbox"]',
+  )!;
+  let resolve!: (r: { quote: PromoQuote }) => void;
+  api.pesanPromo.mockImplementation(
+    () =>
+      new Promise((r) => {
+        resolve = r;
+      }),
+  );
+  await act(async () => checkbox.click());
+  expect(p.onVoucher).toHaveBeenLastCalledWith("trial");
+  await act(async () => vi.advanceTimersByTime(500));
+  await act(async () => checkbox.click());
+  expect(p.onVoucher).toHaveBeenLastCalledWith(null);
+  expect(p.onQuote).toHaveBeenLastCalledWith(null, expect.any(String));
+  await act(async () =>
+    resolve({
+      quote: { ...quote, cakupan: "transaksi", subtotal: 40000, diskon: 5000 },
+    }),
+  );
+  expect(p.onQuote).not.toHaveBeenCalledWith(
+    expect.objectContaining({ diskon: 5000 }),
+    expect.any(String),
+  );
+  expect(api.lepasPromo).toHaveBeenCalledWith("reservation", "respons_usang");
+  await act(async () => vi.advanceTimersByTime(1000));
+  expect(api.pesanPromo).toHaveBeenCalledTimes(1);
+});
+
+it("voucher menampilkan total akhir dan tetap dipilih saat validasi gagal sampai kasir melepasnya", async () => {
+  const p = {
+    ...props(),
+    onVoucher: vi.fn(),
+    subtotal: 40000,
+    awal: [promo({ cakupan: "transaksi", nilai_voucher: 5000 })],
+  };
+  api.pesanPromo
+    .mockResolvedValueOnce({
+      quote: { ...quote, cakupan: "transaksi", subtotal: 40000, diskon: 5000 },
+    })
+    .mockResolvedValueOnce({
+      error: "Promo tidak aktif untuk outlet/waktu ini",
+    });
+  await render(p);
+  await act(async () =>
+    host.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click(),
+  );
+  await act(async () => vi.advanceTimersByTime(500));
+  expect(host.textContent).toContain("Total bayar Rp 35.000");
+  await render({
+    ...p,
+    subtotal: 22000,
+    items: [{ menu_id: "matcha", qty: 2, varian_ids: [] }],
+  });
+  await act(async () => vi.advanceTimersByTime(500));
+  expect(
+    host.querySelector<HTMLInputElement>('input[type="checkbox"]')?.checked,
+  ).toBe(true);
+  expect(host.textContent).toContain("Voucher belum terpasang");
+  expect(p.onVoucher).not.toHaveBeenCalledWith(null);
+  await act(async () =>
+    host.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click(),
+  );
+  expect(p.onVoucher).toHaveBeenLastCalledWith(null);
+  expect(host.querySelector('[role="alert"]')).toBeNull();
 });

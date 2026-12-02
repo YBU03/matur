@@ -1,6 +1,7 @@
 "use client";
 import { usePosWorkspace } from "@/components/use-pos-workspace";
 import { PosPromo, kunciPromo } from "@/components/pos-promo";
+import { voucherBelumSiap } from "@/lib/voucher-kasir";
 import { KotakPromoKasir } from "@/components/kotak-promo-kasir";
 import type { Promo } from "@/lib/promo";
 import { bagiPromo, hargaPromo } from "@/lib/promo-tampilan";
@@ -253,6 +254,7 @@ export function PosScreen({
   const price = (l: Pick<Line, "menu" | "varian">) => priceFor(kanal, l);
   const subtotal = cart.reduce((s, l) => s + price(l) * l.qty, 0);
   const [promoBusy,setPromoBusy] = useState(false);
+  const voucherDipilih = useRef<string | null>(null);
   const [promoAktif, setPromoAktif] = useState<Promo[]>([]);
   const namaMenuPromo = useMemo(() => Object.fromEntries(menus.map((m) => [m.id, m.nama])), [menus]);
   const promoKey = kunciPromo(cart.map(l=>({menu_id:l.menu.id,varian_ids:l.varian.map(v=>v.id),qty:l.qty})),kanal,num(diskon),sesiId,izin.id);
@@ -330,6 +332,8 @@ export function PosScreen({
   } | null>(null);
   const reset = () => {
     attempt.current = null;
+    voucherDipilih.current = null;
+    setPromoState(null);
     setBukaKeranjang(false);
     setCart([]);
     setDiskon("");
@@ -344,6 +348,7 @@ export function PosScreen({
     ]);
   };
   const checkout = (otorisasi?: string, simulasi = false) => {
+    if (voucherBelumSiap(voucherDipilih.current, promo)) return setErr("Voucher belum terpasang. Tunggu atau coba lagi voucher; lepas centangnya bila pelanggan ingin membayar normal.");
     if(promoBusy)return setErr("Tunggu pemeriksaan promo selesai.");
     if (promo && Date.parse(promo.sampai_at) <= Date.now()) {
       // Pesan ulang promo; bayar dilanjutkan otomatis hanya bila potongannya sama persis.
@@ -634,6 +639,7 @@ export function PosScreen({
 
   // Non-tunai: bila ada bagian QRIS, tampilkan QR dulu (setelah cek diskon/split/online), baru simpan saat dana masuk.
   const mulaiBayar = (otorisasi?: string) => {
+    if (voucherBelumSiap(voucherDipilih.current, promo)) return setErr("Voucher belum terpasang. Tunggu atau coba lagi voucher; lepas centangnya bila pelanggan ingin membayar normal.");
     if(promoBusy)return setErr("Tunggu pemeriksaan promo selesai.");
     if (promo && Date.parse(promo.sampai_at)<=Date.now()) {
       setPromoState(null); setQrisBayar(null); setSegarPromo((n) => n + 1);
@@ -952,7 +958,7 @@ export function PosScreen({
           <summary className="pos-tablet-only cursor-pointer rounded-xl bg-matur-50 px-3 py-2 text-xs font-semibold text-kopi-700" onClick={(e) => { e.preventDefault(); setPromoOptions(!promoOptions); }}>{promo ? `${promo.nama} · −${formatRupiah(promo.diskon)}` : "Promo & diskon"} ▾</summary>
         <div className="space-y-1 rounded-xl bg-matur-50/70 p-3 text-sm">
           <Row label="Subtotal" value={formatRupiah(subtotal)} />
-          {bisaBayar && <PosPromo awal={promoAktif} segar={segarPromo} menuNames={namaMenuPromo} onBusy={setPromoBusy} disabled={pending || !!demoCheckout || !!receipt} subtotal={subtotal} sesiId={sesiId} izinId={izin.id} kanal={kanal} diskon={num(diskon)} items={cart.map(l=>({menu_id:l.menu.id,varian_ids:l.varian.map(v=>v.id),qty:l.qty}))} onQuote={(q,k)=>{setPromoState(q?{key:k,quote:q}:null);setQrisBayar(null);}} />}
+          {bisaBayar && <PosPromo onVoucher={(id)=>{voucherDipilih.current=id;setQrisBayar(null);}} awal={promoAktif} segar={segarPromo} menuNames={namaMenuPromo} onBusy={setPromoBusy} disabled={pending || !!demoCheckout || !!receipt} subtotal={subtotal} sesiId={sesiId} izinId={izin.id} kanal={kanal} diskon={num(diskon)} items={cart.map(l=>({menu_id:l.menu.id,varian_ids:l.varian.map(v=>v.id),qty:l.qty}))} onQuote={(q,k)=>{setPromoState(q?{key:k,quote:q}:null);setQrisBayar(null);}} />}
           {promo && <Row label={promo.subsidi?`${promo.nama_subsidi??"Subsidi"}`:`Promo: ${promo.nama}`} value={formatRupiah(-promo.diskon)} /> }
           <label className="flex items-center justify-between">
             Diskon manual (Rp)

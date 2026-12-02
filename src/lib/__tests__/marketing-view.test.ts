@@ -34,6 +34,7 @@ it("uses a narrow menu while keeping the existing guest read-only", () => {
   expect(ROLES.marketing.label).toBe("Marketing Matoer");
   expect(ROLES.marketing.allOutlets).toBe(true);
   expect(ROLES.marketing.menu.map((x) => x.href)).toEqual([
+    "/analisis-penjualan",
     "/pantau-pos",
     "/promo",
     "/marketing/shift",
