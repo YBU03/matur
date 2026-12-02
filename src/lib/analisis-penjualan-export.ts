@@ -1,3 +1,5 @@
+import { akhirEfektif } from "./analisis-periode";
+import { rincianCampaign } from "./analisis-campaign";
 import {
   seriHarianPenjualan,
   rupiahRingkas,
@@ -14,7 +16,17 @@ export type PaketAnalisis = {
   label: string;
 };
 export function uraianFilter(p: FilterPenjualan) {
-  return `${p.dari} — ${p.sampai} · ${p.hari.map((n) => hariPenjualan[n - 1]).join(", ")} · ${p.semua_jam ? "Semua jam" : `${p.jam_mulai} sampai sebelum ${p.jam_selesai} WIB`} · Kanal ${p.kanal || "semua"} · ${p.promo ? "Promo ID " + p.promo : "Semua transaksi"} · Hari operasional mulai 03.00 WIB`;
+  return `${p.dari} — ${p.sampai} · ${p.hari.map((n) => hariPenjualan[n - 1]).join(", ")} · ${p.semua_jam ? "Semua jam" : `${p.jam_mulai} sampai sebelum ${p.jam_selesai} WIB`} · Kanal ${p.kanal || "semua"} · ${p.hanya_campaign ? "Hanya transaksi campaign pilihan" : p.promo ? "Promo ID " + p.promo : "Seluruh penjualan"} · Hari operasional mulai 03.00 WIB`;
+}
+export function keteranganCampaign(p: PaketAnalisis) {
+  const ids = p.filter.campaign_ids ?? [];
+  const nama = ids.length
+    ? ids
+        .map((id) => p.data.promo_pilihan.find((c) => c.id === id)?.nama ?? id)
+        .join(", ")
+    : "Semua campaign";
+  const status = p.data.periode;
+  return `Campaign rincian: ${nama}. ${status?.belum_selesai ? `Periode belum selesai; data sampai ${status.efektif_sampai ?? "belum dimulai"}, hari ${status.hari_ini} masih berjalan. Tanggal mendatang tidak dihitung.` : ""}`;
 }
 export async function eksporAnalisis(
   jenis: "excel" | "pdf",
@@ -65,6 +77,7 @@ export async function eksporAnalisis(
       sh.addRow([p.label]);
       sh.addRow([judul]);
       sh.addRow([uraianFilter(p.filter)]);
+      sh.addRow([keteranganCampaign(p)]);
       sh.addRow([
         "Outlet",
         p.filter.outlet
@@ -87,6 +100,34 @@ export async function eksporAnalisis(
         c.width = i === 5 ? 55 : 23;
       });
       for (const n of [8, 9, 10, 12]) sh.getColumn(n).numFmt = "#,##0.00";
+    }
+    for (const [i, p] of paket.entries()) {
+      const sh = w.addWorksheet(`Campaign ${i ? "B" : "A"}`);
+      sh.addRow([p.label]);
+      sh.addRow([keteranganCampaign(p)]);
+      sh.addRow([
+        "Jumlah item dan total bayar adalah seluruh keranjang transaksi campaign, bukan hanya menu diskon. Satu transaksi dihitung sekali.",
+      ]);
+      sh.addRow([
+        "Campaign",
+        "Transaksi",
+        "Item keranjang",
+        "Kotor (Rp)",
+        "Diskon promo (Rp)",
+        "Total bayar (Rp)",
+      ]);
+      for (const r of rincianCampaign(p.data, p.filter))
+        sh.addRow([r.nama, r.trx, r.qty, r.kotor, r.diskon, r.bersih]);
+      sh.columns.forEach((c) => (c.width = 26));
+      const m = w.addWorksheet(`Menu campaign ${i ? "B" : "A"}`);
+      m.addRow([p.label]);
+      m.addRow([
+        "Seluruh item keranjang transaksi campaign; impor tanpa rincian tidak dipecah atau ditebak.",
+      ]);
+      m.addRow(["Campaign", "Menu", "Jumlah item"]);
+      for (const r of p.data.campaign_menu ?? [])
+        m.addRow([r.nama, r.menu, r.qty]);
+      m.columns.forEach((c) => (c.width = 35));
     }
     if (paket.length === 2) {
       const sh = w.addWorksheet("Perbandingan A-B");
@@ -152,6 +193,14 @@ export async function eksporAnalisis(
         );
         y += 16;
       }
+      doc.setFontSize(8);
+      doc.text(
+        paket.some((p) => p.data.periode?.belum_selesai)
+          ? "Periode belum selesai. Tanggal mendatang tidak dihitung; lihat tanggal efektif pada ringkasan masing-masing periode."
+          : "Periode historis sesuai filter yang dipilih.",
+        14,
+        76,
+      );
       const max = Math.max(1, ...paket.map((p) => p.data.ringkasan.bersih));
       doc.setFontSize(12);
       doc.text("Penjualan bersih", 14, 84);
@@ -221,7 +270,10 @@ export async function eksporAnalisis(
         doc.setFontSize(12);
         doc.text(v, x + 4, 79);
       });
-      const daily = seriHarianPenjualan(p.data, p.filter),
+      const daily = seriHarianPenjualan(p.data, {
+          ...p.filter,
+          sampai: akhirEfektif(p),
+        }),
         max = Math.max(1, ...daily.map((d) => d.bersih));
       doc.setFontSize(11);
       doc.text("Tren penjualan bersih", 14, 98);
@@ -269,8 +321,10 @@ export async function eksporAnalisis(
       );
       doc.addPage();
       heading("Ringkasan angka", p.label);
+      doc.setFontSize(8);
+      doc.text(doc.splitTextToSize(keteranganCampaign(p), 265), 14, 37);
       autoTable(doc, {
-        startY: 38,
+        startY: 57,
         head: [["Metrik", "Nilai"]],
         body: Object.entries(metrikPenjualan(p.data)).map(([k, v]) => [
           k,
@@ -331,6 +385,61 @@ export async function eksporAnalisis(
         14,
         196,
       );
+    }
+    for (const p of paket) {
+      doc.addPage();
+      heading("Rincian kontribusi campaign", p.label);
+      doc.setFontSize(8);
+      doc.text(doc.splitTextToSize(keteranganCampaign(p), 265), 14, 38);
+      doc.text(
+        "Item dan total bayar mencakup seluruh keranjang transaksi campaign. Satu transaksi dihitung sekali.",
+        14,
+        54,
+      );
+      autoTable(doc, {
+        startY: 60,
+        head: [
+          [
+            "Campaign",
+            "Transaksi",
+            "Item keranjang",
+            "Kotor (Rp)",
+            "Diskon promo (Rp)",
+            "Total bayar (Rp)",
+          ],
+        ],
+        body: rincianCampaign(p.data, p.filter).map((r) => [
+          r.nama,
+          fmt(r.trx),
+          fmt(r.qty),
+          fmt(r.kotor),
+          fmt(r.diskon),
+          fmt(r.bersih),
+        ]),
+        styles: { fontSize: 8 },
+        headStyles: { fillColor: [180, 83, 9] },
+        showHead: "everyPage",
+      });
+      doc.addPage();
+      heading("Menu dalam transaksi campaign", p.label);
+      doc.setFontSize(8);
+      doc.text(
+        "Seluruh item keranjang; impor tanpa rincian menu tidak dipecah atau ditebak.",
+        14,
+        38,
+      );
+      autoTable(doc, {
+        startY: 45,
+        head: [["Campaign", "Menu", "Jumlah item"]],
+        body: (p.data.campaign_menu ?? []).map((r) => [
+          r.nama,
+          r.menu,
+          fmt(r.qty),
+        ]),
+        styles: { fontSize: 8 },
+        headStyles: { fillColor: [180, 83, 9] },
+        showHead: "everyPage",
+      });
     }
     for (const p of paket) {
       doc.addPage();
