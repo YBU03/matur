@@ -25,6 +25,8 @@ import {
   durasiCampaign,
 } from "@/lib/analisis-periode";
 import { RincianCampaign } from "./rincian-campaign";
+import { KonteksAnalisis } from "./konteks";
+import { outletAnalisis, kolomPeriode } from "@/lib/analisis-konteks";
 import { ambilAnalisis } from "./actions";
 import { akhirBulan, hariJakarta } from "@/lib/komparasi-periode";
 import {
@@ -799,6 +801,12 @@ export function AnalisisView({
           </div>
           {paket.length === 2 && (
             <>
+              <section className="rounded-2xl border border-stone-200 bg-white p-4">
+                <h2 className="font-bold">
+                  Perbandingan penjualan · {outletAnalisis(paket[0])}
+                </h2>
+                <KonteksAnalisis paket={paket} />
+              </section>
               <RingkasanPerubahan paket={paket} />
               <GrafikPerbandingan paket={paket} />
             </>
@@ -831,22 +839,23 @@ export function AnalisisView({
             <section className="min-w-0 overflow-auto rounded-2xl border border-stone-200/80 bg-white p-4 shadow-[0_3px_20px_-12px_#38200d30] sm:p-5">
               <h2 className="mb-1 flex items-center gap-2 font-bold">
                 <BarChart3 size={18} className="text-amber-600" />
-                Perbandingan A → B
+                Perbandingan A → B · {outletAnalisis(paket[0])}
               </h2>
               <p className="mb-4 text-xs text-stone-400">
                 Angka lengkap di balik perubahan setiap metrik.
               </p>
+              <KonteksAnalisis paket={paket} />
               <table className="w-full text-sm">
                 <thead className="bg-stone-50 text-xs font-semibold text-stone-500">
                   <tr>
                     {[
                       "Metrik",
-                      paket[0].label,
-                      paket[1].label,
+                      kolomPeriode(paket[0]),
+                      kolomPeriode(paket[1]),
                       "Selisih",
                       "Perubahan",
                     ].map((x) => (
-                      <th className="p-2 text-left" key={x}>
+                      <th className="whitespace-pre-line p-2 text-left" key={x}>
                         {x}
                       </th>
                     ))}
