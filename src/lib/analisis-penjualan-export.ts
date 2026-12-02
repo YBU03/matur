@@ -1,4 +1,8 @@
 import {
+  seriHarianPenjualan,
+  rupiahRingkas,
+} from "./analisis-penjualan-visual";
+import {
   hariPenjualan,
   metrikPenjualan,
   type AnalisisPenjualan,
@@ -54,8 +58,11 @@ export async function eksporAnalisis(
     const { Workbook } = await import("exceljs");
     const w = new Workbook();
     w.creator = "Matoer";
-    for (const p of paket) {
-      const sh = w.addWorksheet(p.label);
+    for (const [i, p] of paket.entries()) {
+      const sh = w.addWorksheet(
+        paket.length === 1 ? "Data penjualan" : i ? "Periode B" : "Periode A",
+      );
+      sh.addRow([p.label]);
       sh.addRow([judul]);
       sh.addRow([uraianFilter(p.filter)]);
       sh.addRow([
@@ -88,8 +95,8 @@ export async function eksporAnalisis(
       sh.addRow(["B", uraianFilter(paket[1].filter)]);
       sh.addRow([
         "Metrik",
-        "Periode A",
-        "Periode B",
+        paket[0].label,
+        paket[1].label,
         "Selisih B-A",
         "Perubahan (%)",
       ]);
@@ -114,39 +121,162 @@ export async function eksporAnalisis(
   } else {
     const { jsPDF } = await import("jspdf");
     const { default: autoTable } = await import("jspdf-autotable");
-    const doc = new jsPDF({ orientation: "landscape" });
+    const doc = new jsPDF({ orientation: "landscape", compress: true });
+    const fmt = (v: number) =>
+      v.toLocaleString("id-ID", { maximumFractionDigits: 2 });
+    const heading = (title: string, sub: string) => {
+      doc.setFillColor(48, 32, 22);
+      doc.rect(0, 0, 297, 30, "F");
+      doc.setTextColor(255);
+      doc.setFontSize(17);
+      doc.text(title, 14, 13);
+      doc.setFontSize(8);
+      doc.text(doc.splitTextToSize(sub, 265), 14, 20);
+      doc.setTextColor(40);
+    };
+    if (paket.length === 2) {
+      heading(
+        "Perbandingan penjualan",
+        "A: " + paket[0].label + " | B: " + paket[1].label,
+      );
+      let y = 44;
+      for (const [i, p] of paket.entries()) {
+        doc.setFontSize(9);
+        doc.text(
+          doc.splitTextToSize(
+            `${i ? "B" : "A"}: ${uraianFilter(p.filter)}`,
+            265,
+          ),
+          14,
+          y,
+        );
+        y += 16;
+      }
+      const max = Math.max(1, ...paket.map((p) => p.data.ringkasan.bersih));
+      doc.setFontSize(12);
+      doc.text("Penjualan bersih", 14, 84);
+      paket.forEach((p, i) => {
+        doc.setFontSize(10);
+        doc.text(i ? "B" : "A", 14, 99 + i * 20);
+        doc.setFillColor(i ? 245 : 37, i ? 158 : 99, i ? 11 : 235);
+        doc.rect(
+          24,
+          90 + i * 20,
+          (Math.max(0, p.data.ringkasan.bersih) / max) * 180,
+          12,
+          "F",
+        );
+        doc.text("Rp " + fmt(p.data.ringkasan.bersih), 214, 99 + i * 20);
+      });
+      const a = paket[0].data.ringkasan.bersih,
+        b = paket[1].data.ringkasan.bersih;
+      doc.text(
+        `Selisih B-A: Rp ${fmt(b - a)} | ${a ? fmt(((b - a) / a) * 100) + "%" : "Basis A nol"}`,
+        14,
+        143,
+      );
+      paket.forEach((p, i) =>
+        doc.text(
+          `${i ? "B" : "A"}: ${p.data.hari} hari terpilih | ${fmt(p.data.ringkasan.trx)} transaksi | Rp ${fmt(p.data.hari ? p.data.ringkasan.bersih / p.data.hari : 0)} / hari`,
+          14,
+          155 + i * 10,
+        ),
+      );
+      doc.setFontSize(9);
+      doc.text(
+        "Perubahan bukan bukti sebab-akibat promo semata. Samakan hari, jam, outlet, dan kanal.",
+        14,
+        188,
+      );
+      doc.addPage();
+    }
     for (const [i, p] of paket.entries()) {
       if (i) doc.addPage();
-      doc.setFontSize(16);
-      doc.text(`${judul} · ${p.label}`, 14, 16);
-      doc.setFontSize(9);
-      doc.text(doc.splitTextToSize(uraianFilter(p.filter), 265), 14, 24);
+      heading(judul, p.label);
+      doc.setFontSize(8);
+      doc.text(doc.splitTextToSize(uraianFilter(p.filter), 265), 14, 38);
+      const outlet = p.filter.outlet
+        ? p.data.outlet.find((o) => o.id === p.filter.outlet)?.nama
+        : "Semua outlet sesuai akses";
       doc.text(
-        `Outlet: ${p.filter.outlet ? p.data.outlet.find((o) => o.id === p.filter.outlet)?.nama : "Semua outlet sesuai akses"}. Impor tanpa jam dikecualikan: ${p.data.tanpa_jam}. Tanpa rincian jumlah: ${p.data.ringkasan.tanpa_qty}.`,
+        doc.splitTextToSize(
+          `Outlet: ${outlet}. Impor tanpa jam dikecualikan: ${p.data.tanpa_jam}. Tanpa rincian jumlah: ${p.data.ringkasan.tanpa_qty}.`,
+          265,
+        ),
         14,
-        40,
+        51,
       );
+      const r = p.data.ringkasan;
+      [
+        ["Penjualan kotor", "Rp " + fmt(r.kotor)],
+        ["Diskon", "Rp " + fmt(r.diskon)],
+        ["Penjualan bersih", "Rp " + fmt(r.bersih)],
+        ["Transaksi / item", fmt(r.trx) + " / " + fmt(r.qty)],
+      ].forEach(([k, v], n) => {
+        const x = 14 + n * 68;
+        doc.setFillColor(255, 247, 230);
+        doc.roundedRect(x, 61, 64, 24, 3, 3, "F");
+        doc.setFontSize(8);
+        doc.text(k, x + 4, 69);
+        doc.setFontSize(12);
+        doc.text(v, x + 4, 79);
+      });
+      const daily = seriHarianPenjualan(p.data, p.filter),
+        max = Math.max(1, ...daily.map((d) => d.bersih));
+      doc.setFontSize(11);
+      doc.text("Tren penjualan bersih", 14, 98);
+      doc.setDrawColor(220);
+      doc.line(28, 155, 280, 155);
+      doc.line(28, 108, 28, 155);
+      doc.setFontSize(7);
+      doc.text(rupiahRingkas(max), 14, 110);
+      doc.text("0", 20, 155);
+      doc.setDrawColor(37, 99, 235);
+      daily.forEach((d, n) => {
+        const x = 28 + (daily.length > 1 ? n / (daily.length - 1) : 0) * 250,
+          y = 155 - (Math.max(0, d.bersih) / max) * 45;
+        if (n) {
+          const prev = daily[n - 1];
+          doc.line(
+            28 + ((n - 1) / Math.max(1, daily.length - 1)) * 250,
+            155 - (Math.max(0, prev.bersih) / max) * 45,
+            x,
+            y,
+          );
+        } else doc.circle(x, y, 0.7, "F");
+      });
+      doc.setTextColor(60);
+      doc.text(p.filter.dari, 28, 162);
+      doc.text(p.filter.sampai, 255, 162);
+      doc.setFontSize(10);
+      doc.text("Kontribusi promo - berdasarkan penjualan bersih", 14, 175);
+      const share =
+        r.bersih > 0 ? Math.min(1, Math.max(0, r.promo_bersih / r.bersih)) : 0;
+      doc.setFillColor(37, 99, 235);
+      doc.rect(14, 180, 265, 7, "F");
+      doc.setFillColor(245, 158, 11);
+      doc.rect(14, 180, 265 * share, 7, "F");
+      doc.setFontSize(8);
+      doc.text(
+        `Promo: Rp ${fmt(r.promo_bersih)} (${fmt(share * 100)}%) | ${fmt(r.promo_trx)} transaksi`,
+        14,
+        194,
+      );
+      doc.text(
+        `Nonpromo: Rp ${fmt(r.bersih - r.promo_bersih)} | ${fmt(r.trx - r.promo_trx)} transaksi`,
+        155,
+        194,
+      );
+      doc.addPage();
+      heading("Ringkasan angka", p.label);
       autoTable(doc, {
-        startY: 46,
+        startY: 38,
         head: [["Metrik", "Nilai"]],
         body: Object.entries(metrikPenjualan(p.data)).map(([k, v]) => [
           k,
-          Number(v).toLocaleString("id-ID", { maximumFractionDigits: 2 }),
+          fmt(v),
         ]),
         styles: { fontSize: 8 },
-        headStyles: { fillColor: [180, 83, 9] },
-      });
-      doc.addPage();
-      doc.text(
-        `${p.label} · Rincian transaksi lunas (${p.data.jumlah})`,
-        14,
-        15,
-      );
-      autoTable(doc, {
-        startY: 21,
-        head: [kolom],
-        body: rows(p.data),
-        styles: { fontSize: 7, overflow: "linebreak" },
         headStyles: { fillColor: [180, 83, 9] },
       });
     }
@@ -161,7 +291,13 @@ export async function eksporAnalisis(
       autoTable(doc, {
         startY: 24,
         head: [
-          ["Metrik", "Periode A", "Periode B", "Selisih B-A", "Perubahan"],
+          [
+            "Metrik",
+            paket[0].label,
+            paket[1].label,
+            "Selisih B-A",
+            "Perubahan",
+          ],
         ],
         body: (Object.keys(a) as (keyof typeof a)[]).map((k) => [
           k,
@@ -195,6 +331,31 @@ export async function eksporAnalisis(
         14,
         196,
       );
+    }
+    for (const p of paket) {
+      doc.addPage();
+      doc.setFontSize(12);
+      doc.text(
+        `${p.label} - Rincian transaksi lunas (${p.data.jumlah})`,
+        14,
+        15,
+      );
+      autoTable(doc, {
+        startY: 23,
+        head: [kolom],
+        body: rows(p.data),
+        styles: { fontSize: 7, overflow: "linebreak" },
+        headStyles: { fillColor: [180, 83, 9] },
+        margin: { bottom: 16 },
+        showHead: "everyPage",
+      });
+    }
+    const total = doc.getNumberOfPages();
+    for (let n = 1; n <= total; n++) {
+      doc.setPage(n);
+      doc.setFontSize(8);
+      doc.setTextColor(100);
+      doc.text(`Matoer | ${n} / ${total}`, 280, 204, { align: "right" });
     }
     doc.save("analisis-penjualan.pdf");
   }
