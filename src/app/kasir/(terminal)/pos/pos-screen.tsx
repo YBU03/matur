@@ -955,10 +955,10 @@ export function PosScreen({
         </ul>
 
         <details className="pos-promo-options" open={!wide || promoOptions}>
-          <summary className="pos-tablet-only cursor-pointer rounded-xl bg-matur-50 px-3 py-2 text-xs font-semibold text-kopi-700" onClick={(e) => { e.preventDefault(); setPromoOptions(!promoOptions); }}>{promo ? `${promo.nama} · −${formatRupiah(promo.diskon)}` : "Promo & diskon"} ▾</summary>
+          <summary className="pos-tablet-only cursor-pointer rounded-xl bg-matur-50 px-3 py-2 text-xs font-semibold text-kopi-700" onClick={(e) => { e.preventDefault(); setPromoOptions(!promoOptions); }}>{promo ? `${promo.nama} · −${formatRupiah(promo.diskon)}` : "Promo, voucher & diskon"} ▾</summary>
         <div className="space-y-1 rounded-xl bg-matur-50/70 p-3 text-sm">
           <Row label="Subtotal" value={formatRupiah(subtotal)} />
-          {bisaBayar && <PosPromo onVoucher={(id)=>{voucherDipilih.current=id;setQrisBayar(null);}} awal={promoAktif} segar={segarPromo} menuNames={namaMenuPromo} onBusy={setPromoBusy} disabled={pending || !!demoCheckout || !!receipt} subtotal={subtotal} sesiId={sesiId} izinId={izin.id} kanal={kanal} diskon={num(diskon)} items={cart.map(l=>({menu_id:l.menu.id,varian_ids:l.varian.map(v=>v.id),qty:l.qty}))} onQuote={(q,k)=>{setPromoState(q?{key:k,quote:q}:null);setQrisBayar(null);}} />}
+          {bisaBayar && <PosPromo onVoucher={(id)=>{voucherDipilih.current=id;ulangBayar.current=null;setQrisBayar(null);}} awal={promoAktif} segar={segarPromo} menuNames={namaMenuPromo} onBusy={setPromoBusy} disabled={pending || !!demoCheckout || !!receipt} subtotal={subtotal} sesiId={sesiId} izinId={izin.id} kanal={kanal} diskon={num(diskon)} items={cart.map(l=>({menu_id:l.menu.id,varian_ids:l.varian.map(v=>v.id),qty:l.qty}))} onQuote={(q,k)=>{setPromoState(q?{key:k,quote:q}:null);setQrisBayar(null);}} />}
           {promo && <Row label={promo.subsidi?`${promo.nama_subsidi??"Subsidi"}`:`Promo: ${promo.nama}`} value={formatRupiah(-promo.diskon)} /> }
           <label className="flex items-center justify-between">
             Diskon manual (Rp)
