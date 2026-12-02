@@ -1,3 +1,8 @@
+import {
+  outletAnalisis,
+  konteksAnalisis,
+  kolomPeriode,
+} from "./analisis-konteks";
 import { akhirEfektif } from "./analisis-periode";
 import { rincianCampaign } from "./analisis-campaign";
 import {
@@ -75,6 +80,14 @@ export async function eksporAnalisis(
         paket.length === 1 ? "Data penjualan" : i ? "Periode B" : "Periode A",
       );
       sh.addRow([p.label]);
+      for (const row of konteksAnalisis(p)) {
+        const r = sh.addRow(row);
+        r.alignment = { wrapText: true, vertical: "top" };
+        r.height = Math.min(
+          409,
+          15 * Math.ceil(Math.max(row[0].length, row[1].length) / 22),
+        );
+      }
       sh.addRow([judul]);
       sh.addRow([uraianFilter(p.filter)]);
       sh.addRow([keteranganCampaign(p)]);
@@ -104,6 +117,14 @@ export async function eksporAnalisis(
     for (const [i, p] of paket.entries()) {
       const sh = w.addWorksheet(`Campaign ${i ? "B" : "A"}`);
       sh.addRow([p.label]);
+      for (const row of konteksAnalisis(p)) {
+        const r = sh.addRow(row);
+        r.alignment = { wrapText: true, vertical: "top" };
+        r.height = Math.min(
+          409,
+          15 * Math.ceil(Math.max(row[0].length, row[1].length) / 22),
+        );
+      }
       sh.addRow([keteranganCampaign(p)]);
       sh.addRow([
         "Jumlah item dan total bayar adalah seluruh keranjang transaksi campaign, bukan hanya menu diskon. Satu transaksi dihitung sekali.",
@@ -121,6 +142,14 @@ export async function eksporAnalisis(
       sh.columns.forEach((c) => (c.width = 26));
       const m = w.addWorksheet(`Menu campaign ${i ? "B" : "A"}`);
       m.addRow([p.label]);
+      for (const row of konteksAnalisis(p)) {
+        const r = m.addRow(row);
+        r.alignment = { wrapText: true, vertical: "top" };
+        r.height = Math.min(
+          409,
+          15 * Math.ceil(Math.max(row[0].length, row[1].length) / 28),
+        );
+      }
       m.addRow([
         "Seluruh item keranjang transaksi campaign; impor tanpa rincian tidak dipecah atau ditebak.",
       ]);
@@ -132,15 +161,24 @@ export async function eksporAnalisis(
     if (paket.length === 2) {
       const sh = w.addWorksheet("Perbandingan A-B");
       sh.addRow([judul]);
+      for (const [i, p] of paket.entries())
+        for (const [k, v] of konteksAnalisis(p)) {
+          const r = sh.addRow([`${i ? "B" : "A"} · ${k}`, v]);
+          r.alignment = { wrapText: true, vertical: "top" };
+          r.height = Math.min(409, 15 * Math.ceil(v.length / 25));
+        }
       sh.addRow(["A", uraianFilter(paket[0].filter)]);
       sh.addRow(["B", uraianFilter(paket[1].filter)]);
-      sh.addRow([
+      const header = sh.addRow([
         "Metrik",
-        paket[0].label,
-        paket[1].label,
+        kolomPeriode(paket[0]),
+        kolomPeriode(paket[1]),
         "Selisih B-A",
         "Perubahan (%)",
       ]);
+      header.alignment = { wrapText: true, vertical: "middle" };
+      header.height = 85;
+      header.font = { bold: true };
       const a = metrikPenjualan(paket[0].data),
         b = metrikPenjualan(paket[1].data);
       for (const k of Object.keys(a) as (keyof typeof a)[])
@@ -175,6 +213,21 @@ export async function eksporAnalisis(
       doc.text(doc.splitTextToSize(sub, 265), 14, 20);
       doc.setTextColor(40);
     };
+    heading("Cakupan laporan penjualan", outletAnalisis(paket[0]));
+    autoTable(doc, {
+      startY: 38,
+      head: [["Keterangan", ...paket.map((p) => p.label)]],
+      body: konteksAnalisis(paket[0]).map(([k, v], n) => [
+        k,
+        v,
+        ...(paket.length === 2 ? [konteksAnalisis(paket[1])[n][1]] : []),
+      ]),
+      styles: { fontSize: 9 },
+      headStyles: { fillColor: [180, 83, 9] },
+      margin: { bottom: 24 },
+      showHead: "everyPage",
+    });
+    doc.addPage();
     if (paket.length === 2) {
       heading(
         "Perbandingan penjualan",
@@ -330,6 +383,7 @@ export async function eksporAnalisis(
           k,
           fmt(v),
         ]),
+        margin: { bottom: 24 },
         styles: { fontSize: 8 },
         headStyles: { fillColor: [180, 83, 9] },
       });
@@ -338,17 +392,19 @@ export async function eksporAnalisis(
       doc.addPage();
       doc.setFontSize(16);
       doc.text("Perbandingan periode A - B", 14, 16);
+      doc.setFontSize(9);
+      doc.text(doc.splitTextToSize(outletAnalisis(paket[0]), 265), 14, 24);
       const a = metrikPenjualan(paket[0].data),
         b = metrikPenjualan(paket[1].data);
       const fmt = (v: number) =>
         v.toLocaleString("id-ID", { maximumFractionDigits: 2 });
       autoTable(doc, {
-        startY: 24,
+        startY: 38,
         head: [
           [
             "Metrik",
-            paket[0].label,
-            paket[1].label,
+            kolomPeriode(paket[0]),
+            kolomPeriode(paket[1]),
             "Selisih B-A",
             "Perubahan",
           ],
@@ -360,31 +416,10 @@ export async function eksporAnalisis(
           fmt(b[k] - a[k]),
           a[k] ? fmt(((b[k] - a[k]) / a[k]) * 100) + "%" : "Basis A nol",
         ]),
+        margin: { bottom: 24 },
         styles: { fontSize: 9 },
         headStyles: { fillColor: [180, 83, 9] },
       });
-      const maksimum = Math.max(
-        1,
-        a["Penjualan bersih"],
-        b["Penjualan bersih"],
-      );
-      doc.setFontSize(10);
-      doc.text("Penjualan bersih", 14, 161);
-      for (const [i, v] of [
-        a["Penjualan bersih"],
-        b["Penjualan bersih"],
-      ].entries()) {
-        doc.text(i ? "B" : "A", 14, 172 + i * 10);
-        doc.setFillColor(245, 158, 11);
-        doc.rect(23, 167 + i * 10, (160 * v) / maksimum, 6, "F");
-        doc.text(fmt(v), 190, 172 + i * 10);
-      }
-      doc.setFontSize(8);
-      doc.text(
-        "Bandingkan juga rata-rata per hari. Perubahan bukan bukti sebab-akibat promo semata.",
-        14,
-        196,
-      );
     }
     for (const p of paket) {
       doc.addPage();
@@ -416,6 +451,7 @@ export async function eksporAnalisis(
           fmt(r.diskon),
           fmt(r.bersih),
         ]),
+        margin: { bottom: 24 },
         styles: { fontSize: 8 },
         headStyles: { fillColor: [180, 83, 9] },
         showHead: "everyPage",
@@ -436,6 +472,7 @@ export async function eksporAnalisis(
           r.menu,
           fmt(r.qty),
         ]),
+        margin: { bottom: 24 },
         styles: { fontSize: 8 },
         headStyles: { fillColor: [180, 83, 9] },
         showHead: "everyPage",
@@ -455,7 +492,7 @@ export async function eksporAnalisis(
         body: rows(p.data),
         styles: { fontSize: 7, overflow: "linebreak" },
         headStyles: { fillColor: [180, 83, 9] },
-        margin: { bottom: 16 },
+        margin: { top: 14, bottom: 24 },
         showHead: "everyPage",
       });
     }
@@ -464,7 +501,15 @@ export async function eksporAnalisis(
       doc.setPage(n);
       doc.setFontSize(8);
       doc.setTextColor(100);
-      doc.text(`Matoer | ${n} / ${total}`, 280, 204, { align: "right" });
+      const outlet = outletAnalisis(paket[0]);
+      const shortOutlet =
+        outlet.length > 95
+          ? `Gabungan ${paket[0].data.outlet.length} outlet (daftar lengkap pada Cakupan laporan)`
+          : outlet;
+      const footer = `${shortOutlet} | ${paket.map((p, i) => `${paket.length === 2 ? (i ? "B" : "A") + ": " : ""}${p.filter.dari} - ${p.filter.sampai}`).join(" | ")}`;
+      doc.setFontSize(7);
+      doc.text(doc.splitTextToSize(footer, 265), 14, 198);
+      doc.text(`Matoer | ${n} / ${total}`, 280, 207, { align: "right" });
     }
     doc.save("analisis-penjualan.pdf");
   }
