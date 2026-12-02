@@ -52,15 +52,45 @@ export function AnalisisView({
   awalError?: string;
   terkunci: boolean;
 }) {
-  const [filter, setFilter] = useState(awal),
-    [b, setB] = useState({ dari: awal.dari, sampai: awal.sampai });
   const [tab, setTab] = useState<"data" | "banding">("data");
-  const [paket, setPaket] = useState<PaketAnalisis[]>(
-    awalData ? [{ filter: awal, data: awalData, label: "Periode A" }] : [],
-  );
+  const [draft, setDraft] = useState({ data: awal, banding: { ...awal } });
+  const filter = draft[tab];
+  const setFilter = (fn: (p: FilterPenjualan) => FilterPenjualan) =>
+    setDraft((prev) => ({ ...prev, [tab]: fn(prev[tab]) }));
+  const [b, setB] = useState({ dari: awal.dari, sampai: awal.sampai });
+  const [mode, setMode] = useState<"periode" | "campaign">("periode");
+  const [pilihanRincian, setPilihanRincian] = useState<{
+    data: 0 | 1;
+    banding: 0 | 1;
+  }>({ data: 0, banding: 0 });
+  const rincian = pilihanRincian[tab];
+  const setRincian = (n: 0 | 1) =>
+    setPilihanRincian((p) => ({ ...p, [tab]: n }));
+  const [barisLokal, setBarisLokal] = useState({ data: 0, banding: 0 });
+  const [campaign, setCampaign] = useState("");
+  const [hasilTab, setHasilTab] = useState<{
+    data: PaketAnalisis[];
+    banding: PaketAnalisis[];
+  }>({
+    data: awalData
+      ? [{ filter: awal, data: awalData, label: "Data penjualan" }]
+      : [],
+    banding: [],
+  });
+  const paket = hasilTab[tab];
+  const setPaket = (
+    v: PaketAnalisis[] | ((p: PaketAnalisis[]) => PaketAnalisis[]),
+  ) =>
+    setHasilTab((prev) => ({
+      ...prev,
+      [tab]: typeof v === "function" ? v(prev[tab]) : v,
+    }));
   const [error, setError] = useState(awalError ?? ""),
     [busy, setBusy] = useState(false),
-    [halaman, setHalaman] = useState(0);
+    [halamanTab, setHalamanTab] = useState({ data: 0, banding: 0 });
+  const halaman = halamanTab[tab];
+  const setHalaman = (n: number) =>
+    setHalamanTab((prev) => ({ ...prev, [tab]: n }));
   const outlets = paket[0]?.data.outlet ?? awalData?.outlet ?? [];
   const ubah = <K extends keyof FilterPenjualan>(k: K, v: FilterPenjualan[K]) =>
     setFilter((p) => ({ ...p, [k]: v }));
@@ -68,8 +98,16 @@ export function AnalisisView({
     setBusy(true);
     setError("");
     try {
+      if (tab === "banding" && mode === "campaign" && filter.sampai >= b.dari)
+        throw new Error(
+          "Periode sebelum promo harus berakhir sebelum periode sesudah promo dimulai.",
+        );
       const filters =
-        tab === "banding" ? [filter, { ...filter, ...b }] : [filter];
+        tab === "banding"
+          ? [filter, { ...filter, ...b }].map((p) =>
+              mode === "campaign" ? { ...p, promo: "" } : p,
+            )
+          : [filter];
       const hasil = await Promise.all(filters.map((p) => ambilAnalisis(p)));
       const gagal = hasil.find((r) => r.error || !r.data);
       if (gagal) throw new Error(gagal.error ?? "Data belum tersedia");
@@ -77,10 +115,19 @@ export function AnalisisView({
         hasil.map((r, i) => ({
           filter: filters[i],
           data: r.data!,
-          label: i ? "Periode B" : "Periode A",
+          label:
+            tab === "data"
+              ? "Data penjualan"
+              : mode === "campaign"
+                ? `${i ? "Sesudah promo berjalan" : "Sebelum promo"}${campaign ? " - " + campaign : ""}`
+                : i
+                  ? "Periode B"
+                  : "Periode A",
         })),
       );
       setHalaman(0);
+      setRincian(0);
+      setBarisLokal((prev) => ({ ...prev, [tab]: 0 }));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Gagal memuat data");
     } finally {
@@ -131,17 +178,22 @@ export function AnalisisView({
     setBusy(true);
     setError("");
     try {
-      const p = paket[0];
+      const p = paket[rincian];
       const r = await ambilAnalisis(p.filter, n, p.data.sidik);
       if (r.error || !r.data)
         throw new Error(r.error ?? "Halaman gagal dimuat");
-      setPaket((prev) => [
-        { ...prev[0], data: { ...prev[0].data, baris: r.data!.baris } },
-        ...prev.slice(1),
-      ]);
+      setPaket((prev) =>
+        prev.map((p, i) =>
+          i === rincian
+            ? { ...p, data: { ...p.data, baris: r.data!.baris } }
+            : p,
+        ),
+      );
       setHalaman(n);
+      return true;
     } catch (e) {
       setError(e instanceof Error ? e.message : "Gagal memuat halaman");
+      return false;
     } finally {
       setBusy(false);
     }
@@ -197,7 +249,7 @@ export function AnalisisView({
         {(
           [
             ["data", "Data penjualan"],
-            ["banding", "Perbandingan promo"],
+            ["banding", "Perbandingan"],
           ] as const
         ).map(([v, label]) => (
           <button
@@ -277,7 +329,10 @@ export function AnalisisView({
             Promo / voucher (opsional)
             <select
               className={`${cls} mt-1 w-full`}
-              value={filter.promo}
+              value={
+                tab === "banding" && mode === "campaign" ? "" : filter.promo
+              }
+              disabled={tab === "banding" && mode === "campaign"}
               onChange={(e) => ubah("promo", e.target.value)}
             >
               <option value="">Semua transaksi</option>
@@ -295,18 +350,75 @@ export function AnalisisView({
             </select>
           </label>
         </div>
+        {tab === "banding" && (
+          <div className="space-y-3 rounded-xl bg-amber-50 p-4 text-sm">
+            <label>
+              Jenis perbandingan{" "}
+              <select
+                aria-label="Jenis perbandingan"
+                className={cls}
+                value={mode}
+                onChange={(e) =>
+                  setMode(e.target.value as "periode" | "campaign")
+                }
+              >
+                <option value="periode">Antarperiode</option>
+                <option value="campaign">Sebelum–sesudah campaign</option>
+              </select>
+            </label>
+            {mode === "campaign" && (
+              <>
+                <label className="block">
+                  Nama campaign (keterangan laporan)
+                  <input
+                    className={`${cls} ml-2`}
+                    maxLength={60}
+                    value={campaign}
+                    onChange={(e) => setCampaign(e.target.value)}
+                    placeholder="Misalnya NGOPAG"
+                  />
+                </label>
+                <p>
+                  Pilih tanggal sebelum promo di kiri dan sejak promo berjalan
+                  di kanan. Samakan hari, jam, outlet, dan kanal. Semua
+                  transaksi dibandingkan; kontribusi promo tetap terlihat.
+                  Tanggal tidak ditentukan otomatis dari nama campaign.
+                </p>
+              </>
+            )}
+            <p className="text-xs text-stone-600">
+              Filter dan hasil tab ini tersimpan terpisah dari Data Penjualan.
+              Klik Tampilkan data untuk menerapkan perubahan; unduhan mengikuti
+              hasil yang ditampilkan.
+            </p>
+          </div>
+        )}
         <div
           className={`grid gap-4 ${tab === "banding" ? "md:grid-cols-2" : "md:grid-cols-1"}`}
         >
           {[
             {
-              label: "Periode A",
+              label:
+                tab === "data"
+                  ? "Data penjualan"
+                  : mode === "campaign"
+                    ? "Sebelum promo"
+                    : "Periode A",
               value: filter,
               set: (v: { dari: string; sampai: string }) =>
                 setFilter((p) => ({ ...p, ...v })),
             },
             ...(tab === "banding"
-              ? [{ label: "Periode B", value: b, set: setB }]
+              ? [
+                  {
+                    label:
+                      mode === "campaign"
+                        ? "Sesudah promo berjalan"
+                        : "Periode B",
+                    value: b,
+                    set: setB,
+                  },
+                ]
               : []),
           ].map((p) => (
             <div
@@ -319,22 +431,51 @@ export function AnalisisView({
               </b>
               <label className="block text-xs">
                 Pilih bulan
-                <input
-                  aria-label={`Bulan ${p.label}`}
-                  type="month"
-                  className={`${cls} ml-2 max-w-full`}
-                  value={p.value.dari.slice(0, 7)}
-                  onChange={(e) => {
-                    if (e.target.value)
-                      p.set({
-                        dari: e.target.value + "-01",
-                        sampai:
-                          akhirBulan(e.target.value) > hariJakarta()
-                            ? hariJakarta()
-                            : akhirBulan(e.target.value),
-                      });
-                  }}
-                />
+                <div className="mt-1 flex gap-2">
+                  <select
+                    aria-label={`Bulan ${p.label}`}
+                    className={cls}
+                    value={p.value.dari.slice(5, 7)}
+                    onChange={(e) => {
+                      const ym =
+                        p.value.dari.slice(0, 4) + "-" + e.target.value;
+                      p.set({ dari: ym + "-01", sampai: akhirBulan(ym) });
+                    }}
+                  >
+                    {Array.from({ length: 12 }, (_, i) => (
+                      <option key={i} value={String(i + 1).padStart(2, "0")}>
+                        {new Date(2026, i, 1).toLocaleString("id-ID", {
+                          month: "long",
+                        })}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label={`Tahun ${p.label}`}
+                    className={cls}
+                    value={p.value.dari.slice(0, 4)}
+                    onChange={(e) => {
+                      const ym = e.target.value + p.value.dari.slice(4, 7);
+                      p.set({ dari: ym + "-01", sampai: akhirBulan(ym) });
+                    }}
+                  >
+                    {Array.from(
+                      new Set([
+                        Number(p.value.dari.slice(0, 4)),
+                        ...Array.from(
+                          { length: 21 },
+                          (_, i) => Number(hariJakarta().slice(0, 4)) - 10 + i,
+                        ),
+                      ]),
+                    )
+                      .sort()
+                      .map((y) => (
+                        <option key={y} value={y}>
+                          {y}
+                        </option>
+                      ))}
+                  </select>
+                </div>
               </label>
               <div className="flex flex-wrap gap-2">
                 <label>
@@ -505,8 +646,8 @@ export function AnalisisView({
                   <tr>
                     {[
                       "Metrik",
-                      "Periode A",
-                      "Periode B",
+                      paket[0].label,
+                      paket[1].label,
                       "Selisih",
                       "Perubahan",
                     ].map((x) => (
@@ -555,11 +696,52 @@ export function AnalisisView({
           <section className="min-w-0 overflow-auto rounded-2xl border border-stone-200/80 bg-white p-4 shadow-[0_3px_20px_-12px_#38200d30] sm:p-5">
             <h2 className="flex items-center gap-2 font-bold">
               <Receipt size={18} className="text-amber-600" />
-              Rincian transaksi · Periode A
+              Rincian transaksi · {paket[rincian]?.label ?? paket[0].label}
             </h2>
             <p className="mt-1 text-xs text-stone-400">
               Telusuri menu, potongan, dan total yang dibayar pada setiap nota.
             </p>
+            {paket.length === 2 && (
+              <select
+                aria-label="Rincian periode"
+                className={cls}
+                value={rincian}
+                disabled={busy}
+                onChange={async (e) => {
+                  const i = Number(e.target.value) as 0 | 1;
+                  setBusy(true);
+                  setError("");
+                  try {
+                    const p = paket[i];
+                    const r = await ambilAnalisis(p.filter, 0, p.data.sidik);
+                    if (r.error || !r.data)
+                      throw new Error(r.error || "Data gagal dimuat");
+                    setPaket((prev) =>
+                      prev.map((p, n) =>
+                        n === i
+                          ? { ...p, data: { ...p.data, baris: r.data!.baris } }
+                          : p,
+                      ),
+                    );
+                    setRincian(i);
+                    setHalaman(0);
+                    setBarisLokal((prev) => ({ ...prev, [tab]: 0 }));
+                  } catch (e) {
+                    setError(
+                      e instanceof Error ? e.message : "Gagal memuat rincian",
+                    );
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                {paket.map((p, i) => (
+                  <option key={p.label} value={i}>
+                    {p.label}
+                  </option>
+                ))}
+              </select>
+            )}
             <table className="my-3 w-full text-sm">
               <thead className="bg-stone-50 text-xs font-semibold text-stone-500">
                 <tr>
@@ -579,56 +761,81 @@ export function AnalisisView({
                 </tr>
               </thead>
               <tbody>
-                {paket[0].data.baris.map((t) => (
-                  <tr key={t.id} className="border-t">
-                    <td className="p-2">
-                      {t.tanpa_jam
-                        ? t.tanggal + " · tanpa jam"
-                        : new Date(t.waktu).toLocaleString("id-ID", {
-                            timeZone: "Asia/Jakarta",
-                          })}
-                      <br />#{t.nomor}
-                    </td>
-                    <td>
-                      {t.outlet}
-                      <br />
-                      {t.kanal}
-                    </td>
-                    <td className="max-w-xs p-2">
-                      {t.item ?? "Rincian tidak tersedia"}
-                      <br />
-                      {t.qty ?? "Jumlah tidak tersedia"}
-                    </td>
-                    <td>{formatRupiah(t.kotor)}</td>
-                    <td>{formatRupiah(t.diskon)}</td>
-                    <td className="font-bold">{formatRupiah(t.bersih)}</td>
-                    <td>
-                      {t.promo ?? "Tanpa promo"}
-                      <br />
-                      {formatRupiah(t.diskon_promo)}
-                    </td>
-                  </tr>
-                ))}
+                {paket[rincian].data.baris
+                  .slice(barisLokal[tab] * 25, (barisLokal[tab] + 1) * 25)
+                  .map((t) => (
+                    <tr key={t.id} className="border-t">
+                      <td className="p-2">
+                        {t.tanpa_jam
+                          ? t.tanggal + " · tanpa jam"
+                          : new Date(t.waktu).toLocaleString("id-ID", {
+                              timeZone: "Asia/Jakarta",
+                            })}
+                        <br />#{t.nomor}
+                      </td>
+                      <td>
+                        {t.outlet}
+                        <br />
+                        {t.kanal}
+                      </td>
+                      <td className="max-w-xs p-2">
+                        {t.item ?? "Rincian tidak tersedia"}
+                        <br />
+                        {t.qty ?? "Jumlah tidak tersedia"}
+                      </td>
+                      <td>{formatRupiah(t.kotor)}</td>
+                      <td>{formatRupiah(t.diskon)}</td>
+                      <td className="font-bold">{formatRupiah(t.bersih)}</td>
+                      <td>
+                        {t.promo ?? "Tanpa promo"}
+                        <br />
+                        {formatRupiah(t.diskon_promo)}
+                      </td>
+                    </tr>
+                  ))}
               </tbody>
             </table>
-            {paket[0].data.jumlah === 0 && (
+            {paket[rincian].data.jumlah === 0 && (
               <p>Tidak ada transaksi sesuai filter.</p>
             )}
             <div className="flex flex-wrap items-center gap-3">
               <button
                 className={cls}
-                disabled={busy || halaman === 0}
-                onClick={() => void pindah(halaman - 1)}
+                disabled={busy || (halaman === 0 && barisLokal[tab] === 0)}
+                onClick={async () => {
+                  if (barisLokal[tab] > 0)
+                    setBarisLokal((p) => ({ ...p, [tab]: p[tab] - 1 }));
+                  else {
+                    if (!(await pindah(halaman - 1))) return;
+                    setBarisLokal((p) => ({ ...p, [tab]: 19 }));
+                  }
+                }}
               >
                 Sebelumnya
               </button>
               <span>
-                Halaman {halaman + 1} · {paket[0].data.jumlah} transaksi
+                Halaman {halaman * 20 + barisLokal[tab] + 1} dari{" "}
+                {Math.max(1, Math.ceil(paket[rincian].data.jumlah / 25))} · 25
+                baris per halaman · {paket[rincian].data.jumlah} transaksi
               </span>
               <button
                 className={cls}
-                disabled={busy || (halaman + 1) * 500 >= paket[0].data.jumlah}
-                onClick={() => void pindah(halaman + 1)}
+                disabled={
+                  busy ||
+                  halaman * 500 + (barisLokal[tab] + 1) * 25 >=
+                    paket[rincian].data.jumlah
+                }
+                onClick={async () => {
+                  if (
+                    (barisLokal[tab] + 1) * 25 <
+                    paket[rincian].data.baris.length
+                  )
+                    setBarisLokal((p) => ({ ...p, [tab]: p[tab] + 1 }));
+                  else {
+                    if (!(await pindah(halaman + 1))) return;
+                    setBarisLokal((p) => ({ ...p, [tab]: 0 }));
+                  }
+                }}
               >
                 Berikutnya
               </button>
