@@ -52,6 +52,7 @@ export const ROLES: Record<Role, RoleDef> = {
     login: "password_otp",
     allOutlets: true,
     menu: [
+      { href: "/analisis-penjualan", label: "Analisis & Unduhan Penjualan", stage: 4 },
       dash,
       { href: "/koreksi-penjualan", label: "Koreksi Penjualan", stage: 4 },
       { href: "/dashboard-pos", label: "Dashboard POS", stage: 4 },
@@ -119,6 +120,7 @@ export const ROLES: Record<Role, RoleDef> = {
     login: "password",
     allOutlets: true,
     menu: [
+      { href: "/analisis-penjualan", label: "Analisis & Unduhan Penjualan", stage: 4 },
       dash,
       { href: "/koreksi-penjualan", label: "Koreksi Penjualan", stage: 4 },
       { href: "/hpp-menu", label: "Edit HPP Menu", stage: 4 },
@@ -147,6 +149,7 @@ export const ROLES: Record<Role, RoleDef> = {
     login: "password",
     allOutlets: true,
     menu: [
+      { href: "/analisis-penjualan", label: "Analisis & Unduhan Penjualan", stage: 4 },
       dash,
       { href: "/master/karyawan", label: "Karyawan", stage: 2 },
       { href: "/pengguna", label: "Pengguna Matoer", stage: 4 },
@@ -169,6 +172,7 @@ export const ROLES: Record<Role, RoleDef> = {
     login: "password",
     allOutlets: true,
     menu: [
+      { href: "/analisis-penjualan", label: "Analisis & Unduhan Penjualan", stage: 4 },
       dash,
       { href: "/koreksi-penjualan", label: "Koreksi Penjualan", stage: 4 },
       { href: "/dashboard-pos", label: "Dashboard POS", stage: 4 },
@@ -332,6 +336,7 @@ export const ROLES: Record<Role, RoleDef> = {
     login: "password",
     allOutlets: true,
     menu: [
+      { href: "/analisis-penjualan", label: "Analisis & Unduhan Penjualan", stage: 4 },
       { href: PANTAU_POS, label: "Omzet Outlet", stage: 5 },
       { href: "/promo", label: "Promo & Pemakaian", stage: 5 },
       { href: "/marketing/shift", label: "Shift Hari Ini", stage: 5 },

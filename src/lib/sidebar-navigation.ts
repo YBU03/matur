@@ -76,6 +76,7 @@ export const ADMIN_MENU_GROUPS = [
       "/laporan/rekap",
       "/meeting-laporan",
       "/laporan-pos",
+      "/analisis-penjualan",
       "/data-void",
       "/tutup-buku",
       "/skema-bagi-hasil",

@@ -122,6 +122,7 @@ beforeAll(async () => {
   await db.exec(src("../../../supabase/migrations/20261126023652_promo_batas_transaksi.sql"));
   await db.exec(src("../../../supabase/migrations/20261127023715_promo_archive.sql"));
   await db.exec(src("../../../supabase/migrations/20261130085259_promo_performa_campaign.sql"));
+  await db.exec(src("../../../supabase/migrations/20261202015254_voucher_dan_analisis_penjualan.sql").split("-- Narrow sales-only projection")[0]);
   await as(owner);
   promo = await call<string>("simpan_promo", config());
 }, 30000);

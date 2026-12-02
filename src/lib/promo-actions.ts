@@ -71,8 +71,8 @@ export async function pesanPromo(p: {
   });
   return error ? { error: error.message } : { quote: data as PromoQuote };
 }
-export async function lepasPromo(i: string) {
+export async function lepasPromo(i: string, alasan = "keranjang_berubah") {
   const db = await supabaseServer();
-  const { error } = await db.rpc("lepas_promo", { i });
+  const { error } = await db.rpc("lepas_promo_tercatat", { i, alasan });
   return error ? { error: error.message } : {};
 }

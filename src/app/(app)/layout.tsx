@@ -42,7 +42,7 @@ export default async function AppLayout({
   if (s.active.role === "marketing") {
     const path = (await headers()).get("x-matur-pathname") ?? "";
     if (
-      ![PANTAU_POS, "/promo", "/marketing/shift", "/profil"].some(
+      ![PANTAU_POS, "/promo", "/analisis-penjualan", "/marketing/shift", "/profil"].some(
         (p) => path === p || path.startsWith(p + "/"),
       )
     )
