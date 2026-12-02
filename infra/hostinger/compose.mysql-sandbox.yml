@@ -1,0 +1,31 @@
+# Isolated development sandbox only. Does not run Matoer or replace the live database.
+name: matoer-mysql-migration
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set a unique sandbox root password}
+      MYSQL_DATABASE: matoer_mysql_sandbox
+      MYSQL_USER: matoer_migration
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set a unique sandbox application password}
+      TZ: UTC
+    command:
+      [
+        "--character-set-server=utf8mb4",
+        "--collation-server=utf8mb4_0900_ai_ci",
+        "--default-time-zone=+00:00",
+      ]
+    ports:
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - mysql_sandbox:/var/lib/mysql
+      - ../../database/mysql/control:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+volumes:
+  mysql_sandbox:
