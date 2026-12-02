@@ -52,7 +52,7 @@ export default async function AbsensiPage({ searchParams }: { searchParams: Prom
   return (
     <>
       {bolehLihatJadwal(s.active.role) && <nav className="mx-auto mb-5 flex max-w-6xl gap-2" aria-label="Bagian rekap absensi"><span aria-current="page" className="rounded-xl bg-kopi-900 px-4 py-2 text-sm font-semibold text-white">Rekap Absensi</span><Link href={`/absensi/jadwal?outlet=${outlet.id}`} className="rounded-xl border border-matur-200 bg-white px-4 py-2 text-sm font-semibold text-kopi-700">Jadwal Shift</Link></nav>}
-      <p className="mx-auto mb-4 max-w-6xl rounded-xl bg-matur-50 p-3 text-sm">Foto absen disimpan 30 hari lalu dibersihkan otomatis. Catatan absensi, jam dan lokasi tetap tersedia.</p>
+      <p className="mx-auto mb-4 max-w-6xl rounded-xl bg-matur-50 p-3 text-sm">Foto absen dibersihkan otomatis sesuai masa simpan 7 atau 30 hari dan jadwal yang diatur admin. Catatan absensi, jam dan lokasi tetap tersedia.</p>
       <LiveRefresh pantau={[{ table: "absensi", filter: `outlet_id=eq.${outlet.id}` }]} cadanganDetik={60} />
       <RekapView
         outlets={outlets.map((o) => ({ id: o.id, nama: o.nama }))}

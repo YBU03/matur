@@ -209,7 +209,7 @@ export function AbsenView({
         </button>
         <p className="mt-2 text-xs text-stone-500">
           Absen dengan akun sendiri. Waktu tercatat dari server. Foto disimpan
-          30 hari; catatan absensi tetap tersedia.
+          7 atau 30 hari sesuai pengaturan admin; catatan absensi tetap tersedia.
         </p>
       </section>
       {camera && (
