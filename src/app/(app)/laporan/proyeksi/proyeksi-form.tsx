@@ -2,6 +2,10 @@
 import { tanya } from "@/components/dialog-tanya";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
+const PratinjauLaporan = dynamic(() =>
+  import("../pratinjau-laporan").then((m) => m.PratinjauLaporan),
+);
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { formatRupiah, formatTanggal } from "@/lib/format";
@@ -12,9 +16,14 @@ import {
   PENDAPATAN_LAIN,
   type Laporan,
   type Proyeksi,
+  type Perusahaan,
   type Transfer,
 } from "@/lib/laporan";
-import { hapusDraftLaporan, simpanInternal, setujuiMitra } from "@/lib/laporan-actions";
+import {
+  hapusDraftLaporan,
+  simpanInternal,
+  setujuiMitra,
+} from "@/lib/laporan-actions";
 import { JadwalBuka } from "./jadwal-buka";
 import {
   pulihkanIsian,
@@ -23,10 +32,14 @@ import {
   type IsianLaporan,
   type DraftInternal,
 } from "@/lib/laporan-internal";
+import { sidikIsianPratinjau } from "@/lib/laporan-pratinjau";
 import type { Rincian } from "@/lib/skema-actions";
 
 type Props = {
   draft: DraftInternal | null;
+  perusahaan?: Perusahaan | null;
+  riwayat?: Laporan[];
+  outletInfo?: Laporan["outlet"];
   sumberPilih?: "otomatis" | "manual";
   abaikanDraft?: boolean;
   /** titipan terjual bulan ini (cheesecake & dessert) */
@@ -95,6 +108,17 @@ export function ProyeksiForm(p: Props) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [err, setErr] = useState("");
+  const [preview, setPreview] = useState(false);
+  const [savedIsian, setSavedIsian] = useState<string | null>(() =>
+    p.draft
+      ? sidikIsianPratinjau({
+          isian: p.draft.isian,
+          buka_at: dariWibInput(keWibInput(p.draft.buka_at)),
+          alasan: p.draft.alasan,
+          sumber: p.draft.sumber,
+        })
+      : null,
+  );
   const [ganti, setGanti] = useState(false);
   const [lihatHarian, setLihatHarian] = useState(false);
   const periode = `${p.bulan}-01`;
@@ -357,6 +381,21 @@ export function ProyeksiForm(p: Props) {
     manualData,
   ]);
   const h = hitung(l);
+  const isianKini = sidikIsianPratinjau({
+    isian: {
+      pend,
+      beban,
+      stok,
+      info,
+      ojol,
+      koreksi,
+      ...(manual ? { manual: manualData } : {}),
+    },
+    buka_at: dariWibInput(buka),
+    alasan,
+    sumber,
+  });
+  const belumDisimpan = savedIsian !== isianKini;
 
   const pindah = (q: Record<string, string>) =>
     router.push(
@@ -416,6 +455,7 @@ export function ProyeksiForm(p: Props) {
       return null;
     }
     setVersi(r.versi ?? null);
+    setSavedIsian(isianKini);
     setDraftMsg("Laporan internal tersimpan. Belum dibagikan ke Mitra.");
     return r.versi ?? null;
   };
@@ -449,8 +489,55 @@ export function ProyeksiForm(p: Props) {
       }
     });
 
+  if (preview)
+    return (
+      <PratinjauLaporan
+        l={{ ...l, outlet: p.outletInfo ?? l.outlet }}
+        pt={p.perusahaan ?? null}
+        semua={p.riwayat ?? (p.sebelum ? [p.sebelum] : [])}
+        onEdit={() => setPreview(false)}
+        belumDisimpan={belumDisimpan}
+        versi={versi}
+        simulasi={p.sim}
+      />
+    );
+
   return (
     <div className="mx-auto max-w-3xl space-y-4">
+      <nav
+        aria-label="Editor dan pratinjau laporan"
+        className="sticky top-14 z-30 flex flex-wrap items-center gap-2 rounded-xl border border-matur-200 bg-white/95 p-2 lg:top-2"
+      >
+        <span
+          className="rounded-lg bg-matur-500 px-3 py-2 text-sm font-semibold text-white"
+          aria-current="page"
+        >
+          Edit laporan
+        </span>
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => setPreview(true)}
+          className="rounded-lg border border-matur-400 px-3 py-2 text-sm font-semibold text-matur-700 disabled:opacity-50"
+        >
+          Pratinjau dokumen & PDF
+        </button>
+        <span
+          className={`text-xs ${belumDisimpan ? "text-amber-700" : "text-green-700"}`}
+        >
+          {belumDisimpan ? "Isian terbaru belum disimpan" : "Draft tersimpan"}
+        </span>
+        {versi && (
+          <span className="text-xs text-stone-500">
+            Versi:{" "}
+            {new Date(versi).toLocaleString("id-ID", {
+              timeZone: "Asia/Jakarta",
+            })}{" "}
+            WIB
+          </span>
+        )}
+      </nav>
+
       <Link href="/laporan" className="text-sm text-matur-700">
         ← Laporan Keuangan
       </Link>
@@ -1141,13 +1228,27 @@ export function ProyeksiForm(p: Props) {
           value={buka}
           onChange={setBuka}
           status={
-            p.sudahTerbit && p.draft?.buka_at && Date.parse(p.draft.buka_at) <= Date.now()
-              ? { teks: "Sudah terbit", warna: "bg-emerald-100 text-emerald-800" }
+            p.sudahTerbit &&
+            p.draft?.buka_at &&
+            Date.parse(p.draft.buka_at) <= Date.now()
+              ? {
+                  teks: "Sudah terbit",
+                  warna: "bg-emerald-100 text-emerald-800",
+                }
               : p.sudahTerbit
-                ? { teks: "Disetujui · terbuka sesuai jadwal", warna: "bg-sky-100 text-sky-800" }
+                ? {
+                    teks: "Disetujui · terbuka sesuai jadwal",
+                    warna: "bg-sky-100 text-sky-800",
+                  }
                 : buka
-                  ? { teks: "Terjadwal · menunggu persetujuan", warna: "bg-amber-100 text-amber-800" }
-                  : { teks: "Belum dijadwalkan", warna: "bg-stone-100 text-stone-600" }
+                  ? {
+                      teks: "Terjadwal · menunggu persetujuan",
+                      warna: "bg-amber-100 text-amber-800",
+                    }
+                  : {
+                      teks: "Belum dijadwalkan",
+                      warna: "bg-stone-100 text-stone-600",
+                    }
           }
         />
         <p className="text-xs text-stone-600">
@@ -1181,7 +1282,15 @@ export function ProyeksiForm(p: Props) {
             {draftMsg}
           </p>
         )}
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid gap-2 sm:grid-cols-3">
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => setPreview(true)}
+            className="rounded-xl border-2 border-matur-300 bg-white p-3 font-semibold text-matur-700 disabled:opacity-50"
+          >
+            Pratinjau dahulu
+          </button>
           <button
             disabled={pending || p.sim}
             onClick={simpanDraft}
@@ -1209,13 +1318,21 @@ export function ProyeksiForm(p: Props) {
         {versi && !p.sim && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-100 bg-red-50/60 px-3 py-2">
             <p className="text-xs text-red-900">
-              Hasil impor/draft tidak sesuai? Hapus draft lalu impor ulang. {p.sudahTerbit ? "Laporan yang sudah terbit ke Mitra tetap aman." : ""}
+              Hasil impor/draft tidak sesuai? Hapus draft lalu impor ulang.{" "}
+              {p.sudahTerbit
+                ? "Laporan yang sudah terbit ke Mitra tetap aman."
+                : ""}
             </p>
             <button
               type="button"
               disabled={pending}
               onClick={async () => {
-                if (!(await tanya(`Hapus draft laporan ${info.nama_outlet} ${namaBulan(periode)}? Isi draft disimpan di log dan bisa dipulihkan. ${p.sudahTerbit ? "Laporan resmi untuk Mitra tidak ikut terhapus." : ""}`))) return;
+                if (
+                  !(await tanya(
+                    `Hapus draft laporan ${info.nama_outlet} ${namaBulan(periode)}? Isi draft disimpan di log dan bisa dipulihkan. ${p.sudahTerbit ? "Laporan resmi untuk Mitra tidak ikut terhapus." : ""}`,
+                  ))
+                )
+                  return;
                 start(async () => {
                   const r = await hapusDraftLaporan(p.outletId, periode, versi);
                   if (r.error) return setErr(r.error);

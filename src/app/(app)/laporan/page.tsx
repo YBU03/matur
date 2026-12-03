@@ -180,7 +180,7 @@ export default async function DaftarLaporan({
                   href={`/laporan/internal?outlet=${pilih}&bulan=${p.periode.slice(0, 7)}`}
                   className="rounded-lg border border-matur-300 px-3 py-2 text-sm font-semibold text-matur-700"
                 >
-                  Preview tersimpan
+                  Pratinjau draft tersimpan
                 </Link>
               )}
               {p.laporan_id && (

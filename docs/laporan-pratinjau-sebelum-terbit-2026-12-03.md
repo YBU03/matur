@@ -1,0 +1,13 @@
+# Pratinjau sebelum laporan terbit — 3 Desember 2026
+
+Periksa Internal kini memiliki tombol Pratinjau dokumen & PDF di toolbar dan tombol Pratinjau dahulu sebelum simpan/persetujuan. Pratinjau memakai objek laporan `l` dari isian editor terkini, bukan snapshot tersimpan. Kembali ke editor mempertahankan seluruh state form. Preview tidak memanggil simpanInternal/setujuiMitra, tidak menyimpan file di server, dan tidak membuka akses Mitra.
+
+Status memakai sidik isian dengan urutan kunci stabil (JSONB), termasuk jadwal, alasan dan sumber. Status membedakan isian belum disimpan dan draft tersimpan beserta versi/waktunya. Simpan Internal memperbarui status dengan isian yang benar-benar dikirim, sehingga perubahan selama request tidak keliru dianggap tersimpan. Jadwal/persetujuan lama tetap melalui aksi dan konfirmasi existing; tidak menerbitkan otomatis.
+
+Penampil bersama `PratinjauLaporan` untuk fresh editor, preview draft tersimpan dan jalur impor Excel memakai LaporanDokumen/siapkanLaporanDokumen/visualLaporan yang sama dengan versi resmi. Tab PDF memanggil pembuat PDF existing hanya saat dipilih, memakai internal:true (penanda Draft Internal dan tanpa gambar tanda tangan resmi). PDF berupa Blob lokal, URL direvoke ketika sumber berubah atau penampil ditutup; hasil async dari sumber lama/unmounted tidak dipasang. Tab dokumen tetap memiliki unduh PDF/Excel draft. Laporan resmi tetap memakai toolbar/template lama.
+
+Metadata perusahaan/outlet dan riwayat laporan resmi outlet yang sama diteruskan supaya kop, informasi outlet dan pembanding sesuai dokumen. Query riwayat menggantikan query satu bulan sebelumnya yang redundan; pemilihan prev untuk perhitungan tetap tepat periode sebelumnya. Perhitungan uang, pembulatan existing, data Excel, simpan draft, status bayar dan penerbitan tidak diubah.
+
+Pemeriksaan dasar hanya memberi peringatan kelengkapan PJ/mitra/penandatangan/karyawan, persediaan/HPP negatif, serta skema persentase bukan100. Identitas/periode atau angka non-finite menghalangi render preview supaya PDF tidak rusak. Tidak otomatis mengoreksi nominal, menentukan pembayaran lunas, atau menggantikan pemeriksaan akunting. Diagnostik tidak menambah persyaratan penerbitan server.
+
+Validasi: 20 tes laporan/internal/PDF/template/sourceentry/diagnosis lulus; lint terarah dan TypeScript lulus. Browser1280/390 memakai fixture fiktif: ubah tunai1.234.567, preview menampilkan total11.234.567, PDF berhasil, kembali mempertahankan input, zeroPOST. PDF A4 tiga halaman dirender seluruhnya dengan Poppler, angka dan penanda draft diverifikasi. Tidak ada laporan nyata diterbitkan/diubah selama pengujian. Artefak di handoff/2026-12-03/laporan-preview-qa (di luar repo aplikasi).
