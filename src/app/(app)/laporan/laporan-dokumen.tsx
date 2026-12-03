@@ -18,12 +18,18 @@ export function LaporanDokumen({
   semua = [],
   internal = false,
   pendamping,
+  keteranganInternal,
+  navigasiKembali,
+  toolbarSticky = true,
 }: {
   l: Laporan;
   pt: Perusahaan | null;
   semua?: Laporan[];
   internal?: boolean;
   pendamping?: React.ReactNode;
+  keteranganInternal?: string;
+  navigasiKembali?: React.ReactNode;
+  toolbarSticky?: boolean;
 }) {
   const prepared = siapkanLaporanDokumen(l, pt);
   l = prepared.l;
@@ -40,20 +46,22 @@ export function LaporanDokumen({
     <div className="mx-auto max-w-3xl space-y-4">
       {internal && (
         <p className="rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900">
-          Preview Internal · belum dibagikan ke Mitra. Data tersimpan; buka
-          editor untuk perhitungan terbaru.
+          {keteranganInternal ??
+            "Preview Internal · belum dibagikan ke Mitra. Data tersimpan; buka editor untuk perhitungan terbaru."}
         </p>
       )}
       <nav
         aria-label="Navigasi laporan"
-        className="sticky top-14 z-20 flex flex-wrap items-center gap-2 rounded-xl border border-matur-200 bg-white/95 p-2 backdrop-blur lg:top-2"
+        className={`${toolbarSticky ? "sticky top-14 z-20 lg:top-2" : ""} flex flex-wrap items-center gap-2 rounded-xl border border-matur-200 bg-white/95 p-2 backdrop-blur`}
       >
-        <Link
-          href={`/laporan?outlet=${l.outlet_id}`}
-          className="mr-auto rounded-lg border border-matur-300 bg-white px-3 py-2 text-sm font-semibold text-kopi-900"
-        >
-          ← Kembali ke daftar laporan
-        </Link>
+        {navigasiKembali ?? (
+          <Link
+            href={`/laporan?outlet=${l.outlet_id}`}
+            className="mr-auto rounded-lg border border-matur-300 bg-white px-3 py-2 text-sm font-semibold text-kopi-900"
+          >
+            ← Kembali ke daftar laporan
+          </Link>
+        )}
         <UnduhExcel
           internal={internal}
           l={l}

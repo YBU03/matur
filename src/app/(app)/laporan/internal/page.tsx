@@ -1,8 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
-import { type Laporan, type Perusahaan } from "@/lib/laporan";
-import { LaporanDokumen } from "../laporan-dokumen";
+import { LAPORAN_COLS, type Laporan, type Perusahaan } from "@/lib/laporan";
+import { PratinjauLaporan } from "../pratinjau-laporan";
 export default async function PreviewInternal({
   searchParams,
 }: {
@@ -20,7 +20,7 @@ export default async function PreviewInternal({
   const [{ data: d }, { data: pt }] = await Promise.all([
     db
       .from("laporan_internal")
-      .select("snapshot")
+      .select("snapshot,updated_at")
       .eq("outlet_id", q.outlet)
       .eq("periode", q.bulan + "-01")
       .maybeSingle(),
@@ -32,11 +32,22 @@ export default async function PreviewInternal({
   ]);
   if (!d?.snapshot)
     redirect(`/laporan/proyeksi?outlet=${q.outlet}&bulan=${q.bulan}`);
+  const { data: riwayat, error: riwayatError } = await db
+    .from("laporan_bulanan")
+    .select(LAPORAN_COLS)
+    .eq("outlet_id", q.outlet)
+    .eq("mode", "asli")
+    .lt("periode", q.bulan + "-01")
+    .is("deleted_at", null)
+    .order("periode");
+  if (riwayatError) throw new Error("Riwayat laporan belum dapat dimuat.");
   return (
-    <LaporanDokumen
+    <PratinjauLaporan
       l={d.snapshot as Laporan}
       pt={pt as Perusahaan | null}
-      internal
+      semua={(riwayat ?? []) as unknown as Laporan[]}
+      versi={d.updated_at}
+      kembaliHref={`/laporan/proyeksi?outlet=${q.outlet}&bulan=${q.bulan}`}
     />
   );
 }
