@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/memuat";
 import { useState } from "react";
 import type { SumberExcel } from "@/lib/laporan-sumber-excel";
 import { judulPeriodeSumber } from "@/lib/laporan-sumber-excel";

@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from "@/components/memuat";
 import { useState } from "react";
 import { namaBulan, type Laporan, type Perusahaan } from "@/lib/laporan";
 import { type Visual } from "./visual";
@@ -40,7 +41,7 @@ export function UnduhPdf({
       onClick={run}
       className="rounded-xl bg-matur-500 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
     >
-      {busy ? "Menyiapkan…" : "⬇ Unduh PDF"}
+      {busy ? <><Spinner /> Menyiapkan…</> : "⬇ Unduh PDF"}
     </button>
   );
 }

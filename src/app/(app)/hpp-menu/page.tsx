@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/memuat";
 import { notFound } from "next/navigation";
 import { BarisAngka, ChipHeader, HeaderHalaman, KartuAngka } from "@/components/ui-halaman";
 import { formatRupiah } from "@/lib/format";

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link, { Spinner } from "@/components/memuat";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, useTransition } from "react";
 import { minta } from "@/components/dialog-tanya";
@@ -245,7 +245,7 @@ export function TitipanView({
             onClick={() => jalankan(() => catatTitipan(outletId, f.menu, qtyBertanda(f.jenis, f.qty), f.tanggal, f.catatan, f.jenis), () => setF({ ...f, qty: "", catatan: "", jenis: "masuk" }))}
             className="mt-3 w-full rounded-xl bg-matur-500 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
           >
-            {pending ? "Menyimpan…" : "Simpan catatan"}
+            {pending ? <><Spinner /> Menyimpan…</> : "Simpan catatan"}
           </button>
           <p className="mt-2 text-xs text-stone-500">Setoran titipan jangan dicatat sebagai pengeluaran “Bahan Baku” agar tidak terhitung dua kali — tagihannya otomatis masuk HPP dari jumlah terjual.</p>
         </Kartu>
@@ -372,7 +372,7 @@ function EditTitipan({
             Batal
           </button>
           <button disabled={pending || !Number(v.qty)} onClick={() => simpan({ ...v, qty: qtyKirim })} className="flex-1 rounded-xl bg-matur-500 py-2.5 text-sm font-bold text-white disabled:opacity-50">
-            {pending ? "Menyimpan…" : "Simpan"}
+            {pending ? <><Spinner /> Menyimpan…</> : "Simpan"}
           </button>
         </div>
       </div>

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/memuat";
 import { ArrowUpRight, Building2, CalendarDays, CalendarClock, CheckCircle2, Clock3, FileText, MapPin, Plus, Users, Video } from "lucide-react";
 import { MeetingStatus } from "@/components/meeting-status";
 import { filterMeeting, jamMeeting, tanggalMeeting, type FilterMeeting, type MeetingRingkas, type LaporanMeetingRingkas } from "@/lib/meeting-tampilan";

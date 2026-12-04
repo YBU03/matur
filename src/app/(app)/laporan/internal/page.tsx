@@ -17,7 +17,7 @@ export default async function PreviewInternal({
   const q = await searchParams;
   if (!q.outlet || !/^\d{4}-\d{2}$/.test(q.bulan ?? "")) notFound();
   const db = await supabaseServer();
-  const [{ data: d }, { data: pt }] = await Promise.all([
+  const [{ data: d, error: dError }, { data: pt }] = await Promise.all([
     db
       .from("laporan_internal")
       .select("snapshot,updated_at")
@@ -30,6 +30,7 @@ export default async function PreviewInternal({
       .limit(1)
       .maybeSingle(),
   ]);
+  if (dError) throw new Error("Preview internal belum dapat dimuat.");
   if (!d?.snapshot)
     redirect(`/laporan/proyeksi?outlet=${q.outlet}&bulan=${q.bulan}`);
   const { data: riwayat, error: riwayatError } = await db

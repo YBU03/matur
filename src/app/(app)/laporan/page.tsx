@@ -1,6 +1,6 @@
 import { AksesLaporanMitra } from "@/components/akses-laporan-mitra";
 import type { PeriodeLaporan } from "@/lib/laporan-internal";
-import Link from "next/link";
+import Link from "@/components/memuat";
 import { notFound } from "next/navigation";
 import { ImporRuma } from "@/components/impor-ruma";
 import { ImporLaporanPdf } from "@/components/impor-laporan-pdf";

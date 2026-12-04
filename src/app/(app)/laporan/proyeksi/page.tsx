@@ -160,9 +160,9 @@ export default async function ProyeksiLaporan({
   const mode = sim ? "simulasi" : "asli";
   // titipan (cheesecake & dessert): yang dibebankan hanya yang terjual × harga produsen
   const [
-    { data: rekapTitip },
-    { data: harian },
-    { data: manual },
+    { data: rekapTitip, error: titipError },
+    { data: harian, error: harianError },
+    { data: manual, error: manualError },
     { data: rumus },
   ] = await Promise.all([
     supabase.rpc("rekap_titipan", { p_outlet: outlet.id, p_periode: periode }),
@@ -183,6 +183,9 @@ export default async function ProyeksiLaporan({
       .is("deleted_at", null),
     supabase.from("perusahaan").select("rumus_hpp").limit(1).maybeSingle(),
   ]);
+  // Jangan tampilkan angka parsial bila sumber gagal dimuat (mis. timeout); tampilkan Coba lagi.
+  if (titipError || harianError || manualError)
+    throw new Error("Data harian laporan belum dapat dimuat.");
   // angka catatan harian (dashboard platform & koreksi) ikut ke pendapatan awal proyeksi
   const p0 = proy as Proyeksi;
   const pos = (harian ?? []) as PosHari[];

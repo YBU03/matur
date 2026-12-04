@@ -79,6 +79,7 @@ beforeAll(async () => {
  update transaksi set created_at='2026-11-07T05:00:00Z' where id='${id(21)}';
  `);
   await db.exec(file("20261120064609_harian_shift_terhubung.sql"));
+  await db.exec(file("20261204233906_rekap_harian_cepat.sql"));
   await as("finance");
 }, 30000);
 
@@ -277,4 +278,14 @@ it("empty reopened cash is available today; multiple matching sessions require a
       ])
     )[0].sesi_kas_id,
   ).toBe(id(120));
+});
+it("rekap harian cepat tetap menolak outlet yang bukan haknya", async () => {
+  await as("kasir");
+  await expect(
+    q("select rekap_harian($1,'2026-11-01') v", [id(91)]),
+  ).rejects.toThrow(/Tidak diizinkan/);
+  expect(
+    (await q("select rekap_harian($1,'2026-11-01') v", [id(90)]))[0].v.length,
+  ).toBeGreaterThan(0);
+  await as("finance");
 });

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import Link, { Spinner } from "@/components/memuat";
 import { LaporanDokumen } from "./laporan-dokumen";
 import { siapkanLaporanDokumen, visualLaporan } from "@/lib/laporan-tampilan";
 import { namaBulan, type Laporan, type Perusahaan } from "@/lib/laporan";
@@ -147,7 +147,7 @@ export function PratinjauLaporan({
           disabled={invalid || busy}
           className={`rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-50 ${tab === "pdf" ? "bg-matur-500 text-white" : "border"}`}
         >
-          {busy ? "Menyiapkan PDF…" : "Pratinjau PDF"}
+          {busy ? <><Spinner /> Menyiapkan PDF…</> : "Pratinjau PDF"}
         </button>
       </nav>
       <section

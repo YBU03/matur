@@ -1,4 +1,5 @@
 "use client";
+import { Spinner } from "@/components/memuat";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { tambahHpp } from "@/lib/hpp-actions";
@@ -36,7 +37,7 @@ export function TambahHpp({ menus, bahan, kategori }: { menus: { id: string; nam
       </div>)}
       <button type="button" onClick={() => setRows([...rows, { id: "", qty: "" }])} className="text-matur-700 underline">+ Bahan</button>
       <p className="font-semibold">HPP {formatRupiah(total)} · Margin {harga > 0 ? Math.round((harga - total) / harga * 100) : 0}%</p>
-      <button disabled={pending} className="rounded-xl bg-matur-500 px-4 py-2 font-bold text-white disabled:opacity-50">{pending ? "Menyimpan…" : "Simpan HPP & Resep POS"}</button>
+      <button disabled={pending} className="rounded-xl bg-matur-500 px-4 py-2 font-bold text-white disabled:opacity-50">{pending ? <><Spinner /> Menyimpan…</> : "Simpan HPP & Resep POS"}</button>
     </form>}
     {(msg.error || msg.ok) && <p role="status" className={`mt-3 text-sm ${msg.error ? "text-red-700" : "text-green-700"}`}>{msg.error ?? msg.ok}</p>}
   </section>;

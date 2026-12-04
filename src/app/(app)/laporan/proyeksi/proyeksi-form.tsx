@@ -1,12 +1,13 @@
 "use client";
 import { tanya } from "@/components/dialog-tanya";
 
-import Link from "next/link";
+import Link from "@/components/memuat";
 import dynamic from "next/dynamic";
 const PratinjauLaporan = dynamic(() =>
   import("../pratinjau-laporan").then((m) => m.PratinjauLaporan),
 );
 import { useRouter } from "next/navigation";
+import { PenandaMemuat, Spinner, usePindah } from "@/components/memuat";
 import { useMemo, useState, useTransition } from "react";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 import {
@@ -111,6 +112,7 @@ const n = (v: string) => Math.round(Number(v.replace(/[^\d-]/g, "")) || 0);
 
 export function ProyeksiForm(p: Props) {
   const router = useRouter();
+  const { pindah: keHalaman, memuat: pindahMemuat } = usePindah();
   const [pending, start] = useTransition();
   const [err, setErr] = useState("");
   const [preview, setPreview] = useState(false);
@@ -434,7 +436,7 @@ export function ProyeksiForm(p: Props) {
   const belumDisimpan = savedIsian !== isianKini;
 
   const pindah = (q: Record<string, string>) =>
-    router.push(
+    keHalaman(
       `/laporan/proyeksi?${new URLSearchParams({ outlet: p.outletId, bulan: p.bulan, ...(p.sim ? { sim: "1" } : {}), ...q })}`,
     );
   const salvar = async () => {
@@ -533,7 +535,7 @@ export function ProyeksiForm(p: Props) {
           setErr(r.error);
           return;
         }
-        router.push(`/laporan/${r.id}`);
+        keHalaman(`/laporan/${r.id}`);
       } catch {
         setErr(
           "Gagal menyetujui laporan. Periksa koneksi dan muat ulang sebelum mencoba kembali.",
@@ -556,6 +558,7 @@ export function ProyeksiForm(p: Props) {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
+      <PenandaMemuat aktif={pindahMemuat} />
       <nav
         aria-label="Editor dan pratinjau laporan"
         className="sticky top-14 z-30 flex flex-wrap items-center gap-2 rounded-xl border border-matur-200 bg-white/95 p-2 lg:top-2"
@@ -1248,7 +1251,7 @@ export function ProyeksiForm(p: Props) {
                   onClick={simpanRekening}
                   className="rounded-lg border border-matur-500 bg-white px-3 py-2 text-sm font-semibold text-matur-800 disabled:opacity-50"
                 >
-                  {pending ? "Menyimpan…" : "Simpan rekening mitra"}
+                  {pending ? <><Spinner /> Menyimpan…</> : "Simpan rekening mitra"}
                 </button>
                 {statusRekening && (
                   <p
@@ -1431,7 +1434,7 @@ export function ProyeksiForm(p: Props) {
             onClick={simpanDraft}
             className="rounded-xl border-2 border-matur-500 bg-white p-3 font-semibold text-matur-700 disabled:opacity-50"
           >
-            {pending ? "Menyimpan…" : "💾 Simpan Internal"}
+            {pending ? <><Spinner /> Menyimpan…</> : "💾 Simpan Internal"}
           </button>
           <button
             disabled={
@@ -1447,7 +1450,7 @@ export function ProyeksiForm(p: Props) {
             }
             className="rounded-xl bg-matur-700 p-3 font-semibold text-white disabled:opacity-50"
           >
-            Setujui Terbit ke Mitra
+            {pending ? <><Spinner /> Memproses…</> : "Setujui Terbit ke Mitra"}
           </button>
         </div>
         {versi && !p.sim && (
@@ -1478,7 +1481,7 @@ export function ProyeksiForm(p: Props) {
               }}
               className="rounded-lg border border-red-300 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
             >
-              🗑 Hapus draft
+              {pending ? <><Spinner /> Memproses…</> : "🗑 Hapus draft"}
             </button>
           </div>
         )}

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link, { Spinner } from "@/components/memuat";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { editHppTitipan } from "@/lib/hpp-actions";
@@ -245,7 +245,7 @@ function EditorHppTitipan({ menu, onClose }: { menu: MenuHpp; onClose: () => voi
       <p className="text-sm text-stone-600">HPP sekarang: <b>{formatRupiah(Number(menu.harga_titip ?? 0))}</b>. Harga jual tetap. Transaksi lama tetap memakai biaya yang sudah tercatat.</p>
       <label className="block text-sm font-semibold">HPP per porsi (Rp)<input autoFocus type="number" min="0" max="100000000" step="1" required value={nilai} onChange={(e) => setNilai(e.target.value)} className={`${isian} mt-1 w-full`} disabled={busy} /></label>
       {error && <p role="alert" className="text-sm text-red-700">{error} <Link href="/titipan" className="underline">Buka Titipan Produk</Link></p>}
-      <button disabled={busy || nilai === ""} className="w-full rounded-xl bg-kopi-900 px-4 py-3 font-semibold text-white disabled:opacity-50">{busy ? "Menyimpan…" : "Simpan HPP"}</button>
+      <button disabled={busy || nilai === ""} className="w-full rounded-xl bg-kopi-900 px-4 py-3 font-semibold text-white disabled:opacity-50">{busy ? <><Spinner /> Menyimpan…</> : "Simpan HPP"}</button>
     </form>
   </Modal>;
 }

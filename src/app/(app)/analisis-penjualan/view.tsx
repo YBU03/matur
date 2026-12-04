@@ -1,4 +1,5 @@
 "use client";
+import { Spinner } from "@/components/memuat";
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import {
@@ -752,7 +753,7 @@ export function AnalisisView({
             ) : (
               <BarChart3 size={16} />
             )}{" "}
-            {busy ? "Memuat…" : "Tampilkan data"}
+            {busy ? <><Spinner /> Memuat…</> : "Tampilkan data"}
           </button>
         </div>
         <details className="rounded-xl bg-stone-50 p-3 text-xs text-stone-500">

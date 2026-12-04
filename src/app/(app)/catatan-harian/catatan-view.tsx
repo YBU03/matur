@@ -4,7 +4,7 @@ import {
   sesiPadaHari,
   biayaBelumTerhubung,
 } from "@/lib/harian-shift";
-import Link from "next/link";
+import Link, { Spinner } from "@/components/memuat";
 import { tanya } from "@/components/dialog-tanya";
 import { denganAlasan } from "@/lib/dengan-alasan";
 
@@ -17,6 +17,7 @@ import {
   type BelanjaBahan,
 } from "@/components/penerimaan-belanja";
 import { useRouter } from "next/navigation";
+import { PenandaMemuat, usePindah } from "@/components/memuat";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { tabKelas } from "@/components/ui-halaman";
 import { RekonsiliasiKas } from "@/components/rekonsiliasi-kas";
@@ -186,6 +187,7 @@ export function CatatanHarian({
   susunan?: Partial<SusunanTabel>;
 }) {
   const router = useRouter();
+  const { pindah: keHalaman, memuat: pindahMemuat } = usePindah();
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<Result | null>(null);
   const [buka, setBuka] = useState<string | null>(null);
@@ -286,7 +288,7 @@ export function CatatanHarian({
     })
   );
   const pindah = (q: Record<string, string>) =>
-    router.push(
+    keHalaman(
       `/catatan-harian?${new URLSearchParams({ outlet: outletId, bulan, ...(sim ? { sim: "1" } : {}), ...q })}`,
     );
 
@@ -369,6 +371,7 @@ export function CatatanHarian({
     <div
       className={`mx-auto space-y-4 ${tampilan === "tabel" ? "max-w-[1600px]" : "max-w-5xl"}`}
     >
+      <PenandaMemuat aktif={pindahMemuat} />
       <div className="flex flex-wrap items-center gap-2">
         <div className="mr-auto">
           <h1 className="text-2xl font-bold">Catatan Harian</h1>
@@ -394,7 +397,7 @@ export function CatatanHarian({
           onClick={unduh}
           className="rounded-xl border border-green-600 bg-white px-3 py-2 text-sm font-semibold text-green-700 disabled:opacity-50"
         >
-          {busy ? "Menyiapkan…" : "⬇ Excel (format Ruma)"}
+          {busy ? <><Spinner /> Menyiapkan…</> : "⬇ Excel (format Ruma)"}
         </button>
       </div>
 

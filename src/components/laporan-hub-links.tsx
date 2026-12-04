@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/memuat";
 import { getSession } from "@/lib/session";
 import { LaporanKontakMitra } from "@/components/laporan-kontak-mitra";
 import type { KontakMitraLaporan } from "@/lib/laporan-kontak-mitra";

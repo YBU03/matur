@@ -15,7 +15,7 @@ export default async function DetailLaporan({
   const s = await getSession();
   if (!s?.active || !BOLEH.includes(s.active.role)) notFound();
   const supabase = await supabaseServer();
-  const [{ data }, { data: pt }] = await Promise.all([
+  const [{ data, error }, { data: pt }] = await Promise.all([
     supabase
       .from("laporan_bulanan")
       .select(`${LAPORAN_COLS}, sumber_excel`)
@@ -28,9 +28,10 @@ export default async function DetailLaporan({
       .limit(1)
       .maybeSingle(),
   ]);
+  if (error) throw new Error("Laporan belum dapat dimuat.");
   if (!data) notFound();
   const l = data as unknown as Laporan;
-  const { data: semua } = await supabase
+  const { data: semua, error: semuaError } = await supabase
     .from("laporan_bulanan")
     .select(LAPORAN_COLS)
     .eq("outlet_id", l.outlet_id)
@@ -38,6 +39,7 @@ export default async function DetailLaporan({
     .lte("periode", l.periode)
     .is("deleted_at", null)
     .order("periode");
+  if (semuaError) throw new Error("Riwayat laporan belum dapat dimuat.");
   return (
     <LaporanDokumen
       pendamping={<LaporanHubLinks laporan={l} />}

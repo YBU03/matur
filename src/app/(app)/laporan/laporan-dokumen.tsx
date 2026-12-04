@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/memuat";
 import { LaporanSumberExcel } from "@/components/laporan-sumber-excel";
 import { formatRupiah as formatRupiahBiasa, formatTanggal } from "@/lib/format";
 import {

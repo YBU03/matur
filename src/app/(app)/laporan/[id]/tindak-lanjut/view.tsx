@@ -1,7 +1,7 @@
 "use client";
 import { MeetingStatus } from "@/components/meeting-status";
 import { CalendarDays } from "lucide-react";
-import Link from "next/link";
+import Link, { Spinner } from "@/components/memuat";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { tanya } from "@/components/dialog-tanya";
@@ -383,7 +383,7 @@ export function TindakLanjutView({
               disabled={pending}
               className="rounded-xl bg-kopi-900 px-4 py-2 text-white"
             >
-              {pending ? "Menyimpan…" : "Simpan pembayaran"}
+              {pending ? <><Spinner /> Menyimpan…</> : "Simpan pembayaran"}
             </button>
             <button
               type="button"

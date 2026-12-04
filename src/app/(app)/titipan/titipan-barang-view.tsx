@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from "@/components/memuat";
 // Titipan per BARANG (pcs/gram) sesuai PDF revisi akunting: rekap stok & tagihan per barang, setoran per barang,
 // serta pengaturan barang titipan dan isi tiap menu (mis. Mix Platter = 3 sosis + 3 nugget + 50 gram french fries).
 import { useRouter } from "next/navigation";
@@ -228,7 +229,7 @@ export function TitipanBarangView({
                 onClick={() => jalankan(() => catatTitipan(outletId, "", bertanda(f.jenis, f.qty), f.tanggal, f.catatan, f.jenis, f.barang), () => setF({ ...f, qty: "", catatan: "", jenis: "masuk" }))}
                 className="mt-3 w-full rounded-xl bg-matur-500 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
               >
-                {pending ? "Menyimpan…" : `Simpan ${f.qty ? `${f.qty} ${sel?.satuan ?? ""}` : ""}`}
+                {pending ? <><Spinner /> Menyimpan…</> : `Simpan ${f.qty ? `${f.qty} ${sel?.satuan ?? ""}` : ""}`}
               </button>
             </Kartu>
           </section>
@@ -489,7 +490,7 @@ function SetoranNota({ barang, akhir, pending, tutup, simpan }: { barang: Barang
           <div className="flex gap-2">
             <button onClick={tutup} className="flex-1 rounded-xl border border-stone-200 py-2.5 text-sm font-semibold">Batal</button>
             <button disabled={pending || !isi.length} onClick={() => simpan(tgl, catatan || "Setoran nota", isi.map((b) => ({ barang_id: b.id, qty: Number(qty[b.id]) })))} className="flex-1 rounded-xl bg-matur-500 py-2.5 text-sm font-bold text-white disabled:opacity-50">
-              {pending ? "Menyimpan…" : `Simpan ${isi.length} barang`}
+              {pending ? <><Spinner /> Menyimpan…</> : `Simpan ${isi.length} barang`}
             </button>
           </div>
         </div>
@@ -533,7 +534,7 @@ function SesuaikanStok({ rekap, akhir, pending, tutup, simpan }: { rekap: RekapB
             onClick={() => simpan(ubah.map((x) => ({ barang_id: x.r.barang_id, qty: x.d, catatan: `${alasan.trim()}: sistem ${angka(x.r.sisa)} → fisik ${angka(x.f)} ${x.r.satuan}` })))}
             className="flex-1 rounded-xl bg-matur-500 py-2.5 text-sm font-bold text-white disabled:opacity-50"
           >
-            {pending ? "Menyimpan…" : `Sesuaikan ${ubah.length} barang`}
+            {pending ? <><Spinner /> Menyimpan…</> : `Sesuaikan ${ubah.length} barang`}
           </button>
         </div>
       </div>

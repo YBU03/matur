@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import Link from "next/link";
+import Link from "@/components/memuat";
 import type { Manual } from "@/lib/harian";
 import type { SusunanTabel } from "@/lib/harian-actions";
 import { getSession } from "@/lib/session";
@@ -58,11 +58,11 @@ export default async function CatatanHarianPage({
   const ta = new Date(awal + "T00:00:00+07:00").toISOString();
   const tb = new Date(akhir + "T00:00:00+07:00").toISOString();
   const [
-    { data: hari },
-    { data: biaya },
+    { data: hari, error: hariError },
+    { data: biaya, error: biayaError },
     { data: kat },
-    { data: manual },
-    { data: produk },
+    { data: manual, error: manualError },
+    { data: produk, error: produkError },
     { data: sesiData, error: sesiError },
     { data: menu },
   ] = await Promise.all([
@@ -117,6 +117,8 @@ export default async function CatatanHarianPage({
       .order("nama"),
   ]);
   if (sesiError) throw new Error(sesiError.message);
+  if (hariError || biayaError || manualError || produkError)
+    throw new Error("Catatan harian belum dapat dimuat.");
   const sesi = (sesiData ?? []) as Sesi[];
   const { data: revisi, error: revisiError } = await supabase
     .from("revisi_aktual_kas")

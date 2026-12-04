@@ -1,7 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import Link, { Spinner } from "@/components/memuat";
 import { useRouter } from "next/navigation";
+import { PenandaMemuat, usePindah } from "@/components/memuat";
 import { useEffect, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
 import { minta, tanya } from "@/components/dialog-tanya";
@@ -112,6 +113,7 @@ export function LaporanView(p: {
 }) {
   const lap = LAPORAN[p.jenis];
   const router = useRouter();
+  const { pindah: keHalaman, memuat: pindahMemuat } = usePindah();
   const [dari, setDari] = useState(p.dari);
   const [sampai, setSampai] = useState(p.sampai);
   const [cari, setCari] = useState("");
@@ -214,7 +216,7 @@ export function LaporanView(p: {
       if (v) u.set(k, v);
       else u.delete(k);
     }
-    router.push(`/laporan-pos/${p.jenis}?${u}`);
+    keHalaman(`/laporan-pos/${p.jenis}?${u}`);
   };
   const preset = (k: string) => {
     const [a, b] = rentangPreset(k, p.hariIni);
@@ -396,6 +398,7 @@ export function LaporanView(p: {
   };
   return (
     <div className="mx-auto max-w-6xl space-y-4">
+      <PenandaMemuat aktif={pindahMemuat} />
       <div className="flex flex-wrap items-start gap-2">
         <div className="mr-auto">
           <Link
@@ -416,7 +419,7 @@ export function LaporanView(p: {
             onClick={pratinjauPdf}
             className="rounded-xl bg-kopi-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"
           >
-            {pdfBusy ? "Menyiapkan PDF…" : "Preview / Unduh PDF"}
+            {pdfBusy ? <><Spinner /> Menyiapkan PDF…</> : "Preview / Unduh PDF"}
           </button>
         )}
         <button
@@ -424,7 +427,7 @@ export function LaporanView(p: {
           onClick={unduh}
           className="rounded-xl border border-green-600 bg-white px-3 py-2 text-sm font-semibold text-green-700 disabled:opacity-40"
         >
-          {busy ? "Menyiapkan…" : "⬇ Excel"}
+          {busy ? <><Spinner /> Menyiapkan…</> : "⬇ Excel"}
         </button>
         <button
           disabled={p.belumLengkap}
@@ -1141,7 +1144,7 @@ function KoreksiTrx({
             }
             className="flex-1 rounded-xl bg-matur-500 py-3 text-sm font-bold text-white disabled:opacity-40"
           >
-            {busy ? "Menyimpan…" : "💾 Simpan koreksi"}
+            {busy ? <><Spinner /> Menyimpan…</> : "💾 Simpan koreksi"}
           </button>
         </div>
       </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from "@/components/memuat";
 import { useState } from "react";
 import { namaBulan, type Laporan, type Perusahaan } from "@/lib/laporan";
 import { isiSheetLaporan } from "@/lib/laporan-excel";
@@ -60,7 +61,7 @@ export function UnduhExcel({
       onClick={run}
       className="rounded-xl border border-green-600 bg-white px-3 py-2 text-sm font-semibold text-green-700 disabled:opacity-50"
     >
-      {busy ? "Menyiapkan…" : "⬇ Excel"}
+      {busy ? <><Spinner /> Menyiapkan…</> : "⬇ Excel"}
     </button>
   );
 }
