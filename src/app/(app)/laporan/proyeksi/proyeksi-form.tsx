@@ -131,7 +131,10 @@ export function ProyeksiForm(p: Props) {
     nomor: p.perjanjian?.noRekeningMitra ?? "",
     nama: p.perjanjian?.atasNamaMitra ?? p.perjanjian?.mitra ?? "",
   });
-  const [statusRekening, setStatusRekening] = useState("");
+  const [statusRekening, setStatusRekening] = useState<{
+    teks: string;
+    error: boolean;
+  } | null>(null);
   const periode = `${p.bulan}-01`;
   const sewaAuto = (nama: string) =>
     /sewa/i.test(nama) && p.perjanjian?.sewa ? p.perjanjian.sewa : 0;
@@ -502,7 +505,7 @@ export function ProyeksiForm(p: Props) {
     });
   const simpanRekening = () =>
     start(async () => {
-      setStatusRekening("");
+      setStatusRekening(null);
       const r = await simpanRekeningMitraLaporan(
         p.outletId,
         rekeningMitra.bank,
@@ -510,10 +513,10 @@ export function ProyeksiForm(p: Props) {
         rekeningMitra.nama,
       );
       if (r.error) {
-        setStatusRekening(r.error);
+        setStatusRekening({ teks: r.error, error: true });
         return;
       }
-      setStatusRekening(r.ok ?? "Rekening tersimpan.");
+      setStatusRekening({ teks: r.ok ?? "Rekening tersimpan.", error: false });
       router.refresh();
     });
   const terbit = () =>
@@ -1248,8 +1251,11 @@ export function ProyeksiForm(p: Props) {
                   {pending ? "Menyimpan…" : "Simpan rekening mitra"}
                 </button>
                 {statusRekening && (
-                  <p role="status" className="text-sm text-stone-700">
-                    {statusRekening}
+                  <p
+                    role={statusRekening.error ? "alert" : "status"}
+                    className={`text-sm ${statusRekening.error ? "text-red-700" : "text-green-800"}`}
+                  >
+                    {statusRekening.teks}
                   </p>
                 )}
               </div>
