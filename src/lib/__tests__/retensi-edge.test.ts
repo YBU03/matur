@@ -29,7 +29,9 @@ function worker(mode: "ok" | "deny" | "storage-fail" = "ok") {
         get: (key: string) =>
           key === "SUPABASE_URL"
             ? "https://example.supabase.co"
-            : "service-test",
+            : key === "SUPABASE_ANON_KEY"
+              ? "anon-test"
+              : "service-test",
       },
       serve: (fn: typeof handler) => (handler = fn),
     },
@@ -74,4 +76,38 @@ it("records failed storage deletion and stops without reporting success", async 
   expect(await result.json()).toMatchObject({ removed: 0 });
   const finish = w.fetch.mock.calls.find(([u]) => u.includes("selesaikan"));
   expect(JSON.parse(finish![1].body as string).p_berhasil).toBe(false);
+});
+it("prepares manual deletion as the signed-in Admin and deletes only returned paths as worker", async () => {
+  let handler!: (req: Request) => Promise<Response>;
+  const calls: { url: string; options: RequestInit }[] = [];
+  const fetch = vi.fn(async (url: string, options: RequestInit) => {
+    calls.push({ url, options });
+    if (url.includes("foto_absen_siapkan_hapus"))
+      return Response.json({ id: "manual-job", files: [{ path: "safe/path.jpg" }] });
+    if (url.includes("/storage/v1/object/")) {
+      expect((options.headers as Record<string, string>).Authorization).toBe("Bearer service-test");
+      expect(JSON.parse(options.body as string).prefixes).toEqual(["safe/path.jpg"]);
+      return Response.json([]);
+    }
+    if (url.includes("foto_absen_selesaikan_hapus")) return new Response(null, { status: 204 });
+    throw new Error("Unexpected URL");
+  });
+  new Function("Deno", "fetch", code)(
+    {
+      env: { get: (key: string) => key === "SUPABASE_URL" ? "https://example.supabase.co" : key === "SUPABASE_ANON_KEY" ? "anon-test" : "service-test" },
+      serve: (fn: typeof handler) => (handler = fn),
+    },
+    fetch,
+  );
+  const response = await handler(new Request("https://example.test", {
+    method: "POST",
+    headers: { Authorization: "Bearer user-test", "Content-Type": "application/json" },
+    body: JSON.stringify({ manual_paths: ["safe/path.jpg"] }),
+  }));
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual({ removed: 1 });
+  const prepare = calls.find((c) => c.url.includes("foto_absen_siapkan_hapus"))!;
+  expect((prepare.options.headers as Record<string, string>)).toMatchObject({ apikey: "anon-test", Authorization: "Bearer user-test" });
+  const finish = calls.find((c) => c.url.includes("foto_absen_selesaikan_hapus"))!;
+  expect((finish.options.headers as Record<string, string>).Authorization).toBe("Bearer user-test");
 });
