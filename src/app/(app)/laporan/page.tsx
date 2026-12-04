@@ -171,8 +171,7 @@ export default async function DaftarLaporan({
               {internal && (
                 <PeriksaInternalLink
                   href={`/laporan/proyeksi?outlet=${pilih}&bulan=${p.periode.slice(0, 7)}`}
-                >
-                </PeriksaInternalLink>
+                />
               )}
               {internal && p.ada_draft && (
                 <Link
