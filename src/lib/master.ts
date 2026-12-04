@@ -74,6 +74,9 @@ export const ENTITIES: Record<string, Entity> = {
       { key: "nama", label: "Nama Mitra", type: "text", required: true },
       { key: "no_hp", label: "No. HP", type: "text" },
       { key: "email", label: "Email", type: "text" },
+      { key: "bank", label: "Bank Rekening Bagi Hasil", type: "text", list: false },
+      { key: "no_rekening", label: "No. Rekening Bagi Hasil", type: "text", list: false },
+      { key: "atas_nama", label: "Atas Nama Rekening Bagi Hasil", type: "text", list: false },
     ],
   },
   perjanjian: {

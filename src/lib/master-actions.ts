@@ -45,6 +45,27 @@ export async function saveMaster(entityKey: string, id: string | null, form: Rec
     const sewa = Number(values.sewa_tahunan);
     if (!Number.isSafeInteger(sewa) || sewa < 0 || sewa > 1_000_000_000_000) return { error: "Sewa tahunan harus rupiah bulat nol atau lebih (maksimal 1 triliun)." };
   }
+  if (
+    g.entity.table === "mitra" &&
+    ["bank", "no_rekening", "atas_nama"].some((k) => k in values)
+  ) {
+    const bank = String(values.bank ?? "").trim();
+    const nomor = String(values.no_rekening ?? "").replace(/\s/g, "");
+    const atasNama = String(values.atas_nama ?? "").trim();
+    const kosong = !bank && !nomor && !atasNama;
+    if (
+      !kosong &&
+      (bank.length < 2 || bank.length > 80 || !/^\d{6,34}$/.test(nomor) || atasNama.length < 2 || atasNama.length > 120)
+    ) {
+      return {
+        error:
+          "Isi bank, nomor rekening 6–34 angka, dan nama pemilik; atau kosongkan ketiganya untuk menghapus data rekening.",
+      };
+    }
+    values.bank = bank || null;
+    values.no_rekening = nomor || null;
+    values.atas_nama = atasNama || null;
+  }
   // HPP per satuan pakai = harga beli ÷ isi kemasan bila tidak diisi
   if (g.entity.table === "bahan" && values.harga_pokok === null)
     values.harga_pokok = Math.round((Number(values.harga_beli ?? 0) / Math.max(Number(values.konversi ?? 1), 0.001)) * 10000) / 10000;

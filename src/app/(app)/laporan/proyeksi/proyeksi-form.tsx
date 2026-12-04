@@ -22,6 +22,7 @@ import {
 import {
   hapusDraftLaporan,
   simpanInternal,
+  simpanRekeningMitraLaporan,
   setujuiMitra,
 } from "@/lib/laporan-actions";
 import { JadwalBuka } from "./jadwal-buka";
@@ -61,9 +62,13 @@ type Props = {
   kategori: string[];
   skema: { nama: string; persen_sedekah: number; rincian: Rincian[] } | null;
   perjanjian: {
+    mitraId: string;
     modal: number;
     sewa: number;
     mitra: string | null;
+    bankMitra: string | null;
+    noRekeningMitra: string | null;
+    atasNamaMitra: string | null;
     bank: string | null;
     no_rekening: string | null;
     atas_nama: string | null;
@@ -121,6 +126,15 @@ export function ProyeksiForm(p: Props) {
   );
   const [ganti, setGanti] = useState(false);
   const [lihatHarian, setLihatHarian] = useState(false);
+  const [rekeningMitra, setRekeningMitra] = useState({
+    bank: p.perjanjian?.bankMitra ?? "",
+    nomor: p.perjanjian?.noRekeningMitra ?? "",
+    nama: p.perjanjian?.atasNamaMitra ?? p.perjanjian?.mitra ?? "",
+  });
+  const [statusRekening, setStatusRekening] = useState<{
+    teks: string;
+    error: boolean;
+  } | null>(null);
   const periode = `${p.bulan}-01`;
   const sewaAuto = (nama: string) =>
     /sewa/i.test(nama) && p.perjanjian?.sewa ? p.perjanjian.sewa : 0;
@@ -336,19 +350,31 @@ export function ProyeksiForm(p: Props) {
     const sewaLama = p.sebelum?.transfer.find((t) =>
       /sewa/i.test(t.keterangan),
     );
+    const calonMitra = (p.skema?.rincian ?? []).filter((r) => !r.pengelola);
+    const cocokMitra = (penerima: string) =>
+      !!p.perjanjian?.mitra &&
+      (penerima.trim().toLocaleLowerCase() === "mitra" ||
+        penerima
+          .trim()
+          .toLocaleLowerCase()
+          .includes(p.perjanjian.mitra.trim().toLocaleLowerCase()));
     base.transfer = [
-      ...(p.skema?.rincian ?? [])
-        .filter((r) => !r.pengelola)
-        .map(
-          (r): Transfer => ({
-            keterangan: `Bagi hasil ${r.penerima}`,
-            jumlah:
-              base.bagi_hasil.find((b) => b.nama === r.penerima)?.jumlah ?? 0,
-            bank: r.bank ?? null,
-            no_rekening: r.no_rekening ?? null,
-            atas_nama: r.atas_nama ?? null,
-          }),
-        ),
+      ...calonMitra.map(
+        (r): Transfer => ({
+          keterangan: `Bagi hasil ${r.penerima}`,
+          jumlah:
+            base.bagi_hasil.find((b) => b.nama === r.penerima)?.jumlah ?? 0,
+          bank: cocokMitra(r.penerima)
+            ? rekeningMitra.bank || null
+            : (r.bank ?? null),
+          no_rekening: cocokMitra(r.penerima)
+            ? rekeningMitra.nomor || null
+            : (r.no_rekening ?? null),
+          atas_nama: cocokMitra(r.penerima)
+            ? rekeningMitra.nama || null
+            : (r.atas_nama ?? null),
+        }),
+      ),
       ...(sewa
         ? [
             {
@@ -364,7 +390,16 @@ export function ProyeksiForm(p: Props) {
     ];
     if (manual) {
       base.bagi_hasil = manualData.bagi_hasil;
-      base.transfer = manualData.transfer;
+      base.transfer = manualData.transfer.map((t) =>
+        cocokMitra(`${t.atas_nama ?? ""} ${t.keterangan}`)
+          ? {
+              ...t,
+              bank: rekeningMitra.bank || null,
+              no_rekening: rekeningMitra.nomor || null,
+              atas_nama: rekeningMitra.nama || null,
+            }
+          : t,
+      );
     }
     return base;
   }, [
@@ -379,6 +414,7 @@ export function ProyeksiForm(p: Props) {
     lain,
     manual,
     manualData,
+    rekeningMitra,
   ]);
   const h = hitung(l);
   const isianKini = sidikIsianPratinjau({
@@ -466,6 +502,22 @@ export function ProyeksiForm(p: Props) {
       } catch {
         setErr("Gagal menyimpan. Periksa koneksi dan coba lagi.");
       }
+    });
+  const simpanRekening = () =>
+    start(async () => {
+      setStatusRekening(null);
+      const r = await simpanRekeningMitraLaporan(
+        p.outletId,
+        rekeningMitra.bank,
+        rekeningMitra.nomor,
+        rekeningMitra.nama,
+      );
+      if (r.error) {
+        setStatusRekening({ teks: r.error, error: true });
+        return;
+      }
+      setStatusRekening({ teks: r.ok ?? "Rekening tersimpan.", error: false });
+      router.refresh();
     });
   const terbit = () =>
     start(async () => {
@@ -1131,6 +1183,89 @@ export function ProyeksiForm(p: Props) {
             )}
           </>
         )}
+        <div className="mt-4 space-y-3 rounded-xl border border-matur-200 bg-matur-50 p-3">
+          <div>
+            <h3 className="font-semibold">Rekening mitra untuk bagi hasil</h3>
+            <p className="text-xs text-stone-600">
+              Disimpan pada profil mitra, terpisah dari rekening sewa. Dipakai
+              otomatis untuk penerima bernama Mitra pada laporan berikutnya.
+            </p>
+          </div>
+          {p.perjanjian?.mitraId ? (
+            <>
+              <div className="grid gap-2 sm:grid-cols-3">
+                <label className="text-xs font-medium">
+                  Bank
+                  <input
+                    value={rekeningMitra.bank}
+                    onChange={(e) =>
+                      setRekeningMitra({
+                        ...rekeningMitra,
+                        bank: e.target.value,
+                      })
+                    }
+                    maxLength={80}
+                    placeholder="Nama bank"
+                    className="mt-1 w-full rounded-lg border border-stone-300 bg-white p-2 text-sm"
+                  />
+                </label>
+                <label className="text-xs font-medium">
+                  Nomor rekening
+                  <input
+                    value={rekeningMitra.nomor}
+                    onChange={(e) =>
+                      setRekeningMitra({
+                        ...rekeningMitra,
+                        nomor: e.target.value,
+                      })
+                    }
+                    inputMode="numeric"
+                    maxLength={40}
+                    placeholder="6–34 angka"
+                    className="mt-1 w-full rounded-lg border border-stone-300 bg-white p-2 text-sm"
+                  />
+                </label>
+                <label className="text-xs font-medium">
+                  Atas nama
+                  <input
+                    value={rekeningMitra.nama}
+                    onChange={(e) =>
+                      setRekeningMitra({
+                        ...rekeningMitra,
+                        nama: e.target.value,
+                      })
+                    }
+                    maxLength={120}
+                    placeholder="Nama pemilik rekening"
+                    className="mt-1 w-full rounded-lg border border-stone-300 bg-white p-2 text-sm"
+                  />
+                </label>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={simpanRekening}
+                  className="rounded-lg border border-matur-500 bg-white px-3 py-2 text-sm font-semibold text-matur-800 disabled:opacity-50"
+                >
+                  {pending ? "Menyimpan…" : "Simpan rekening mitra"}
+                </button>
+                {statusRekening && (
+                  <p
+                    role={statusRekening.error ? "alert" : "status"}
+                    className={`text-sm ${statusRekening.error ? "text-red-700" : "text-green-800"}`}
+                  >
+                    {statusRekening.teks}
+                  </p>
+                )}
+              </div>
+            </>
+          ) : (
+            <p className="text-sm text-amber-800">
+              Outlet ini belum memiliki data mitra pada perjanjian.
+            </p>
+          )}
+        </div>
       </section>
 
       <section className="grid gap-3 rounded-2xl border border-matur-200 bg-white p-4 sm:grid-cols-2">

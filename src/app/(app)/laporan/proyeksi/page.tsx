@@ -97,7 +97,7 @@ export default async function ProyeksiLaporan({
     supabase
       .from("perjanjian")
       .select(
-        "modal_outlet, sewa_tahunan, sewa_bulanan, bank, no_rekening, atas_nama, mitra(nama)",
+        "mitra_id, modal_outlet, sewa_tahunan, sewa_bulanan, bank, no_rekening, atas_nama, mitra(nama, bank, no_rekening, atas_nama)",
       )
       .eq("outlet_id", outlet.id)
       .eq("mode", "asli")
@@ -240,10 +240,20 @@ export default async function ProyeksiLaporan({
       perjanjian={
         pj
           ? {
+              mitraId: pj.mitra_id,
               modal: Number(pj.modal_outlet ?? 0),
               sewa: sewaBulananLaporan(pj),
               mitra:
                 (pj.mitra as unknown as { nama: string } | null)?.nama ?? null,
+              bankMitra:
+                (pj.mitra as unknown as { bank: string | null } | null)?.bank ??
+                null,
+              noRekeningMitra:
+                (pj.mitra as unknown as { no_rekening: string | null } | null)
+                  ?.no_rekening ?? null,
+              atasNamaMitra:
+                (pj.mitra as unknown as { atas_nama: string | null } | null)
+                  ?.atas_nama ?? null,
               bank: pj.bank,
               no_rekening: pj.no_rekening,
               atas_nama: pj.atas_nama,
