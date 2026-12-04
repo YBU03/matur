@@ -10,6 +10,7 @@ import { formatRupiah } from "@/lib/format";
 import { hitung, LAPORAN_COLS, namaBulan, type Laporan } from "@/lib/laporan";
 import { getSession } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
+import { PeriksaInternalLink } from "./periksa-internal-link";
 
 const BOLEH = ["owner", "admin_pusat", "finance", "manajer_area", "mitra"];
 
@@ -168,12 +169,10 @@ export default async function DaftarLaporan({
                 </p>
               </div>
               {internal && (
-                <Link
+                <PeriksaInternalLink
                   href={`/laporan/proyeksi?outlet=${pilih}&bulan=${p.periode.slice(0, 7)}`}
-                  className="rounded-lg bg-matur-700 px-3 py-2 text-sm font-semibold text-white"
                 >
-                  Periksa Internal →
-                </Link>
+                </PeriksaInternalLink>
               )}
               {internal && p.ada_draft && (
                 <Link
