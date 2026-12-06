@@ -57,7 +57,6 @@ export default async function ProyeksiLaporan({
   const sim = sp.sim === "1" && s.active.role === "owner";
 
   const [
-    { data: proy, error: proyError },
     { data: riwayat, error: riwayatError },
     { data: sekarang },
     { data: kb },
@@ -68,11 +67,6 @@ export default async function ProyeksiLaporan({
     { data: draft, error: draftError },
     { data: draftPrev },
   ] = await Promise.all([
-    supabase.rpc("proyeksi_laporan", {
-      p_outlet: outlet.id,
-      p_periode: periode,
-      p_mode: sim ? "simulasi" : "asli",
-    }),
     supabase
       .from("laporan_bulanan")
       .select(LAPORAN_COLS)
@@ -136,7 +130,7 @@ export default async function ProyeksiLaporan({
       .maybeSingle(),
   ]);
   const prev = riwayat?.find((x) => x.periode === prevPeriode) ?? null;
-  if (proyError || draftError || riwayatError)
+  if (draftError || riwayatError)
     throw new Error("Gagal membaca laporan. Muat ulang atau hubungi admin.");
   const sumberExcel = (draft?.snapshot as Laporan | null)?.sumber_excel;
   if (!sim && sumberExcel?.versi === 1) {
@@ -150,6 +144,21 @@ export default async function ProyeksiLaporan({
         kembaliLabel="Kembali ke daftar laporan"
       />
     );
+  }
+  // Laporan impor memakai snapshot asli; tidak perlu menunggu proyeksi POS.
+  const { data: proy, error: proyError } = await supabase.rpc("proyeksi_laporan", {
+    p_outlet: outlet.id,
+    p_periode: periode,
+    p_mode: sim ? "simulasi" : "asli",
+  });
+  if (proyError || !proy) {
+    console.error("laporan/proyeksi gagal", {
+      outlet: outlet.id,
+      periode,
+      code: proyError?.code,
+      message: proyError?.message,
+    });
+    throw new Error("Perhitungan laporan belum dapat dimuat. Coba kembali.");
   }
   const sebelum = (draftPrev?.snapshot ?? prev) as unknown as Laporan | null;
   const akhirBulan = new Date(
