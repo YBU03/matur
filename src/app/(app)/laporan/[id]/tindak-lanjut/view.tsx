@@ -1,4 +1,6 @@
 "use client";
+import { LaporanReimburseRincian } from "@/components/laporan-reimburse-rincian";
+import { totalReimburse } from "@/lib/laporan-reimburse";
 import { MeetingStatus } from "@/components/meeting-status";
 import { CalendarDays } from "lucide-react";
 import Link, { Spinner } from "@/components/memuat";
@@ -137,7 +139,7 @@ export function TindakLanjutView({
       id: b?.id,
       versi: b?.versi,
       key: h.key,
-      jumlah: b ? String(b.jumlah) : "",
+      jumlah: b ? String(b.jumlah) : String(ringkasBayar(h, bayar).sisa),
       pembulatan: String(b?.pembulatan ?? 0),
       tanggal: b?.tanggal ?? today(),
       metode: b?.metode ?? "transfer",
@@ -197,6 +199,7 @@ export function TindakLanjutView({
           memasukkan pembayaran terdahulu dengan tanggal sebenarnya dan
           buktinya. Tidak menambah biaya operasional.
         </p>
+        <LaporanReimburseRincian laporan={l} />
         <div className="grid gap-3 md:grid-cols-2">
           {hak.map((h) => {
             const s = ringkasBayar(h, bayar);
@@ -210,7 +213,8 @@ export function TindakLanjutView({
                   {h.jenis} · {[h.bank, h.rekening].filter(Boolean).join(" ")}
                 </p>
                 <dl className="grid grid-cols-2 gap-2 text-sm">
-                  <dt>Hak sesuai laporan</dt>
+                  {totalReimburse(l.reimburse, h.key) > 0 && <><dt>Hak sebelum reimburse</dt><dd className="text-right">{rp(Number(h.jumlah) - totalReimburse(l.reimburse, h.key))}</dd><dt>Penggantian reimburse</dt><dd className="text-right">{rp(totalReimburse(l.reimburse, h.key))}</dd></>}
+                  <dt>Total hak sesuai laporan</dt>
                   <dd className="text-right font-semibold">
                     {rp(Number(h.jumlah))}
                   </dd>

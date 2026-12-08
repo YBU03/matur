@@ -10,6 +10,7 @@ export type Transfer = {
   atas_nama: string | null;
 };
 export type Laporan = {
+  reimburse?: import("./laporan-reimburse").ReimburseMitra[];
   sumber_excel?: import("./laporan-sumber-excel").SumberExcel;
   id: string;
   outlet_id: string;
@@ -53,7 +54,7 @@ export type Perusahaan = {
 };
 
 export const LAPORAN_COLS =
-  "id, outlet_id, periode, nama_outlet, mitra, pj_laporan, karyawan, modal_awal, persediaan_awal, pembelian, tagihan_titipan, rincian_titipan, persediaan_akhir, pendapatan, diskon, persen_sedekah, sedekah, beban, bagi_hasil, transfer, tgl_terbit, kota_terbit, penandatangan, jabatan_penandatangan, catatan, laba_bersih, outlet(nama, tgl_mulai, jam_operasional)";
+  "reimburse, id, outlet_id, periode, nama_outlet, mitra, pj_laporan, karyawan, modal_awal, persediaan_awal, pembelian, tagihan_titipan, rincian_titipan, persediaan_akhir, pendapatan, diskon, persen_sedekah, sedekah, beban, bagi_hasil, transfer, tgl_terbit, kota_terbit, penandatangan, jabatan_penandatangan, catatan, laba_bersih, outlet(nama, tgl_mulai, jam_operasional)";
 
 const sum = (xs: { jumlah: number }[]) =>
   xs.reduce((s, x) => s + Number(x.jumlah || 0), 0);

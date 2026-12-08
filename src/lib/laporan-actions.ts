@@ -1,5 +1,6 @@
 "use server";
 
+import { cekReimburse } from "./laporan-reimburse";
 import { revalidatePath } from "next/cache";
 import type { BagiHasil, Baris, Transfer } from "./laporan";
 import { getSession } from "./session";
@@ -255,6 +256,8 @@ export async function simpanInternal(d: {
     return { error: "Isian terlalu panjang." };
   if (d.snapshot.outlet_id !== d.outlet_id || d.snapshot.periode !== d.periode)
     return { error: "Outlet/periode tidak cocok." };
+  const reimburseError = cekReimburse(d.snapshot.reimburse ?? [], d.periode, d.snapshot.beban, d.snapshot.transfer);
+  if (reimburseError) return { error: reimburseError };
   const db = await supabaseServer();
   const { data, error } = await db.rpc("simpan_laporan_internal", {
     p_data: { ...d, alasan: d.alasan.slice(0, 1000) },
