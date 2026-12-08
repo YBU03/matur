@@ -1,8 +1,11 @@
+import { cekReimburse } from "./laporan-reimburse";
 import { hitung, type Laporan } from "./laporan";
 export type PemeriksaanPreview = { teks: string; serius?: boolean };
 /** Read-only diagnosis. Never adjusts source figures or infers payment status. */
 export function periksaPratinjau(l: Laporan): PemeriksaanPreview[] {
   const hasil: PemeriksaanPreview[] = [];
+  const reimburseError = cekReimburse(l.reimburse ?? [], l.periode, l.beban, l.transfer);
+  if (reimburseError) hasil.push({ teks: reimburseError, serius: true });
   if (
     !l.outlet_id ||
     !l.nama_outlet?.trim() ||

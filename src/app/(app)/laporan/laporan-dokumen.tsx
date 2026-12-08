@@ -1,3 +1,5 @@
+import { LaporanReimburseRincian } from "@/components/laporan-reimburse-rincian";
+import { totalReimburse } from "@/lib/laporan-reimburse";
 import Link from "@/components/memuat";
 import { LaporanSumberExcel } from "@/components/laporan-sumber-excel";
 import { formatRupiah as formatRupiahBiasa, formatTanggal } from "@/lib/format";
@@ -229,12 +231,14 @@ export function LaporanDokumen({
           <Row k="Saldo" v={0} total />
         </Bagian>
 
+        <LaporanReimburseRincian laporan={l} />
         <Bagian judul="Penerimaan Transfer Periode Pelaporan">
           <ul className="divide-y text-sm">
-            {l.transfer.map((t) => (
+            {l.transfer.map((t, i) => (
               <li key={t.keterangan} className="flex items-start gap-3 py-2">
                 <div className="min-w-0 flex-1">
                   <p className="font-medium">{t.keterangan}</p>
+                  {totalReimburse(l.reimburse, `transfer:${i + 1}`) > 0 && <p className="text-xs text-stone-600">Hak sebelum reimburse {formatRupiah(t.jumlah - totalReimburse(l.reimburse, `transfer:${i + 1}`))} + reimburse {formatRupiah(totalReimburse(l.reimburse, `transfer:${i + 1}`))}</p>}
                   <p className="text-xs text-stone-500">
                     {t.no_rekening
                       ? `${t.bank} ${t.no_rekening} a.n ${t.atas_nama}`

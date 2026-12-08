@@ -1,4 +1,6 @@
 "use client";
+import { ReimburseForm } from "./reimburse-form";
+import { biayaReimburse, cekReimburse, tambahBiayaReimburse, transferDenganReimburse, type ReimburseMitra } from "@/lib/laporan-reimburse";
 import { tanya } from "@/components/dialog-tanya";
 
 import Link from "@/components/memuat";
@@ -213,9 +215,12 @@ export function ProyeksiForm(p: Props) {
     if (p.abaikanDraft || (p.sumberPilih && p.sumberPilih !== p.draft?.sumber))
       return awal;
     if (p.draft?.snapshot && !p.draft.isian?.stok) {
-      const x = p.draft.snapshot;
+      const snapshot = p.draft.snapshot;
+      const extra = biayaReimburse(snapshot.reimburse ?? []);
+      const x = { ...snapshot, beban: snapshot.beban.map((b) => ({ ...b, jumlah: b.jumlah - (extra.find((v) => v.nama === b.nama)?.jumlah ?? 0) })) };
       return {
         ...awal,
+        reimburse: x.reimburse ?? [],
         pend: Object.fromEntries(
           BARIS_PENDAPATAN.map(([k, label]) => [
             k,
@@ -263,10 +268,11 @@ export function ProyeksiForm(p: Props) {
           old?.snapshot?.pendapatan ??
           BARIS_PENDAPATAN.map(([, nama]) => ({ nama, jumlah: 0 })),
         bagi_hasil: old?.snapshot?.bagi_hasil ?? [],
-        transfer: old?.snapshot?.transfer ?? [],
+        transfer: transferDenganReimburse(old?.snapshot?.transfer ?? [], old?.snapshot?.reimburse ?? [], -1),
       }
     );
   });
+  const [reimburse, setReimburse] = useState<ReimburseMitra[]>(initial.reimburse ?? []);
   const [pend, setPend] = useState(initial.pend);
   const [beban, setBeban] = useState(initial.beban);
   const [stok, setStok] = useState(initial.stok);
@@ -274,7 +280,7 @@ export function ProyeksiForm(p: Props) {
   const [ojol, setOjol] = useState(initial.ojol);
   const [koreksi, setKoreksi] = useState(initial.koreksi);
   const [draftMsg, setDraftMsg] = useState("");
-  const kategori = [...new Set([...p.kategori, ...Object.keys(beban)])];
+  const kategori = useMemo(() => [...new Set([...p.kategori, ...Object.keys(beban)])], [p.kategori, beban]);
   const selisihOjol = (["gofood", "grabfood", "shopeefood"] as const).reduce(
     (t, k) => t + (ojol[k] === "" ? 0 : n(ojol[k]) - n(pend[k])),
     0,
@@ -299,10 +305,10 @@ export function ProyeksiForm(p: Props) {
       ...BARIS_PENDAPATAN.map(([k, nama]) => ({ nama, jumlah: n(pend[k]) })),
       { nama: PENDAPATAN_LAIN, jumlah: lain },
     ];
-    const bebanRows = kategori.map((k) => ({
+    const bebanRows = tambahBiayaReimburse(kategori.map((k) => ({
       nama: k,
       jumlah: n(beban[k] ?? "0"),
-    }));
+    })), reimburse);
     const base: Laporan = {
       id: "",
       outlet_id: p.outletId,
@@ -403,6 +409,8 @@ export function ProyeksiForm(p: Props) {
           : t,
       );
     }
+    base.reimburse = reimburse;
+    base.transfer = transferDenganReimburse(base.transfer, reimburse);
     return base;
   }, [
     pend,
@@ -417,6 +425,8 @@ export function ProyeksiForm(p: Props) {
     manual,
     manualData,
     rekeningMitra,
+    reimburse,
+    kategori,
   ]);
   const h = hitung(l);
   const isianKini = sidikIsianPratinjau({
@@ -427,6 +437,7 @@ export function ProyeksiForm(p: Props) {
       info,
       ojol,
       koreksi,
+      reimburse,
       ...(manual ? { manual: manualData } : {}),
     },
     buka_at: dariWibInput(buka),
@@ -442,6 +453,12 @@ export function ProyeksiForm(p: Props) {
   const salvar = async () => {
     setErr("");
     setDraftMsg("");
+    const cek = cekReimburse(reimburse, periode, l.beban, l.transfer);
+    if (cek) { setErr(cek); return null; }
+    if (manual && reimburse.some((r) => !r.sudah_tercatat)) {
+      setErr("Laporan manual: masukkan belanja ke beban dan sesuaikan bagi hasil terlebih dahulu, lalu centang Sudah masuk biaya operasional.");
+      return null;
+    }
     const buka_at = dariWibInput(buka);
     if (buka && !buka_at) {
       setErr("Tanggal/jam buka tidak valid.");
@@ -454,6 +471,7 @@ export function ProyeksiForm(p: Props) {
       info,
       ojol,
       koreksi,
+      reimburse,
       ...(manual ? { manual: manualData } : {}),
     };
     const berubah =
@@ -1002,6 +1020,7 @@ export function ProyeksiForm(p: Props) {
             />
           </Baris>
         ))}
+        {biayaReimburse(reimburse).map((b) => <Baris key={`reimburse:${b.nama}`} k={`Tambahan reimburse · ${b.nama}`}><span className="text-sm tabular-nums">{formatRupiah(b.jumlah)}</span></Baris>)}
         <Baris k="Total beban operasional" tebal>
           <span className="tabular-nums">{formatRupiah(h.totalBeban)}</span>
         </Baris>
@@ -1009,6 +1028,8 @@ export function ProyeksiForm(p: Props) {
           <span className="tabular-nums">{formatRupiah(h.labaBersih)}</span>
         </Baris>
       </section>
+
+      <ReimburseForm rows={reimburse} onChange={setReimburse} kategori={kategori} transfer={transferDenganReimburse(l.transfer, reimburse, -1)} bulan={p.bulan} />
 
       <section className="space-y-1 rounded-2xl border border-matur-200 bg-white p-4">
         <h2 className="mb-1 rounded-lg bg-matur-100 px-3 py-1.5 text-sm font-bold uppercase">
