@@ -51,7 +51,7 @@ Catatan build: Next.js 15 build di Hostinger memakai ±2,6 GB RAM puncak; `NODE_
 
 ## Situs sementara
 
-`just-lightseagreen-newt-21.hostingersite.com` dibuat untuk uji coba (aplikasi yang sama, env sama, auto-deploy aktif). Boleh dihapus setelah produksi stabil agar tidak ikut build setiap push.
+`just-lightseagreen-newt-21.hostingersite.com` dibuat untuk uji coba, lalu **dihapus 13 Des** setelah produksi stabil.
 
 ## Hasil verifikasi (13 Des 02.50–03.00 WIB)
 
@@ -62,6 +62,13 @@ Catatan build: Next.js 15 build di Hostinger memakai ±2,6 GB RAM puncak; `NODE_
 ## Belum dikerjakan / berikutnya
 
 - Pantau transaksi outlet pagi pertama setelah pindah.
-- Hapus situs sementara Hostinger.
 - Vercel dibiarkan sampai 17 Des sebagai rollback; setelah itu rollback hanya ke Hostinger.
 - Tahap 2: Supabase (Pro berakhir akhir Desember). Opsi: turun ke Free (data ±84 MB muat) atau pindah bertahap/self-host — perlu diskusi & "gas" terpisah. Jangan membuat dua database penulis sekaligus.
+
+## Hemat permintaan Supabase (13 Des 2026)
+
+Log 24 jam: ±42 ribu permintaan API/hari; ±11.900 di antaranya tanda tangan foto profil (17 foto) dan ±7.000 masing-masing baca `pengguna`/`penugasan`.
+
+- `src/lib/tautan-foto.ts`: tanda tangan foto dibuat sekaligus (`createSignedUrls`) dan dipakai ulang dari memori server selama tautan masih >15 menit berlaku (tautan 1 jam). Dipakai `statusPos` (pos-tim), yang juga di-`cache()` per request sehingga layout+halaman POS cukup satu RPC `status_pos_tim`.
+- `src/lib/sesi-cache.ts`: `getSession` menyimpan profil+penugasan per pengguna 30 detik di memori server. Hak akses data tetap diperiksa RLS di setiap query; cache hanya untuk menu/tampilan. Aksi yang mengubah pengguna/penugasan/profil/master memanggil `lupakanSesi()`; perubahan lewat jalur lain terlihat maksimal 30 detik.
+- Cache memori ini bergantung pada server Node yang terus hidup (Hostinger). Di serverless (Vercel) cache hanya mengurangi sebagian, tetap aman.

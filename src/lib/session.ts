@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { cache } from "react";
 import type { Role } from "./roles";
 import { supabaseServer } from "./supabase/server";
+import { profilDanTugas } from "./sesi-cache";
 
 // Sesi = pengguna Supabase Auth + penugasan aktif (peran & outlet) yang dipilih.
 // Pilihan aktif disimpan di cookie dan selalu dicocokkan ulang dengan tabel penugasan.
@@ -22,10 +23,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
   if (!claims?.sub) return null;
   const user = { id: claims.sub, email: claims.email as string | undefined };
 
-  const [{ data: profil }, { data: tugas }] = await Promise.all([
-    supabase.from("pengguna").select("nama, status").eq("id", user.id).single(),
-    supabase.from("penugasan").select("peran, outlet_id, outlet(nama)").eq("pengguna_id", user.id),
-  ]);
+  const { profil, tugas } = await profilDanTugas(supabase, user.id);
   const status = profil?.status ?? "menunggu";
   // akun menunggu/ditolak/nonaktif tidak punya peran yang berlaku
   const assignments: Assignment[] = (status === "aktif" ? (tugas ?? []) : []).map((t) => ({

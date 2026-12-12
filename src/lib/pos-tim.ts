@@ -1,6 +1,8 @@
 import "server-only";
 import { cookies } from "next/headers";
+import { cache } from "react";
 import { supabaseServer } from "./supabase/server";
+import { tautanFoto } from "./tautan-foto";
 export const POS_DEVICE = "matur_pos_device";
 export const POS_UNLOCK = "matur_pos_unlock";
 export type TimStatus = {
@@ -58,7 +60,8 @@ export async function buktiTablet() {
   const device = c.get(POS_DEVICE)?.value ?? "";
   return { device, token: c.get(POS_UNLOCK)?.value ?? device };
 }
-export async function statusPos(outlet: string, perbarui = false) {
+// cache per request: layout & halaman POS memanggil dengan argumen yang sama → satu RPC
+export const statusPos = cache(async (outlet: string, perbarui = false) => {
   const db = await supabaseServer();
   const p = await buktiTablet();
   const { data, error } = await db.rpc("status_pos_tim", {
@@ -69,11 +72,12 @@ export async function statusPos(outlet: string, perbarui = false) {
   });
   if (error) throw new Error(error.message);
   const status = data as TimStatus;
-  if(status.pilihan){
-    await Promise.all(status.pilihan.map(async p=>{if(!p.foto_path)return;const {data: foto}=await db.storage.from("profil").createSignedUrl(p.foto_path,3600);if(foto?.signedUrl)p.foto_url=foto.signedUrl;}));
+  if (status.pilihan?.length) {
+    const url = await tautanFoto(db, "profil", status.pilihan.map((p) => p.foto_path ?? ""));
+    for (const p of status.pilihan) if (p.foto_path && url.has(p.foto_path)) p.foto_url = url.get(p.foto_path);
   }
   return status;
-}
+});
 
 /** ringkasan untuk header tablet POS */
 export function infoTablet(st: TimStatus, outlet: string) {

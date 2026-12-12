@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { lupakanSesi } from "@/lib/sesi-cache";
 import { ENTITIES, parseForm } from "./master";
 import { getSession } from "./session";
 import { supabaseServer } from "./supabase/server";
@@ -77,6 +78,7 @@ export async function saveMaster(entityKey: string, id: string | null, form: Rec
   const { data: baru, error } = await q.select("id").single();
   if (error) return { error: friendly(error.message, g.entity) };
   if (URUT.has(g.entity.table) && values.urutan != null) await sisipkan(g.supabase, g.entity.table, String(baru.id), Number(values.urutan));
+  lupakanSesi();
   revalidatePath(`/master/${entityKey}`);
   if (g.entity.table === "varian") revalidatePath("/kasir/pos");
   if (g.entity.table === "perjanjian") {
@@ -128,6 +130,7 @@ export async function setDeleted(entityKey: string, id: string, deleted: boolean
     .select("id")
     .single();
   if (error) return { error: friendly(error.message) };
+  lupakanSesi();
   revalidatePath(`/master/${entityKey}`);
   return {};
 }

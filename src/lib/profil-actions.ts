@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { lupakanSesi } from "@/lib/sesi-cache";
 import { supabaseServer } from "./supabase/server";
 
 export type Result = { error?: string; ok?: string };
@@ -9,6 +10,7 @@ export async function simpanProfil(_: Result, form: FormData): Promise<Result> {
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc("ubah_profil", { p_nama: String(form.get("nama") ?? ""), p_hp: String(form.get("hp") ?? "") });
   if (error) return { error: error.message };
+  lupakanSesi();
   revalidatePath("/", "layout");
   return { ok: "Profil tersimpan." };
 }
@@ -87,6 +89,7 @@ export async function simpanProfilLengkap(form: FormData): Promise<HasilProfil> 
     },
   });
   if (error) return { error: error.message };
+  lupakanSesi();
   revalidatePath("/karyawan", "layout");
   const kurang = (data ?? []) as string[];
   return { ok: kurang.length ? "Tersimpan. Masih ada data yang wajib dilengkapi." : "Profil lengkap tersimpan. Terima kasih!", kurang };
