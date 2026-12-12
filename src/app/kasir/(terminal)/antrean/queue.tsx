@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { supabaseBrowser } from "@/lib/supabase/browser";
+import { dengarSiaran } from "@/lib/siaran";
 import { muatAntreanBarista } from "@/lib/antrean-barista-actions";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { ubahStatus } from "@/lib/pos-actions";
@@ -141,28 +142,21 @@ export function Queue({
       debounce = setTimeout(() => void load(), 400);
     };
     const sb = supabaseBrowser();
-    const ch = sb
-      .channel(`barista-${outletId}-${Math.random().toString(36).slice(2)}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "sinyal_antrean_pos",
-          filter: `outlet_id=eq.${outletId}`,
-        },
-        schedule,
-      )
-      .subscribe((status) => {
+    const henti = dengarSiaran(
+      sb,
+      `t:sinyal_antrean_pos:outlet:${outletId}`,
+      schedule,
+      (ok) => {
         if (!live) return;
-        connected = status === "SUBSCRIBED";
+        connected = ok;
         setConnection(
           connected
             ? "Pembaruan pesanan terhubung"
             : "Pengecekan cadangan aktif · setiap 30 detik",
         );
         if (connected) void load();
-      });
+      },
+    );
     const resume = () => {
       if (!navigator.onLine)
         setConnection("Offline · menampilkan daftar terakhir");
@@ -189,7 +183,7 @@ export function Queue({
       document.removeEventListener("visibilitychange", resume);
       window.removeEventListener("online", resume);
       window.removeEventListener("offline", resume);
-      void sb.removeChannel(ch);
+      henti();
     };
   }, [outletId]);
 

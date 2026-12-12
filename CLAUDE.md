@@ -143,3 +143,5 @@ Voucher Pulang Lagi 1 Desember: `/promo` tombol semua menu/varian (daftar ID saa
 Optimasi dashboard & laporan 2 Desember: `/dashboard`, `/dashboard-pos`, `/pantau-pos` memakai `DashboardLive` + sidik RLS, bukan refresh interval seluruh halaman. Penjualan/Pergerakan Barang lewat RPC rincian bertahap dan revisi konsisten, ekspor lengkap. Baca `docs/optimasi-dashboard-laporan-2026-12-02.md`; jangan memasang refresh otomatis pada form akunting atau checkout POS.
 
 Loading Akunting 4 Desember: `src/components/memuat.tsx` (Link spinner, PenandaMemuat/usePindah, loading.tsx/error.tsx Coba lagi) di rute Akunting; `rekap_harian` SECURITY DEFINER + guard `boleh_outlet`, hasil identik, ±10× lebih cepat. Jangan tampilkan angka parsial bila sumber gagal. Baca `docs/akunting-loading-cepat-2026-12-04.md`.
+
+Realtime Broadcast 13 Desember: `postgres_changes` diganti siaran trigger `siar_perubahan` + `src/lib/siaran.ts` (topik privat `t:<tabel>[:outlet|:pengguna|:id]`), publikasi `supabase_realtime` kosong. Jangan pakai postgres_changes lagi. Baca `docs/realtime-broadcast-2026-12-13.md`.

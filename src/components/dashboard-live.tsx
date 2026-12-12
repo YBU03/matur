@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { pantauPerubahan } from "@/lib/pemantau-perubahan";
+import { dengarSiaran } from "@/lib/siaran";
 
 /** Dashboard data refresh only: never mount on POS checkout or editable forms. */
 export function DashboardLive({ awal }: { awal: string | null }) {
@@ -61,16 +62,9 @@ export function DashboardLive({ awal }: { awal: string | null }) {
         void pantau.periksa();
       }, 400);
     };
-    const ch = sb
-      .channel(`dashboard-${Math.random().toString(36).slice(2)}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "sinyal_dashboard" },
-        periksa,
-      )
-      .subscribe((status) => {
-        if (status === "SUBSCRIBED") periksa();
-      });
+    const henti = dengarSiaran(sb, "t:sinyal_dashboard", periksa, (ok) => {
+      if (ok) periksa();
+    });
     // Recovery reads only a tiny fingerprint, even if Realtime is unavailable.
     const timer = setInterval(periksa, 60_000);
     document.addEventListener("visibilitychange", periksa);
@@ -82,7 +76,7 @@ export function DashboardLive({ awal }: { awal: string | null }) {
       pantau.tutup();
       document.removeEventListener("visibilitychange", periksa);
       window.removeEventListener("online", periksa);
-      void sb.removeChannel(ch);
+      henti();
     };
     // The baseline belongs to this mounted page. A refresh must not restart the watcher.
     // eslint-disable-next-line react-hooks/exhaustive-deps

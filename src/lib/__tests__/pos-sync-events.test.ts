@@ -24,10 +24,10 @@ vi.mock("@/lib/antrean-barista-actions", () => ({
 }));
 vi.mock("@/lib/supabase/browser", () => ({
   supabaseBrowser: () => ({
-    channel: () => {
+    channel: (topic: string, opts: unknown) => {
       const ch = {
-        on: (_: unknown, filter: unknown, cb: () => void) => {
-          api.filter = filter;
+        on: (type: string, filter: object, cb: () => void) => {
+          api.filter = { type, topic, opts, ...filter };
           api.event = cb;
           return ch;
         },
@@ -162,8 +162,10 @@ it("device report failure never prevents sales delivery, and offline waits for r
 it("barista scopes realtime by outlet and coalesces a burst without route refresh", async () => {
   await mount(createElement(Queue, { orders: [], outletId: "outlet1" }));
   expect(api.filter).toMatchObject({
-    table: "sinyal_antrean_pos",
-    filter: "outlet_id=eq.outlet1",
+    type: "broadcast",
+    event: "ubah",
+    topic: "t:sinyal_antrean_pos:outlet:outlet1",
+    opts: { config: { private: true } },
   });
   api.load.mockResolvedValue({ orders: [order] });
   await act(async () => {
