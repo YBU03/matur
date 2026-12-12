@@ -32,5 +32,12 @@ Status: **DRAFT — belum dikerjakan, menunggu "gas" pemilik per butir.** Tidak 
 - Catat pembukaan No. WA/alamat karyawan oleh Mitra (audit log).
 - Arsipkan hasil uji ASPI 9 Nov ke tab "10 Pengujian" SNAP Sandbox.
 
+## 6. Salinan Matoer untuk database Hostinger (MySQL) — dicatat 13 Des 2026
+- Keinginan pemilik: aplikasi bisa jalan di database yang disediakan paket Hostinger (MySQL, tanpa biaya tambahan), dikerjakan sebagai **salinan di branch terpisah** agar produksi (Supabase) tidak tersentuh; pindah baru dilakukan setelah salinan teruji, lewat diskusi + "gas" terpisah.
+- Lingkup: 513 fungsi PostgreSQL (POS, kas, stok, HPP, promo, laporan, gaji) → kode aplikasi/prosedur MySQL; 188 RLS → otorisasi di server; pengganti Supabase Auth (81 akun + PIN, password tetap), Storage (±40 MB, bucket privat), Realtime, pg_cron, Vault/Edge Function BNI.
+- Syarat: uji pembanding angka (omzet, HPP, kas, bagi hasil) identik dengan versi Supabase; skrip pindah data/akun; rencana rollback; aturan sinkron fitur baru selama pengerjaan (atau bekukan fitur).
+- Titik awal: branch `codex/migrasi-hostinger-mysql` (inventaris & rencana, belum ada implementasi). Perkiraan berminggu–bulan.
+- Alternatif yang lebih ringan tetap terbuka: Supabase Free, tetap Pro, atau Supabase di VPS (kode tidak berubah). Keputusan Desember menunggu angka Egress Supabase.
+
 ## Selesai 9 Nov (bukan draft)
 Uji devsite ASPI 10/10: Signature Access Token, Signature Service, B2B Normal (2007300)/Abnormal (4017300), Generate QR Normal (2004700, merchant `merch00001`)/Abnormal (4014700), Query Normal (2005100)/Abnormal (4015100), Payment Notification Normal (2005200)/Abnormal (4015200). CORS sandbox untuk Client Simulator ASPI sudah live (`274ab84`). Lanjut: pengajuan evaluasi ASPI → surat rekomendasi → sandbox BNI.
