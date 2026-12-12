@@ -4,11 +4,11 @@
 - Setelah diskusi selesai, berikan **overview daftar pekerjaan dan dampaknya** sebelum menunggu persetujuan Gas.
 - Baru eksekusi kode setelah pemilik proyek bilang **"gas"** (atau persetujuan yang sama jelasnya) untuk usulan tersebut.
 - Komunikasi dalam Bahasa Indonesia dan beri laporan singkat di akhir setiap pekerjaan.
-- Setelah "gas": kerjakan sampai tuntas (tes, commit, push) **dan langsung deploy ke produksi** (Vercel project `matoer`), pastikan deploy terakhir yang aktif adalah commit terbaru dan statusnya READY sebelum melapor.
+- Setelah "gas": kerjakan sampai tuntas (tes, commit, push) **dan langsung deploy ke produksi** (Hostinger website `matoer.id`, auto-deploy dari push), pastikan build terakhir di Hostinger adalah commit terbaru dan statusnya `completed` sebelum melapor.
 
 # Peta project (ringkas — baca ini dulu, hindari menelusuri ulang)
 
-**Matoer**: sistem coffeeshop terpadu CV. Hazna Berkah Indonesia (Ruma Kopi). Next.js 15 App Router + React 19 + Tailwind v4 + Supabase (project `qocejvxjfrmlpnejtcwh`). Produksi: matoer.id (Vercel project `matoer`, branch `ccr-2427af56-yvuskv`).
+**Matoer**: sistem coffeeshop terpadu CV. Hazna Berkah Indonesia (Ruma Kopi). Next.js 15 App Router + React 19 + Tailwind v4 + Supabase (project `qocejvxjfrmlpnejtcwh`). Produksi: matoer.id di **Hostinger** (website `matoer.id`, akun `u382922861`, Git auto-deploy branch `ccr-2427af56-yvuskv`) sejak 13 Des 2026; Vercel project `matoer` hanya cadangan rollback s.d. 17 Des. Baca `docs/migrasi-hosting-hostinger-2026-12-13.md`.
 
 ## Folder penting
 - `src/app/(app)/` — dashboard admin/manajemen. `dashboard/` (Beranda per peran: `page.tsx`, `sales.tsx` = SalesDashboard/SalesView, `filters.tsx`, `omzet-hari-ini.tsx`), `dashboard-pos/` (POS lengkap Owner/Admin Pusat), `pantau-pos/` (Pemantau POS), `portal/` (Mitra), `gudang/`, `proyek/`, `laporan*/`, `pengaturan/`, `master/[tabel]` (master data generik).
@@ -27,7 +27,7 @@ owner, admin_pusat, finance, hrd, admin_gudang, manajer_area, spv, kasir, barist
 ## Cek & deploy
 - Cek: `rm -rf .next; npx tsc --noEmit -p .; npx eslint src --quiet; npx vitest run --maxWorkers=1; npm run build`.
 - Uji tampilan: halaman sementara `src/app/zz` + tambah `zz|` di matcher `src/middleware.ts`, dev port 3005, Playwright `executablePath: /opt/pw-browsers/chromium`. Hapus sebelum commit.
-- Sandbox tidak bisa akses matoer.id/supabase.co langsung: DB lewat Supabase MCP, deploy lewat Vercel MCP (`create_deployment` gitSource ke SHA terbaru, target production), lalu pastikan deploy produksi terakhir = SHA terbaru & READY.
+- DB lewat Supabase MCP. Deploy: push → Hostinger auto-build; pantau lewat Hostinger MCP `hosting_get-deployment` (domain `matoer.id`) sampai commit terbaru `completed`, lalu cek `https://www.matoer.id/login` 200. DNS juga di Hostinger: membuat situs/domain baru di Hostinger bisa mengubah DNS otomatis — cek zona sesudahnya. Rahasia (PIN_PEPPER, VAPID, PUSH_SECRET) di Supabase Vault, bukan Git.
 - Git: merge (bukan rebase/force). Hemat token: satu topik per sesi; baca potongan file, jangan ulang baca.
 
 ## POS aktif (26 Oktober 2026)
