@@ -28,6 +28,7 @@ owner, admin_pusat, finance, hrd, admin_gudang, manajer_area, spv, kasir, barist
 - Cek: `rm -rf .next; npx tsc --noEmit -p .; npx eslint src --quiet; npx vitest run --maxWorkers=1; npm run build`.
 - Uji tampilan: halaman sementara `src/app/zz` + tambah `zz|` di matcher `src/middleware.ts`, dev port 3005, Playwright `executablePath: /opt/pw-browsers/chromium`. Hapus sebelum commit.
 - DB lewat Supabase MCP. Deploy: push → Hostinger auto-build; pantau lewat Hostinger MCP `hosting_get-deployment` (domain `matoer.id`) sampai commit terbaru `completed`, lalu cek `https://www.matoer.id/login` 200. DNS juga di Hostinger: membuat situs/domain baru di Hostinger bisa mengubah DNS otomatis — cek zona sesudahnya. Rahasia (PIN_PEPPER, VAPID, PUSH_SECRET) di Supabase Vault, bukan Git.
+- **Setelah SETIAP deploy** (pesan pemilik 13 Des 2026): jangan hanya cek fitur yang diubah. Jalankan `./scripts/cek-produksi.sh` (login, POS, pengalihan masuk, API transaksi POS, push, BNI) dan cek data transaksi terbaru; semua harus OK sebelum melapor. Fitur yang dirombak (mis. realtime) dicek juga di alur yang memakainya (POS, antrean, dashboard). Di Hostinger `req.url` = alamat internal `0.0.0.0:3000`: jangan bentuk URL absolut darinya (pakai `src/lib/url-publik.ts`).
 - Git: merge (bukan rebase/force). Hemat token: satu topik per sesi; baca potongan file, jangan ulang baca.
 
 ## POS aktif (26 Oktober 2026)
