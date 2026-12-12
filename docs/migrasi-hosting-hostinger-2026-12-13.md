@@ -72,3 +72,10 @@ Log 24 jam: ±42 ribu permintaan API/hari; ±11.900 di antaranya tanda tangan fo
 - `src/lib/tautan-foto.ts`: tanda tangan foto dibuat sekaligus (`createSignedUrls`) dan dipakai ulang dari memori server selama tautan masih >15 menit berlaku (tautan 1 jam). Dipakai `statusPos` (pos-tim), yang juga di-`cache()` per request sehingga layout+halaman POS cukup satu RPC `status_pos_tim`.
 - `src/lib/sesi-cache.ts`: `getSession` menyimpan profil+penugasan per pengguna 30 detik di memori server. Hak akses data tetap diperiksa RLS di setiap query; cache hanya untuk menu/tampilan. Aksi yang mengubah pengguna/penugasan/profil/master memanggil `lupakanSesi()`; perubahan lewat jalur lain terlihat maksimal 30 detik.
 - Cache memori ini bergantung pada server Node yang terus hidup (Hostinger). Di serverless (Vercel) cache hanya mengurangi sebagian, tetap aman.
+
+## Perbaikan alamat internal 0.0.0.0:3000 (13 Des 2026)
+Di Hostinger, `req.url` pada route handler berisi alamat internal (`https://0.0.0.0:3000`). Akibatnya:
+- `/masuk`, `/kasir/masuk`, `/karyawan/masuk` mengalihkan browser ke `0.0.0.0:3000/...` (ERR_CONNECTION_REFUSED);
+- `/api/pos/transaksi` menolak checkout POS ("Permintaan lintas situs ditolak") karena Origin dibandingkan dengan alamat internal.
+Perbaikan: `src/lib/url-publik.ts` — `alihkan(path)` (Location relatif) dan `asalSama(req)` (`sec-fetch-site`/host publik).
+Aturan: **jangan membentuk URL absolut dari `req.url`/`request.url`** di kode server.
