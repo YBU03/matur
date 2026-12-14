@@ -2,9 +2,12 @@
 
 Tujuan: pindah penuh dari layanan Supabase terkelola ke backend berbasis MySQL di Hostinger. Ini proyek konversi backend, bukan sekadar impor SQL PostgreSQL ke MySQL.
 
+Lihat [STATUS.md](STATUS.md) untuk daftar tahap yang dicentang berdasarkan hasil uji.
+
 ## Isi yang sudah ada
 - `scripts/migration/inventory.mjs`: inventaris offline dari kode/migrasi SQL, tanpa koneksi DB atau akses `.env`.
 - `audit/pos-source-baseline.sql`: pembanding sumber POS per outlet/bulan operasional; hanya SELECT, tanpa salin/ubah data.
+- `reports/pos-core-catalog.json` dan `schema/001_pos_core_staging.sql`: metadata aktif dan rancangan empat tabel inti POS untuk salinan uji; hasil generator `scripts/migration/generate-pos-core.mjs`. Skema ini belum boleh dipakai sebagai backend aplikasi.
 - `reports/source-inventory.md`: ringkasan baseline kandidat dependensi. JSONlokasi lengkap dihasilkan lokal dengan script (tidak disimpan diGit).
 - `control/001_migration_control.sql`: pencatatan migrasi/checkpoint/rekonsiliasi pada sandbox tersendiri. **Belum skema bisnis Matoer.** Nilai pembanding kontrol disimpan sebagai teks desimal kanonis agar skala sumber belum diaudit tidak terpotong; worker harus memvalidasi dan membandingkan dengan aritmetika desimal eksak.
 - `infra/hostinger/compose.mysql-sandbox.yml`: MySQL8.4isolated; aplikasi produksi tidak menggunakannya.

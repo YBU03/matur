@@ -1,0 +1,1488 @@
+{
+  "enums": [
+    {
+      "typname": "kanal_jual",
+      "enumlabel": "langsung",
+      "enumsortorder": 1
+    },
+    {
+      "typname": "kanal_jual",
+      "enumlabel": "gofood",
+      "enumsortorder": 2
+    },
+    {
+      "typname": "kanal_jual",
+      "enumlabel": "grabfood",
+      "enumsortorder": 3
+    },
+    {
+      "typname": "kanal_jual",
+      "enumlabel": "shopeefood",
+      "enumsortorder": 4
+    },
+    {
+      "typname": "kanal_jual",
+      "enumlabel": "tiktok",
+      "enumsortorder": 5
+    },
+    {
+      "typname": "kanal_jual",
+      "enumlabel": "ruma_app",
+      "enumsortorder": 6
+    },
+    {
+      "typname": "kanal_jual",
+      "enumlabel": "tumbler",
+      "enumsortorder": 7
+    },
+    {
+      "typname": "mode_data",
+      "enumlabel": "asli",
+      "enumsortorder": 1
+    },
+    {
+      "typname": "mode_data",
+      "enumlabel": "simulasi",
+      "enumsortorder": 2
+    },
+    {
+      "typname": "status_outlet",
+      "enumlabel": "pembangunan",
+      "enumsortorder": 1
+    },
+    {
+      "typname": "status_outlet",
+      "enumlabel": "operasional",
+      "enumsortorder": 2
+    },
+    {
+      "typname": "status_outlet",
+      "enumlabel": "tutup",
+      "enumsortorder": 3
+    },
+    {
+      "typname": "status_pesanan",
+      "enumlabel": "baru",
+      "enumsortorder": 1
+    },
+    {
+      "typname": "status_pesanan",
+      "enumlabel": "diproses",
+      "enumsortorder": 2
+    },
+    {
+      "typname": "status_pesanan",
+      "enumlabel": "siap",
+      "enumsortorder": 3
+    },
+    {
+      "typname": "status_pesanan",
+      "enumlabel": "diambil",
+      "enumsortorder": 4
+    }
+  ],
+  "columns": [
+    {
+      "udt_name": "uuid",
+      "data_type": "uuid",
+      "table_name": "item_transaksi",
+      "column_name": "id",
+      "is_nullable": "NO",
+      "numeric_scale": null,
+      "ordinal_position": 1,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "uuid",
+      "data_type": "uuid",
+      "table_name": "item_transaksi",
+      "column_name": "transaksi_id",
+      "is_nullable": "NO",
+      "numeric_scale": null,
+      "ordinal_position": 2,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "uuid",
+      "data_type": "uuid",
+      "table_name": "item_transaksi",
+      "column_name": "menu_id",
+      "is_nullable": "NO",
+      "numeric_scale": null,
+      "ordinal_position": 3,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "_uuid",
+      "data_type": "ARRAY",
+      "table_name": "item_transaksi",
+      "column_name": "varian_ids",
+      "is_nullable": "NO",
+      "numeric_scale": null,
+      "ordinal_position": 4,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "text",
+      "data_type": "text",
+      "table_name": "item_transaksi",
+      "column_name": "nama",
+      "is_nullable": "NO",
+      "numeric_scale": null,
+      "ordinal_position": 5,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "int4",
+      "data_type": "integer",
+      "table_name": "item_transaksi",
+      "column_name": "qty",
+      "is_nullable": "NO",
+      "numeric_scale": 0,
+      "ordinal_position": 6,
+      "numeric_precision": 32,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "int8",
+      "data_type": "bigint",
+      "table_name": "item_transaksi",
+      "column_name": "harga",
+      "is_nullable": "NO",
+      "numeric_scale": 0,
+      "ordinal_position": 7,
+      "numeric_precision": 64,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "int8",
+      "data_type": "bigint",
+      "table_name": "item_transaksi",
+      "column_name": "hpp_teoritis",
+      "is_nullable": "NO",
+      "numeric_scale": 0,
+      "ordinal_position": 8,
+      "numeric_precision": 64,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "text",
+      "data_type": "text",
+      "table_name": "item_transaksi",
+      "column_name": "catatan",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 9,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "uuid",
+      "data_type": "uuid",
+      "table_name": "outlet",
+      "column_name": "id",
+      "is_nullable": "NO",
+      "numeric_scale": null,
+      "ordinal_position": 1,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "mode_data",
+      "data_type": "USER-DEFINED",
+      "table_name": "outlet",
+      "column_name": "mode",
+      "is_nullable": "NO",
+      "numeric_scale": null,
+      "ordinal_position": 2,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "text",
+      "data_type": "text",
+      "table_name": "outlet",
+      "column_name": "nama",
+      "is_nullable": "NO",
+      "numeric_scale": null,
+      "ordinal_position": 3,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "text",
+      "data_type": "text",
+      "table_name": "outlet",
+      "column_name": "alamat",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 4,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "date",
+      "data_type": "date",
+      "table_name": "outlet",
+      "column_name": "tgl_mulai",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 5,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "text",
+      "data_type": "text",
+      "table_name": "outlet",
+      "column_name": "jam_operasional",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 6,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "status_outlet",
+      "data_type": "USER-DEFINED",
+      "table_name": "outlet",
+      "column_name": "status",
+      "is_nullable": "NO",
+      "numeric_scale": null,
+      "ordinal_position": 7,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "uuid",
+      "data_type": "uuid",
+      "table_name": "outlet",
+      "column_name": "pj_laporan_id",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 8,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "uuid",
+      "data_type": "uuid",
+      "table_name": "outlet",
+      "column_name": "spv_id",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 9,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "uuid",
+      "data_type": "uuid",
+      "table_name": "outlet",
+      "column_name": "area_id",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 10,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "timestamptz",
+      "data_type": "timestamp with time zone",
+      "table_name": "outlet",
+      "column_name": "created_at",
+      "is_nullable": "NO",
+      "numeric_scale": null,
+      "ordinal_position": 11,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "timestamptz",
+      "data_type": "timestamp with time zone",
+      "table_name": "outlet",
+      "column_name": "deleted_at",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 12,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "text",
+      "data_type": "text",
+      "table_name": "outlet",
+      "column_name": "kota",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 13,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "uuid",
+      "data_type": "uuid",
+      "table_name": "outlet",
+      "column_name": "skema_bagi_hasil_id",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 14,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "text",
+      "data_type": "text",
+      "table_name": "outlet",
+      "column_name": "qris_url",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 15,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "text",
+      "data_type": "text",
+      "table_name": "outlet",
+      "column_name": "qris_payload",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 16,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "text",
+      "data_type": "text",
+      "table_name": "outlet",
+      "column_name": "qris_nama",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 17,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "bool",
+      "data_type": "boolean",
+      "table_name": "outlet",
+      "column_name": "qris_dinamis",
+      "is_nullable": "NO",
+      "numeric_scale": null,
+      "ordinal_position": 18,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "text",
+      "data_type": "text",
+      "table_name": "outlet",
+      "column_name": "kepemilikan",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 19,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "text",
+      "data_type": "text",
+      "table_name": "outlet",
+      "column_name": "qris_mode",
+      "is_nullable": "NO",
+      "numeric_scale": null,
+      "ordinal_position": 20,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "text",
+      "data_type": "text",
+      "table_name": "outlet",
+      "column_name": "qris_penyedia",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 21,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "text",
+      "data_type": "text",
+      "table_name": "outlet",
+      "column_name": "qris_merchant_id",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 22,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "int4",
+      "data_type": "integer",
+      "table_name": "outlet",
+      "column_name": "pos_awal_menit",
+      "is_nullable": "NO",
+      "numeric_scale": 0,
+      "ordinal_position": 23,
+      "numeric_precision": 32,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "int4",
+      "data_type": "integer",
+      "table_name": "outlet",
+      "column_name": "pos_offline_menit",
+      "is_nullable": "NO",
+      "numeric_scale": 0,
+      "ordinal_position": 24,
+      "numeric_precision": 32,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "float8",
+      "data_type": "double precision",
+      "table_name": "outlet",
+      "column_name": "absen_lat",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 25,
+      "numeric_precision": 53,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "float8",
+      "data_type": "double precision",
+      "table_name": "outlet",
+      "column_name": "absen_lng",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 26,
+      "numeric_precision": 53,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "int4",
+      "data_type": "integer",
+      "table_name": "outlet",
+      "column_name": "absen_radius_meter",
+      "is_nullable": "NO",
+      "numeric_scale": 0,
+      "ordinal_position": 27,
+      "numeric_precision": 32,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "text",
+      "data_type": "text",
+      "table_name": "outlet",
+      "column_name": "telepon",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 28,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "int4",
+      "data_type": "integer",
+      "table_name": "outlet",
+      "column_name": "profil_versi",
+      "is_nullable": "NO",
+      "numeric_scale": 0,
+      "ordinal_position": 29,
+      "numeric_precision": 32,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "bool",
+      "data_type": "boolean",
+      "table_name": "outlet",
+      "column_name": "void_wajib_pin",
+      "is_nullable": "NO",
+      "numeric_scale": null,
+      "ordinal_position": 30,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "bool",
+      "data_type": "boolean",
+      "table_name": "outlet",
+      "column_name": "tampil_dashboard_pos",
+      "is_nullable": "NO",
+      "numeric_scale": null,
+      "ordinal_position": 31,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "uuid",
+      "data_type": "uuid",
+      "table_name": "outlet",
+      "column_name": "brand_id",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 32,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "text",
+      "data_type": "text",
+      "table_name": "outlet",
+      "column_name": "konsep",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 33,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "bool",
+      "data_type": "boolean",
+      "table_name": "outlet",
+      "column_name": "katalog_bersama",
+      "is_nullable": "NO",
+      "numeric_scale": null,
+      "ordinal_position": 34,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "uuid",
+      "data_type": "uuid",
+      "table_name": "sesi_kas",
+      "column_name": "id",
+      "is_nullable": "NO",
+      "numeric_scale": null,
+      "ordinal_position": 1,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "mode_data",
+      "data_type": "USER-DEFINED",
+      "table_name": "sesi_kas",
+      "column_name": "mode",
+      "is_nullable": "NO",
+      "numeric_scale": null,
+      "ordinal_position": 2,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "uuid",
+      "data_type": "uuid",
+      "table_name": "sesi_kas",
+      "column_name": "outlet_id",
+      "is_nullable": "NO",
+      "numeric_scale": null,
+      "ordinal_position": 3,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "uuid",
+      "data_type": "uuid",
+      "table_name": "sesi_kas",
+      "column_name": "kasir_id",
+      "is_nullable": "NO",
+      "numeric_scale": null,
+      "ordinal_position": 4,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "timestamptz",
+      "data_type": "timestamp with time zone",
+      "table_name": "sesi_kas",
+      "column_name": "dibuka_at",
+      "is_nullable": "NO",
+      "numeric_scale": null,
+      "ordinal_position": 5,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "int8",
+      "data_type": "bigint",
+      "table_name": "sesi_kas",
+      "column_name": "modal_laci",
+      "is_nullable": "NO",
+      "numeric_scale": 0,
+      "ordinal_position": 6,
+      "numeric_precision": 64,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "timestamptz",
+      "data_type": "timestamp with time zone",
+      "table_name": "sesi_kas",
+      "column_name": "ditutup_at",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 7,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "int8",
+      "data_type": "bigint",
+      "table_name": "sesi_kas",
+      "column_name": "setoran",
+      "is_nullable": "YES",
+      "numeric_scale": 0,
+      "ordinal_position": 8,
+      "numeric_precision": 64,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "int8",
+      "data_type": "bigint",
+      "table_name": "sesi_kas",
+      "column_name": "seharusnya",
+      "is_nullable": "YES",
+      "numeric_scale": 0,
+      "ordinal_position": 9,
+      "numeric_precision": 64,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "int8",
+      "data_type": "bigint",
+      "table_name": "sesi_kas",
+      "column_name": "selisih",
+      "is_nullable": "YES",
+      "numeric_scale": 0,
+      "ordinal_position": 10,
+      "numeric_precision": 64,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "text",
+      "data_type": "text",
+      "table_name": "sesi_kas",
+      "column_name": "nama_kasir",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 11,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "uuid",
+      "data_type": "uuid",
+      "table_name": "sesi_kas",
+      "column_name": "dibuka_oleh",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 12,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "uuid",
+      "data_type": "uuid",
+      "table_name": "sesi_kas",
+      "column_name": "ditutup_oleh",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 13,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "bool",
+      "data_type": "boolean",
+      "table_name": "sesi_kas",
+      "column_name": "pos_tim",
+      "is_nullable": "NO",
+      "numeric_scale": null,
+      "ordinal_position": 14,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "uuid",
+      "data_type": "uuid",
+      "table_name": "sesi_kas",
+      "column_name": "perangkat_id",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 15,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "uuid",
+      "data_type": "uuid",
+      "table_name": "sesi_kas",
+      "column_name": "shift_id",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 16,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "date",
+      "data_type": "date",
+      "table_name": "sesi_kas",
+      "column_name": "tanggal_shift",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 17,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "timestamptz",
+      "data_type": "timestamp with time zone",
+      "table_name": "sesi_kas",
+      "column_name": "batas_at",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 18,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "text",
+      "data_type": "text",
+      "table_name": "sesi_kas",
+      "column_name": "catatan_tutup",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 19,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "int8",
+      "data_type": "bigint",
+      "table_name": "sesi_kas",
+      "column_name": "fisik_akhir",
+      "is_nullable": "YES",
+      "numeric_scale": 0,
+      "ordinal_position": 20,
+      "numeric_precision": 64,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "int8",
+      "data_type": "bigint",
+      "table_name": "sesi_kas",
+      "column_name": "kas_seharusnya",
+      "is_nullable": "YES",
+      "numeric_scale": 0,
+      "ordinal_position": 21,
+      "numeric_precision": 64,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "text",
+      "data_type": "text",
+      "table_name": "sesi_kas",
+      "column_name": "rekap_status",
+      "is_nullable": "NO",
+      "numeric_scale": null,
+      "ordinal_position": 22,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "int4",
+      "data_type": "integer",
+      "table_name": "sesi_kas",
+      "column_name": "pending_offline",
+      "is_nullable": "NO",
+      "numeric_scale": 0,
+      "ordinal_position": 23,
+      "numeric_precision": 32,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "bool",
+      "data_type": "boolean",
+      "table_name": "sesi_kas",
+      "column_name": "kas_harian",
+      "is_nullable": "NO",
+      "numeric_scale": null,
+      "ordinal_position": 24,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "bool",
+      "data_type": "boolean",
+      "table_name": "sesi_kas",
+      "column_name": "tutup_otomatis",
+      "is_nullable": "NO",
+      "numeric_scale": null,
+      "ordinal_position": 25,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "timestamptz",
+      "data_type": "timestamp with time zone",
+      "table_name": "sesi_kas",
+      "column_name": "dihitung_at",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 26,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "uuid",
+      "data_type": "uuid",
+      "table_name": "sesi_kas",
+      "column_name": "dihitung_oleh",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 27,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "uuid",
+      "data_type": "uuid",
+      "table_name": "transaksi",
+      "column_name": "id",
+      "is_nullable": "NO",
+      "numeric_scale": null,
+      "ordinal_position": 1,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "mode_data",
+      "data_type": "USER-DEFINED",
+      "table_name": "transaksi",
+      "column_name": "mode",
+      "is_nullable": "NO",
+      "numeric_scale": null,
+      "ordinal_position": 2,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "uuid",
+      "data_type": "uuid",
+      "table_name": "transaksi",
+      "column_name": "client_id",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 3,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "uuid",
+      "data_type": "uuid",
+      "table_name": "transaksi",
+      "column_name": "outlet_id",
+      "is_nullable": "NO",
+      "numeric_scale": null,
+      "ordinal_position": 4,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "uuid",
+      "data_type": "uuid",
+      "table_name": "transaksi",
+      "column_name": "sesi_kas_id",
+      "is_nullable": "NO",
+      "numeric_scale": null,
+      "ordinal_position": 5,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "int4",
+      "data_type": "integer",
+      "table_name": "transaksi",
+      "column_name": "nomor",
+      "is_nullable": "NO",
+      "numeric_scale": 0,
+      "ordinal_position": 6,
+      "numeric_precision": 32,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "kanal_jual",
+      "data_type": "USER-DEFINED",
+      "table_name": "transaksi",
+      "column_name": "kanal",
+      "is_nullable": "NO",
+      "numeric_scale": null,
+      "ordinal_position": 7,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "text",
+      "data_type": "text",
+      "table_name": "transaksi",
+      "column_name": "tipe",
+      "is_nullable": "NO",
+      "numeric_scale": null,
+      "ordinal_position": 8,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "text",
+      "data_type": "text",
+      "table_name": "transaksi",
+      "column_name": "pelanggan",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 9,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "text",
+      "data_type": "text",
+      "table_name": "transaksi",
+      "column_name": "meja",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 10,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "text",
+      "data_type": "text",
+      "table_name": "transaksi",
+      "column_name": "catatan",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 11,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "int8",
+      "data_type": "bigint",
+      "table_name": "transaksi",
+      "column_name": "subtotal",
+      "is_nullable": "NO",
+      "numeric_scale": 0,
+      "ordinal_position": 12,
+      "numeric_precision": 64,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "int8",
+      "data_type": "bigint",
+      "table_name": "transaksi",
+      "column_name": "diskon",
+      "is_nullable": "NO",
+      "numeric_scale": 0,
+      "ordinal_position": 13,
+      "numeric_precision": 64,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "int8",
+      "data_type": "bigint",
+      "table_name": "transaksi",
+      "column_name": "total",
+      "is_nullable": "NO",
+      "numeric_scale": 0,
+      "ordinal_position": 14,
+      "numeric_precision": 64,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "int8",
+      "data_type": "bigint",
+      "table_name": "transaksi",
+      "column_name": "hpp_teoritis",
+      "is_nullable": "NO",
+      "numeric_scale": 0,
+      "ordinal_position": 15,
+      "numeric_precision": 64,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "text",
+      "data_type": "text",
+      "table_name": "transaksi",
+      "column_name": "status",
+      "is_nullable": "NO",
+      "numeric_scale": null,
+      "ordinal_position": 16,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "status_pesanan",
+      "data_type": "USER-DEFINED",
+      "table_name": "transaksi",
+      "column_name": "status_pesanan",
+      "is_nullable": "NO",
+      "numeric_scale": null,
+      "ordinal_position": 17,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "uuid",
+      "data_type": "uuid",
+      "table_name": "transaksi",
+      "column_name": "dibuat_oleh",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 18,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "timestamptz",
+      "data_type": "timestamp with time zone",
+      "table_name": "transaksi",
+      "column_name": "created_at",
+      "is_nullable": "NO",
+      "numeric_scale": null,
+      "ordinal_position": 19,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "uuid",
+      "data_type": "uuid",
+      "table_name": "transaksi",
+      "column_name": "void_oleh",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 20,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "text",
+      "data_type": "text",
+      "table_name": "transaksi",
+      "column_name": "void_alasan",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 21,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "timestamptz",
+      "data_type": "timestamp with time zone",
+      "table_name": "transaksi",
+      "column_name": "void_at",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 22,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "uuid",
+      "data_type": "uuid",
+      "table_name": "transaksi",
+      "column_name": "draft_id",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 23,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "text",
+      "data_type": "text",
+      "table_name": "transaksi",
+      "column_name": "pos_payload_hash",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 24,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "bool",
+      "data_type": "boolean",
+      "table_name": "transaksi",
+      "column_name": "sinkron_offline",
+      "is_nullable": "NO",
+      "numeric_scale": null,
+      "ordinal_position": 25,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "timestamptz",
+      "data_type": "timestamp with time zone",
+      "table_name": "transaksi",
+      "column_name": "diterima_server_at",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 26,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "uuid",
+      "data_type": "uuid",
+      "table_name": "transaksi",
+      "column_name": "operator_id",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 27,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "text",
+      "data_type": "text",
+      "table_name": "transaksi",
+      "column_name": "operator_nama",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 28,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "text",
+      "data_type": "text",
+      "table_name": "transaksi",
+      "column_name": "void_nama",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 29,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "text",
+      "data_type": "text",
+      "table_name": "transaksi",
+      "column_name": "void_kategori",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 30,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "jsonb",
+      "data_type": "jsonb",
+      "table_name": "transaksi",
+      "column_name": "sumber_penjualan",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 31,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "timestamptz",
+      "data_type": "timestamp with time zone",
+      "table_name": "transaksi",
+      "column_name": "dihapus_at",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 32,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "uuid",
+      "data_type": "uuid",
+      "table_name": "transaksi",
+      "column_name": "dihapus_oleh",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 33,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "text",
+      "data_type": "text",
+      "table_name": "transaksi",
+      "column_name": "dihapus_alasan",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 34,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "text",
+      "data_type": "text",
+      "table_name": "transaksi",
+      "column_name": "status_sebelum",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 35,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "jsonb",
+      "data_type": "jsonb",
+      "table_name": "transaksi",
+      "column_name": "promo_snapshot",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 36,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    },
+    {
+      "udt_name": "jsonb",
+      "data_type": "jsonb",
+      "table_name": "transaksi",
+      "column_name": "koreksi_penjualan",
+      "is_nullable": "YES",
+      "numeric_scale": null,
+      "ordinal_position": 37,
+      "numeric_precision": null,
+      "character_maximum_length": null
+    }
+  ],
+  "captured_at": "2026-12-14T01:58:54.262016+00:00",
+  "constraints": [
+    {
+      "conname": "item_transaksi_menu_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (menu_id) REFERENCES menu(id)",
+      "table_name": "item_transaksi"
+    },
+    {
+      "conname": "item_transaksi_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)",
+      "table_name": "item_transaksi"
+    },
+    {
+      "conname": "item_transaksi_qty_check",
+      "contype": "c",
+      "definition": "CHECK ((qty > 0))",
+      "table_name": "item_transaksi"
+    },
+    {
+      "conname": "item_transaksi_transaksi_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (transaksi_id) REFERENCES transaksi(id) ON DELETE CASCADE",
+      "table_name": "item_transaksi"
+    },
+    {
+      "conname": "kepemilikan_tidak_kosong",
+      "contype": "c",
+      "definition": "CHECK (((kepemilikan IS NULL) OR ((length(TRIM(BOTH FROM kepemilikan)) >= 1) AND (length(TRIM(BOTH FROM kepemilikan)) <= 80))))",
+      "table_name": "outlet"
+    },
+    {
+      "conname": "outlet_absen_radius_meter_check",
+      "contype": "c",
+      "definition": "CHECK (((absen_radius_meter >= 20) AND (absen_radius_meter <= 5000)))",
+      "table_name": "outlet"
+    },
+    {
+      "conname": "outlet_area_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (area_id) REFERENCES area(id)",
+      "table_name": "outlet"
+    },
+    {
+      "conname": "outlet_brand_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (brand_id) REFERENCES brand(id)",
+      "table_name": "outlet"
+    },
+    {
+      "conname": "outlet_pj_laporan_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (pj_laporan_id) REFERENCES pengguna(id)",
+      "table_name": "outlet"
+    },
+    {
+      "conname": "outlet_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)",
+      "table_name": "outlet"
+    },
+    {
+      "conname": "outlet_pos_awal_menit_check",
+      "contype": "c",
+      "definition": "CHECK (((pos_awal_menit >= 0) AND (pos_awal_menit <= 120)))",
+      "table_name": "outlet"
+    },
+    {
+      "conname": "outlet_pos_offline_menit_check",
+      "contype": "c",
+      "definition": "CHECK (((pos_offline_menit >= 1) AND (pos_offline_menit <= 120)))",
+      "table_name": "outlet"
+    },
+    {
+      "conname": "outlet_qris_mode_check",
+      "contype": "c",
+      "definition": "CHECK ((qris_mode = ANY (ARRAY['statis'::text, 'dinamis'::text])))",
+      "table_name": "outlet"
+    },
+    {
+      "conname": "outlet_skema_bagi_hasil_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (skema_bagi_hasil_id) REFERENCES skema_bagi_hasil(id)",
+      "table_name": "outlet"
+    },
+    {
+      "conname": "outlet_spv_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (spv_id) REFERENCES pengguna(id)",
+      "table_name": "outlet"
+    },
+    {
+      "conname": "sesi_kas_dibuka_oleh_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (dibuka_oleh) REFERENCES pengguna(id)",
+      "table_name": "sesi_kas"
+    },
+    {
+      "conname": "sesi_kas_dihitung_oleh_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (dihitung_oleh) REFERENCES pengguna(id)",
+      "table_name": "sesi_kas"
+    },
+    {
+      "conname": "sesi_kas_ditutup_oleh_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (ditutup_oleh) REFERENCES pengguna(id)",
+      "table_name": "sesi_kas"
+    },
+    {
+      "conname": "sesi_kas_kasir_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (kasir_id) REFERENCES pengguna(id)",
+      "table_name": "sesi_kas"
+    },
+    {
+      "conname": "sesi_kas_outlet_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (outlet_id) REFERENCES outlet(id)",
+      "table_name": "sesi_kas"
+    },
+    {
+      "conname": "sesi_kas_pending_offline_check",
+      "contype": "c",
+      "definition": "CHECK ((pending_offline >= 0))",
+      "table_name": "sesi_kas"
+    },
+    {
+      "conname": "sesi_kas_perangkat_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (perangkat_id) REFERENCES pos_perangkat(id)",
+      "table_name": "sesi_kas"
+    },
+    {
+      "conname": "sesi_kas_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)",
+      "table_name": "sesi_kas"
+    },
+    {
+      "conname": "sesi_kas_rekap_status_check",
+      "contype": "c",
+      "definition": "CHECK ((rekap_status = ANY (ARRAY['sementara'::text, 'final'::text])))",
+      "table_name": "sesi_kas"
+    },
+    {
+      "conname": "sesi_kas_shift_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (shift_id) REFERENCES shift_outlet(id)",
+      "table_name": "sesi_kas"
+    },
+    {
+      "conname": "transaksi_client_id_key",
+      "contype": "u",
+      "definition": "UNIQUE (client_id)",
+      "table_name": "transaksi"
+    },
+    {
+      "conname": "transaksi_dibuat_oleh_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (dibuat_oleh) REFERENCES pengguna(id)",
+      "table_name": "transaksi"
+    },
+    {
+      "conname": "transaksi_draft_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (draft_id) REFERENCES pesanan_draft(id)",
+      "table_name": "transaksi"
+    },
+    {
+      "conname": "transaksi_operator_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (operator_id) REFERENCES pengguna(id)",
+      "table_name": "transaksi"
+    },
+    {
+      "conname": "transaksi_outlet_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (outlet_id) REFERENCES outlet(id)",
+      "table_name": "transaksi"
+    },
+    {
+      "conname": "transaksi_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)",
+      "table_name": "transaksi"
+    },
+    {
+      "conname": "transaksi_sesi_kas_id_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (sesi_kas_id) REFERENCES sesi_kas(id)",
+      "table_name": "transaksi"
+    },
+    {
+      "conname": "transaksi_status_check",
+      "contype": "c",
+      "definition": "CHECK ((status = ANY (ARRAY['lunas'::text, 'void'::text, 'dihapus'::text])))",
+      "table_name": "transaksi"
+    },
+    {
+      "conname": "transaksi_status_sebelum_check",
+      "contype": "c",
+      "definition": "CHECK (((status_sebelum IS NULL) OR (status_sebelum = ANY (ARRAY['lunas'::text, 'void'::text]))))",
+      "table_name": "transaksi"
+    },
+    {
+      "conname": "transaksi_sumber_penjualan_object",
+      "contype": "c",
+      "definition": "CHECK (((sumber_penjualan IS NULL) OR ((jsonb_typeof(sumber_penjualan) = 'object'::text) AND (((sumber_penjualan ->> 'qty'::text))::integer > 0))))",
+      "table_name": "transaksi"
+    },
+    {
+      "conname": "transaksi_tipe_check",
+      "contype": "c",
+      "definition": "CHECK ((tipe = ANY (ARRAY['dine_in'::text, 'take_away'::text])))",
+      "table_name": "transaksi"
+    },
+    {
+      "conname": "transaksi_void_oleh_fkey",
+      "contype": "f",
+      "definition": "FOREIGN KEY (void_oleh) REFERENCES pengguna(id)",
+      "table_name": "transaksi"
+    }
+  ]
+}
