@@ -40,3 +40,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Migration artifacts can contain private business/account data; never commit.
+/database/mysql/private/
+/infra/hostinger/private/
+/database/mysql/reports/source-inventory.json

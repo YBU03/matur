@@ -1,0 +1,30 @@
+# Template only. Review paths, Node binary and installed systemd on the actual VPS.
+[Unit]
+Description=Matoer Next.js (hosting stage 1, Supabase backend)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=matoer
+Group=matoer
+WorkingDirectory=/srv/matoer/current
+Environment=NODE_ENV=production
+Environment=NEXT_TELEMETRY_DISABLED=1
+EnvironmentFile=/etc/matoer/runtime.env
+ExecStart=/usr/bin/node /srv/matoer/current/node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3000
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=90
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/srv/matoer/releases
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
