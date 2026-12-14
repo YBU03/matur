@@ -20,3 +20,7 @@ export function canUseSession({ user, session, now }) {
   const expires = Date.parse(session.expiresAt);
   return Number.isFinite(current) && Number.isFinite(created) && Number.isFinite(expires) && created <= current && current < expires;
 }
+
+export function canAccessOutlet({ user, session, assignments, outletId, outletAreaId = null, now }) {
+  return canUseSession({ user, session, now }) && canReadOutlet({ user, assignments, outletId, outletAreaId });
+}
