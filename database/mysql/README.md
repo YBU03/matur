@@ -9,6 +9,7 @@ Lihat [STATUS.md](STATUS.md) untuk daftar tahap yang dicentang berdasarkan hasil
 - `audit/pos-source-baseline.sql`: pembanding sumber POS per outlet/bulan operasional; hanya SELECT, tanpa salin/ubah data.
 - `reports/pos-core-catalog.json` dan `schema/001_pos_core_staging.sql`: metadata aktif dan rancangan empat tabel inti POS untuk salinan uji; hasil generator `scripts/migration/generate-pos-core.mjs`. Skema ini belum boleh dipakai sebagai backend aplikasi.
 - `schema/002_identity_access_staging.sql`, `scripts/migration/authz.mjs`, dan tes terkait: fondasi salinan identitas, sesi, penugasan serta izin outlet. Belum terhubung ke route aplikasi dan belum memindahkan kredensial.
+- `schema/003_auth_otp_staging.sql` dan `scripts/migration/sandbox-auth.mjs`: prototipe OTP/sesi di sandbox, termasuk penebusan OTP atomik. Belum ada pengiriman kode atau login web nyata.
 - `reports/source-inventory.md`: ringkasan baseline kandidat dependensi. JSONlokasi lengkap dihasilkan lokal dengan script (tidak disimpan diGit).
 - `control/001_migration_control.sql`: pencatatan migrasi/checkpoint/rekonsiliasi pada sandbox tersendiri. **Belum skema bisnis Matoer.** Nilai pembanding kontrol disimpan sebagai teks desimal kanonis agar skala sumber belum diaudit tidak terpotong; worker harus memvalidasi dan membandingkan dengan aritmetika desimal eksak.
 - `infra/hostinger/compose.mysql-sandbox.yml`: MySQL8.4isolated; aplikasi produksi tidak menggunakannya.
