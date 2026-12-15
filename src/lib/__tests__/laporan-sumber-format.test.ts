@@ -10,6 +10,13 @@ const cell = (alamat: string, nilai: number) => ({
   rumus: null,
   format: "#,##0",
 });
+const label = (alamat: string, teks: string) => ({
+  alamat,
+  nilai: teks,
+  teks,
+  rumus: null,
+  format: "General",
+});
 function example(): Laporan {
   const source: SumberExcel = {
     versi: 1,
@@ -28,6 +35,11 @@ function example(): Laporan {
           {
             nomor: 84,
             sel: [
+              label("A61", "Total penjualan"),
+              label("A66", "Laba Kotor"),
+              label("A83", "Total beban operasional"),
+              label("A84", "Laba/Rugi Bersih"),
+              label("A118", "Total"),
               cell("H61", 10000),
               cell("H66", 1000),
               cell("H83", 100.125),
@@ -145,4 +157,39 @@ it("appendix preserves every source row and visible cell, with readable transact
  {nomor:7,sel:[{alamat:"B7",nilai:"Full shift",teks:"Full shift",rumus:null,format:""},cell("D7",123.456)]},
  ]};const before=JSON.stringify(s);const rows=barisLampiranSumber(s);
  expect(rows).toHaveLength(2);expect(rows[1]).toEqual(["7","Full shift","Tunai: Rp 123.456"]);expect(JSON.stringify(s)).toBe(before);
+});
+
+it("membaca total sumber menurut label baris walau tata letak bergeser (format November)", () => {
+  const l = example();
+  const lembar = l.sumber_excel!.lembar[0];
+  lembar.baris = [
+    {
+      nomor: 1,
+      sel: [
+        label("A61", "Total penjualan"),
+        cell("H61", 21720600),
+        label("A66", "Laba Kotor"),
+        cell("H66", 11691113),
+        // baris Tumbler menggeser satu baris: H84 = total beban, H85 = laba bersih
+        label("A84", "Total beban operasional"),
+        cell("H84", 9825807.825),
+        label("A85", "Laba/Rugi Bersih"),
+        cell("H85", 1865305.175),
+        label("A93", "Laba/Rugi Outlet"),
+        cell("G93", 1865305.175),
+        label("A94", "Modal"),
+        cell("G94", 1865305.175),
+        label("A118", "3"),
+        cell("E118", 100000),
+        label("A120", "Total"),
+        cell("E120", 2294334),
+      ],
+    },
+  ];
+  const h = hitung(l);
+  expect(h.labaBersih).toBe(1865305.175);
+  expect(h.totalBeban).toBe(9825807.825);
+  expect(h.labaKotor).toBe(11691113);
+  expect(h.modal).toBe(1865305.175);
+  expect(h.totalTransfer).toBe(2294334);
 });
