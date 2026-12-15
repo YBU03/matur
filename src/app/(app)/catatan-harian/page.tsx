@@ -142,7 +142,7 @@ export default async function CatatanHarianPage({
     throw new Error((belanjaError ?? revisiError)!.message);
   const { data: pt } = await supabase.from("perusahaan").select("tabel_harian").limit(1).maybeSingle();
   const { data: arsipExcel, error: arsipError } = !sim && ["owner", "admin_pusat", "finance"].includes(s.active.role)
-    ? await supabase.from("laporan_internal").select("versi_excel:snapshot->sumber_excel->versi").eq("outlet_id", outlet.id).eq("periode", `${bulan}-01`).maybeSingle()
+    ? await supabase.from("laporan_internal").select("versi_excel:snapshot->sumber_excel->versi, persediaan_awal:snapshot->persediaan_awal, pembelian:snapshot->pembelian, tagihan_titipan:snapshot->tagihan_titipan, persediaan_akhir:snapshot->persediaan_akhir, persen_sedekah:snapshot->persen_sedekah, beban:snapshot->beban").eq("outlet_id", outlet.id).eq("periode", `${bulan}-01`).maybeSingle()
     : { data: null, error: null };
   if (arsipError) throw new Error("Gagal membaca arsip Excel laporan.");
   return (
@@ -174,6 +174,18 @@ export default async function CatatanHarianPage({
       revisi={revisi ?? []}
       belanja={sim ? [] : (belanja ?? [])}
       bolehImpor={["owner", "admin_pusat", "finance"].includes(s.active.role)}
+      isianLaporan={
+        arsipExcel && arsipExcel.persediaan_awal !== null && arsipExcel.persediaan_awal !== undefined
+          ? {
+              persediaan_awal: Number(arsipExcel.persediaan_awal ?? 0),
+              pembelian: Number(arsipExcel.pembelian ?? 0),
+              tagihan_titipan: Number(arsipExcel.tagihan_titipan ?? 0),
+              persediaan_akhir: Number(arsipExcel.persediaan_akhir ?? 0),
+              persen_sedekah: Number(arsipExcel.persen_sedekah ?? 2.5),
+              beban: Array.isArray(arsipExcel.beban) ? (arsipExcel.beban as { nama: string; jumlah: number }[]) : [],
+            }
+          : null
+      }
     />
     </>
   );

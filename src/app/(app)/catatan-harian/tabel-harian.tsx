@@ -2,7 +2,11 @@
 
 // Catatan Harian model spreadsheet: baris = tanggal, kolom = kanal penjualan + kategori pengeluaran + kas.
 // Klik sel → bar keterangan (asal angka); ketik angka + Enter → disimpan sebagai penyesuaian (angka POS tetap utuh).
-import { useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
+import dynamic from "next/dynamic";
+import type { PerubahanSel } from "./lembar-spreadsheet";
+// Mode Spreadsheet (Jspreadsheet CE) dimuat hanya saat dipilih, supaya halaman tetap ringan.
+const LembarSpreadsheet = dynamic(() => import("./lembar-spreadsheet"), { ssr: false, loading: () => <p className="p-4 text-xs text-stone-500">Memuat spreadsheet…</p> });
 import { minta, tanya } from "@/components/dialog-tanya";
 import { useRouter } from "next/navigation";
 import { verifikasiTransaksi } from "@/lib/rekonsiliasi-kas-actions";
@@ -16,6 +20,7 @@ import { koreksiTransaksi } from "@/lib/transaksi-admin-actions";
 import type { Result } from "@/lib/kas-actions";
 import type { Biaya, Hari } from "./catatan-view";
 
+import { isiLembarHarian, isiLembarLaporan, type IsianLaporanHarian } from "@/lib/ekspor-laporan-harian";
 import { kolomHarianRuma, keteranganHarian, totalPenjualanHarian, type KolomHarian } from "@/lib/tabel-harian-format";
 
 type Kat = { id: string; nama: string; grup: string; urutan: number };
@@ -43,6 +48,7 @@ export function TabelHarian({
   susunan = {},
   outletNama = "",
   bulan = "",
+  isianLaporan = null,
 }: {
   hari: Hari[];
   manual: Manual[];
@@ -58,6 +64,7 @@ export function TabelHarian({
   susunan?: Partial<SusunanTabel>;
   outletNama?: string;
   bulan?: string;
+  isianLaporan?: IsianLaporanHarian | null;
 }) {
   const [sus, setSus] = useState<SusunanTabel>(() => ({ urutan: susunan.urutan ?? [], sembunyi: susunan.sembunyi ?? [], tampil: susunan.tampil ?? [], lebar: susunan.lebar ?? {} }));
   const [atur, setAtur] = useState(false);
@@ -77,6 +84,29 @@ export function TabelHarian({
   const [edit, setEdit] = useState<string | null>(null);
   const [ket, setKet] = useState("Penyesuaian akunting");
   const [perKategori, setPerKategori] = useState(true);
+  // Mode Spreadsheet: pilihan tampilan per perangkat (tabel lama tetap tersedia); hanya di layar ≥ 768px
+  const [modeSheet, setModeSheet] = useState(false);
+  const [layarLebar, setLayarLebar] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 768px)");
+    const ubah = () => setLayarLebar(mq.matches);
+    ubah();
+    mq.addEventListener("change", ubah);
+    try {
+      setModeSheet(localStorage.getItem("matoer.harian.spreadsheet") === "1");
+    } catch {
+      /* penyimpanan tidak tersedia */
+    }
+    return () => mq.removeEventListener("change", ubah);
+  }, []);
+  const gantiMode = (v: boolean) => {
+    setModeSheet(v);
+    try {
+      localStorage.setItem("matoer.harian.spreadsheet", v ? "1" : "0");
+    } catch {
+      /* abaikan */
+    }
+  };
   const [rincian, setRincian] = useState<{ tanggal: string; kanal?: string; data?: TrxRincian[]; error?: string } | null>(null);
   const wadah = useRef<HTMLDivElement>(null);
 
@@ -150,17 +180,22 @@ export function TabelHarian({
     const { Workbook } = (await import("exceljs")).default;
     const wb = new Workbook();
     const ws = wb.addWorksheet("Catatan Harian");
-    ws.addRow([`Catatan Harian ${outletNama} ${bulan}`]).font = { bold: true, size: 13 };
-    const kepala = ws.addRow(["Tanggal", ...kolom.map((k) => k.label)]);
-    kepala.font = { bold: true };
-    for (const hh of baris) ws.addRow([hh.tanggal, ...kolom.map((k) => isiSel(hh, k) ?? null)]);
-    ws.addRow(["TOTAL", ...kolom.map((k) => total(k))]).font = { bold: true };
-    ws.columns.forEach((c, i) => {
-      c.width = i === 0 ? 12 : 16;
-      if (i > 0 && kolom[i-1].jenis !== "keterangan") c.numFmt = "#,##0";
-      if (i > 0 && kolom[i-1].jenis === "keterangan") c.width = 48;
+    const tot = isiLembarHarian(
+      ws,
+      `Catatan Harian ${outletNama} ${bulan}`,
+      kolom.map((k) => ({ key: k.key, label: k.label, jenis: k.jenis })),
+      baris.map((hh) => ({ tanggal: hh.tanggal, nilai: kolom.map((k) => { const x = isiSel(hh, k); return x === undefined ? null : (x as number | string | null); }) })),
+    );
+    // kanal yang kolomnya disembunyikan tetap ikut ringkasan laporan (nilai saat ekspor)
+    const tersembunyi: Record<string, number> = {};
+    for (const kk of semuaKolom) if (kk.jenis === "jual" && !tot[kk.key]) tersembunyi[kk.key] = baris.reduce((s2, hh) => s2 + nilai.get(hh.tanggal)![kk.key as KanalHarian].akhir, 0);
+    isiLembarLaporan(wb.addWorksheet("Ringkasan Laporan"), {
+      judul: `Ringkasan Laporan ${outletNama} ${bulan} (rumus dari sheet Catatan Harian)`,
+      total: tot,
+      kanalTersembunyi: tersembunyi,
+      biaya: (kolom.some((k) => k.jenis === "biaya") ? kolom.filter((k) => k.jenis === "biaya") : kolom.filter((k) => k.jenis === "total_biaya")).map((k) => ({ key: k.key, label: k.label })),
+      isian: isianLaporan,
     });
-    ws.views = [{ state: "frozen", xSplit: 1, ySplit: 2 }];
     const blob = new Blob([await wb.xlsx.writeBuffer()], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -200,6 +235,24 @@ export function TabelHarian({
     const delta = baru - sekarang;
     if (!delta) return;
     run(() => simpanKoreksi(outletId, { tanggal: hh.tanggal, kanal: kk.key, jumlah: delta, keterangan: keterangan.trim() || "Penyesuaian akunting" }));
+  };
+
+  /** simpan perubahan Mode Spreadsheet sekaligus: tiap sel = penyesuaian (delta) dengan keterangan, angka POS tetap utuh */
+  const simpanLembar = async (xs: PerubahanSel[]) => {
+    const rencana = xs
+      .map((x) => ({ hh: baris[x.r], kk: kolom[x.c], delta: x.nilai - x.lama }))
+      .filter((x) => x.hh && x.kk?.jenis === "jual" && x.delta);
+    if (!rencana.length) return true;
+    const daftar = rencana.slice(0, 6).map((x) => `${formatTanggal(x.hh.tanggal)} · ${x.kk.label}: ${x.delta > 0 ? "+" : ""}${formatRupiah(x.delta)}`).join("\n");
+    if (!(await tanya(`Simpan ${rencana.length} perubahan sebagai penyesuaian “${ket.trim() || "Penyesuaian akunting"}”?\n${daftar}${rencana.length > 6 ? `\n… dan ${rencana.length - 6} lainnya` : ""}`, { ya: "Simpan semua" }))) return false;
+    run(async () => {
+      for (const x of rencana) {
+        const r = await simpanKoreksi(outletId, { tanggal: x.hh.tanggal, kanal: x.kk.key as KanalHarian, jumlah: x.delta, keterangan: ket.trim() || "Penyesuaian akunting" });
+        if (r.error) return r;
+      }
+      return { ok: `${rencana.length} penyesuaian tersimpan.` };
+    });
+    return true;
   };
 
   // Geser hanya viewport tabel; tanggal, judul, dan total tidak menutupi sel aktif.
@@ -344,6 +397,16 @@ export function TabelHarian({
               ⚙ Atur kolom
             </button>
           )}
+          {layarLebar && (
+            <button
+              type="button"
+              onClick={() => gantiMode(!modeSheet)}
+              aria-pressed={modeSheet}
+              className={`rounded-lg border px-2.5 py-1 text-xs font-semibold ${modeSheet ? "border-kopi-900 bg-kopi-900 text-white" : "border-sky-300 bg-sky-50 text-sky-800"}`}
+            >
+              {modeSheet ? "↩ Tabel biasa" : "📊 Mode Spreadsheet"}
+            </button>
+          )}
           <button type="button" onClick={unduhTabel} className="rounded-lg border border-green-600 px-2.5 py-1 text-xs font-semibold text-green-700">
             ⬇ Excel (tabel ini)
           </button>
@@ -362,6 +425,33 @@ export function TabelHarian({
         </p>
       </section>
 
+      {modeSheet && layarLebar ? (
+        <LembarSpreadsheet
+          kolom={kolom.map((kk) => ({ key: kk.key, label: kk.label, jenis: kk.jenis, bisaEdit: bisaEdit(kk) && !sim, lebar: sus.lebar[kk.key] }))}
+          tanggal={baris.map((hh) => tglPendek(hh.tanggal))}
+          data={baris.map((hh) => kolom.map((kk) => {
+            const x = isiSel(hh, kk);
+            return x === null || x === undefined ? null : typeof x === "number" ? x : typeof x === "string" ? x : Number(x);
+          }))}
+          tanda={baris.map((hh) => kolom.map((kk) => tandaSel(hh, kk)))}
+          total={kolom.map((kk) => total(kk))}
+          keterangan={ket}
+          pending={pending}
+          onPilih={(r, c) => setPos({ r, c })}
+          onBuka={(r, c) => {
+            setPos({ r, c });
+            const hh = baris[r];
+            const kk = kolom[c];
+            if (!hh || !kk) return;
+            if (kk.jenis === "biaya") {
+              const xs = biayaSel.get(`${hh.tanggal}|${kk.key}`) ?? [];
+              if (xs.length === 1) onPengeluaran(hh.tanggal, xs[0]);
+              else onPengeluaran(hh.tanggal);
+            } else bukaRincian(hh.tanggal);
+          }}
+          onSimpan={simpanLembar}
+        />
+      ) : (
       <div ref={wadah} tabIndex={0} onKeyDown={onKey} onPaste={onPaste} className="max-h-[70vh] overflow-auto rounded-2xl border border-matur-200 bg-white shadow-sm outline-none focus:ring-2 focus:ring-matur-200">
         <table className="border-separate border-spacing-0 text-xs">
           <thead>
@@ -494,6 +584,7 @@ export function TabelHarian({
           </tfoot>
         </table>
       </div>
+      )}
       {pending && <p className="text-xs text-stone-500">Menyimpan…</p>}
 
       {atur && (

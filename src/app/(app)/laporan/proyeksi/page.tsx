@@ -1,7 +1,8 @@
 import { sewaBulananLaporan } from "@/lib/sewa-perjanjian";
 import { tglOperasional } from "@/lib/hari-operasional";
 import { notFound } from "next/navigation";
-import { totalBulan, type Manual, type PosHari } from "@/lib/harian";
+import { type Manual, type PosHari } from "@/lib/harian";
+import { ringkasCatatanHarian } from "@/lib/laporan-periksa";
 import { LAPORAN_COLS, type Laporan, type Proyeksi } from "@/lib/laporan";
 import type { Rincian } from "@/lib/skema-actions";
 import { getSession } from "@/lib/session";
@@ -83,7 +84,7 @@ export default async function ProyeksiLaporan({
       .order("periode"),
     supabase
       .from("laporan_bulanan")
-      .select("id")
+      .select("id, pendapatan, diskon")
       .eq("outlet_id", outlet.id)
       .eq("mode", "asli")
       .eq("periode", periode)
@@ -186,15 +187,12 @@ export default async function ProyeksiLaporan({
   // Jangan tampilkan angka parsial bila sumber gagal dimuat (mis. timeout); tampilkan Coba lagi.
   if (titipError || harianError || manualError)
     throw new Error("Data harian laporan belum dapat dimuat.");
-  // angka catatan harian (dashboard platform & koreksi) ikut ke pendapatan awal proyeksi
+  // Pendapatan laporan = TOTAL Catatan Harian per kolom (sumber angka yang sama → pasti sinkron).
+  // Rumus lama proyeksi_laporan tetap dihitung sebagai pembanding (tidak dipakai sebagai angka laporan).
   const p0 = proy as Proyeksi;
   const pos = (harian ?? []) as PosHari[];
-  const sesudah = totalBulan(pos, (manual ?? []) as Manual[]);
-  const tanpa = totalBulan(pos, []);
-  const pendapatan = { ...(p0?.pendapatan ?? {}) };
-  for (const k of Object.keys(sesudah) as (keyof typeof sesudah)[])
-    if (k !== "diskon" && sesudah[k] !== tanpa[k])
-      pendapatan[k] = (pendapatan[k] ?? 0) + sesudah[k] - tanpa[k];
+  const catatan = ringkasCatatanHarian(pos, (manual ?? []) as Manual[]);
+  const pendapatan = { ...catatan.pendapatan };
   const r = (rumus?.rumus_hpp ?? {}) as {
     kiriman_gudang?: boolean;
     titipan?: boolean;
@@ -206,7 +204,7 @@ export default async function ProyeksiLaporan({
     ? {
         ...p0,
         pendapatan,
-        diskon: p0.diskon + sesudah.diskon - tanpa.diskon,
+        diskon: catatan.diskon,
         pembelian:
           r.kiriman_gudang === false ? pembelianTanpaKiriman : p0.pembelian,
       }
@@ -238,6 +236,9 @@ export default async function ProyeksiLaporan({
       proy={proyFinal as Proyeksi}
       sebelum={sebelum}
       sudahTerbit={sekarang?.id ?? null}
+      terbitPendapatan={sekarang ? { pendapatan: sekarang.pendapatan ?? [], diskon: Number(sekarang.diskon ?? 0) } : null}
+      catatan={catatan}
+      rumusLama={p0 ? { pendapatan: p0.pendapatan ?? {}, diskon: Number(p0.diskon ?? 0) } : null}
       kategori={(kb ?? []).map((k) => k.nama)}
       skema={outlet.skema}
       perjanjian={

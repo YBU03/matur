@@ -38,6 +38,8 @@ import {
 } from "@/lib/laporan-internal";
 import { sidikIsianPratinjau } from "@/lib/laporan-pratinjau";
 import type { Rincian } from "@/lib/skema-actions";
+import { periksaLaporan, type CatatanBulan } from "@/lib/laporan-periksa";
+import { PemeriksaanLaporan, sorotIsian } from "./pemeriksaan-laporan";
 
 type Props = {
   draft: DraftInternal | null;
@@ -62,6 +64,12 @@ type Props = {
   proy: Proyeksi;
   sebelum: Laporan | null;
   sudahTerbit: string | null;
+  /** pendapatan versi yang sudah terbit (untuk peringatan bila Catatan Harian berubah sesudah terbit) */
+  terbitPendapatan?: { pendapatan: { nama: string; jumlah: number }[]; diskon: number } | null;
+  /** total sebulan Catatan Harian (sumber angka pendapatan laporan) */
+  catatan?: CatatanBulan | null;
+  /** hasil rumus proyeksi lama, hanya pembanding */
+  rumusLama?: { pendapatan: Record<string, number>; diskon: number } | null;
   kategori: string[];
   skema: { nama: string; persen_sedekah: number; rincian: Rincian[] } | null;
   perjanjian: {
@@ -429,6 +437,10 @@ export function ProyeksiForm(p: Props) {
     kategori,
   ]);
   const h = hitung(l);
+  const periksa = useMemo(
+    () => periksaLaporan(l, { catatan: p.catatan ?? null, wajibSinkron: !manual, adaLaporanSebelum: !!p.sebelum }),
+    [l, p.catatan, manual, p.sebelum],
+  );
   const isianKini = sidikIsianPratinjau({
     isian: {
       pend,
@@ -544,6 +556,12 @@ export function ProyeksiForm(p: Props) {
       try {
         if (!buka) {
           setErr("Tentukan tanggal dan jam pembukaan untuk Mitra.");
+          return;
+        }
+        const blok = periksa.temuan.find((t) => t.tingkat === "error");
+        if (blok) {
+          setErr(`Belum bisa terbit: ${blok.judul}. Lihat panel Pemeriksaan laporan di atas.`);
+          if (blok.sasaran) sorotIsian(blok.sasaran);
           return;
         }
         const v = await salvar();
@@ -736,12 +754,28 @@ export function ProyeksiForm(p: Props) {
         ))}
       </section>
 
+      <PemeriksaanLaporan
+        l={l}
+        hasil={periksa}
+        catatan={p.catatan ?? null}
+        rumusLama={p.rumusLama ?? null}
+        terbit={p.terbitPendapatan ?? null}
+        manual={manual}
+        outletId={p.outletId}
+        bulan={p.bulan}
+        onAmbilUlang={async () =>
+          (await tanya(
+            "Ambil ulang angka pendapatan dari Catatan Harian terbaru? Isian yang belum disimpan dilepas; versi resmi yang sudah terbit tetap aman.",
+          )) && pindah({ sumber: "otomatis", reset: "1" })
+        }
+      />
+
       <section className="rounded-2xl border border-matur-200 bg-white p-4">
         <button
           onClick={() => setLihatHarian(!lihatHarian)}
           className="flex w-full items-center font-bold"
         >
-          <span className="mr-auto">Rekap harian otomatis</span>
+          <span className="mr-auto">Rekap harian otomatis (pembanding POS)</span>
           <span className="text-sm text-matur-700">
             {lihatHarian ? "tutup ▴" : "lihat ▾"}
           </span>
@@ -798,6 +832,7 @@ export function ProyeksiForm(p: Props) {
         </h2>
         <Baris k="Persediaan awal (akhir bulan lalu)">
           <Angka
+            id="isi-awal"
             v={stok.awal}
             onChange={(v) => setStok({ ...stok, awal: v })}
             auto={!!p.sebelum}
@@ -805,6 +840,7 @@ export function ProyeksiForm(p: Props) {
         </Baris>
         <Baris k="Pembelian bahan baku">
           <Angka
+            id="isi-pembelian"
             v={stok.pembelian}
             onChange={(v) => setStok({ ...stok, pembelian: v })}
             auto={!manual}
@@ -831,6 +867,7 @@ export function ProyeksiForm(p: Props) {
         )}
         <Baris k="Persediaan akhir (isi dengan hasil opname)">
           <Angka
+            id="isi-akhir"
             v={stok.akhir}
             onChange={(v) => setStok({ ...stok, akhir: v })}
           />
@@ -865,10 +902,16 @@ export function ProyeksiForm(p: Props) {
         </Baris>
       </section>
 
-      <section className="space-y-1 rounded-2xl border border-matur-200 bg-white p-4">
+      <section id="isi-pendapatan" className="scroll-mt-20 space-y-1 rounded-2xl border border-matur-200 bg-white p-4">
         <h2 className="mb-1 rounded-lg bg-matur-100 px-3 py-1.5 text-sm font-bold uppercase">
           Pendapatan
         </h2>
+        {!manual && p.catatan && (
+          <p className="text-xs text-stone-500">
+            Angka otomatis = TOTAL Catatan Harian per kolom (sama persis). Untuk membetulkan, koreksi di Catatan Harian supaya
+            laporan dan Catatan Harian tetap sama.
+          </p>
+        )}
         {manual ? (
           <div className="space-y-2">
             {manualData.pendapatan.map((r, i) => (
@@ -981,7 +1024,7 @@ export function ProyeksiForm(p: Props) {
         </Baris>
       </section>
 
-      <section className="space-y-1 rounded-2xl border border-matur-200 bg-white p-4">
+      <section id="isi-beban" className="scroll-mt-20 space-y-1 rounded-2xl border border-matur-200 bg-white p-4">
         <h2 className="mb-1 rounded-lg bg-matur-100 px-3 py-1.5 text-sm font-bold uppercase">
           Beban operasional
         </h2>
@@ -1462,8 +1505,10 @@ export function ProyeksiForm(p: Props) {
               pending ||
               p.sim ||
               (!p.skema && !manual) ||
-              (!!p.sudahTerbit && !ganti)
+              (!!p.sudahTerbit && !ganti) ||
+              !periksa.bisaTerbit
             }
+            title={periksa.bisaTerbit ? undefined : "Perbaiki dulu temuan merah di panel Pemeriksaan laporan"}
             onClick={async () =>
               (await tanya(
                 `Setujui laporan ${info.nama_outlet} ${namaBulan(periode)} untuk Mitra sesuai jadwal buka? Pastikan angka sudah diperiksa.`,
@@ -1471,7 +1516,7 @@ export function ProyeksiForm(p: Props) {
             }
             className="rounded-xl bg-matur-700 p-3 font-semibold text-white disabled:opacity-50"
           >
-            {pending ? <><Spinner /> Memproses…</> : "Setujui Terbit ke Mitra"}
+            {pending ? <><Spinner /> Memproses…</> : periksa.bisaTerbit ? "Setujui Terbit ke Mitra" : "🔒 Perbaiki dulu sebelum terbit"}
           </button>
         </div>
         {versi && !p.sim && (
@@ -1516,7 +1561,9 @@ function Angka({
   onChange,
   auto,
   label,
+  id,
 }: {
+  id?: string;
   label?: string;
   v: string;
   onChange: (s: string) => void;
@@ -1530,6 +1577,7 @@ function Angka({
         </span>
       )}
       <input
+        id={id}
         aria-label={label}
         value={v}
         onChange={(e) => onChange(e.target.value)}

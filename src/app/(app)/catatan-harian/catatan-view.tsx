@@ -167,6 +167,7 @@ export function CatatanHarian({
   belanja = [],
   bolehImpor = false,
   susunan = {},
+  isianLaporan = null,
 }: {
   outlets: { id: string; nama: string }[];
   outletId: string;
@@ -185,6 +186,8 @@ export function CatatanHarian({
   belanja?: BelanjaBahan[];
   bolehImpor?: boolean;
   susunan?: Partial<SusunanTabel>;
+  /** isian draft laporan bulan ini (untuk sheet Ringkasan Laporan di ekspor Excel) */
+  isianLaporan?: import("@/lib/ekspor-laporan-harian").IsianLaporanHarian | null;
 }) {
   const router = useRouter();
   const { pindah: keHalaman, memuat: pindahMemuat } = usePindah();
@@ -557,6 +560,7 @@ export function CatatanHarian({
           sim={sim}
           akunting={bolehImpor}
           susunan={susunan}
+          isianLaporan={isianLaporan}
           outletNama={outletNama}
           bulan={bulan}
           pending={pending}

@@ -2,7 +2,9 @@
 
 import { cekReimburse } from "./laporan-reimburse";
 import { revalidatePath } from "next/cache";
-import type { BagiHasil, Baris, Transfer } from "./laporan";
+import type { BagiHasil, Baris, Laporan, Transfer } from "./laporan";
+import { catatanHarianBulan } from "./laporan-catatan";
+import { periksaLaporan } from "./laporan-periksa";
 import { getSession } from "./session";
 import { supabaseServer } from "./supabase/server";
 
@@ -280,6 +282,36 @@ export async function setujuiMitra(
   )
     return { error: "Tidak diizinkan." };
   const db = await supabaseServer();
+  // Pengaman server: laporan dengan angka janggal (HPP minus, laba kotor > penjualan, persediaan awal Rp0,
+  // atau pendapatan otomatis tidak sama dengan Catatan Harian) tidak boleh terbit. Hanya memeriksa, tidak mengubah data.
+  const { data: draft, error: draftError } = await db
+    .from("laporan_internal")
+    .select("snapshot, sumber")
+    .eq("outlet_id", outlet)
+    .eq("periode", periode)
+    .maybeSingle();
+  if (draftError) return { error: "Draft laporan belum dapat diperiksa. Coba lagi." };
+  if (draft?.snapshot) {
+    const { data: lalu } = await db
+      .from("laporan_bulanan")
+      .select("id")
+      .eq("outlet_id", outlet)
+      .eq("mode", "asli")
+      .lt("periode", periode)
+      .is("deleted_at", null)
+      .limit(1);
+    const otomatis = draft.sumber === "otomatis";
+    const ch = await catatanHarianBulan(db, outlet, periode);
+    if ("error" in ch && otomatis) return { error: "Catatan Harian belum dapat dimuat untuk pemeriksaan. Coba lagi." };
+    const hasil = periksaLaporan(draft.snapshot as Laporan, {
+      catatan: "catatan" in ch ? ch.catatan : null,
+      wajibSinkron: otomatis,
+      adaLaporanSebelum: !!lalu?.length,
+    });
+    const blok = hasil.temuan.filter((t) => t.tingkat === "error");
+    if (blok.length)
+      return { error: `Belum bisa terbit: ${blok.map((t) => t.judul).join("; ")}. Perbaiki di panel Pemeriksaan laporan.` };
+  }
   const { data, error } = await db.rpc("setujui_laporan_mitra", {
     p_outlet: outlet,
     p_periode: periode,

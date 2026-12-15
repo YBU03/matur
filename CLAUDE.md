@@ -148,3 +148,5 @@ Loading Akunting 4 Desember: `src/components/memuat.tsx` (Link spinner, PenandaM
 Realtime Broadcast 13 Desember: `postgres_changes` diganti siaran trigger `siar_perubahan` + `src/lib/siaran.ts` (topik privat `t:<tabel>[:outlet|:pengguna|:id]`), publikasi `supabase_realtime` kosong. Jangan pakai postgres_changes lagi. Baca `docs/realtime-broadcast-2026-12-13.md`.
 
 Laporan UHB November & rumus label 15 Desember: laporan resmi UHB Nov terbit dari Excel pemilik; `hitung()` membaca total arsip Excel menurut label baris, bukan alamat sel tetap. Proyeksi bulan pertama (persediaan awal 0/HPP minus) masih menunggu gas. Baca `docs/laporan-uhb-november-2026-12-15.md`.
+
+Laporan sinkron Catatan Harian 15 Desember: pendapatan Proyeksi = TOTAL Catatan Harian per kolom (rumus lama hanya pembanding), pemeriksaan & blokir terbit (persediaan awal 0, HPP minus, beda sinkron draft otomatis) di layar+server, Mode Spreadsheet Jspreadsheet di Catatan Harian (sel POS terkunci, simpan lewat koreksi delta), ekspor Excel 2 sheet berumus. Baca `docs/laporan-sinkron-catatan-harian-2026-12-15.md`.
