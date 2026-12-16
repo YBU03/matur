@@ -366,7 +366,7 @@ export function StokOutletView(p: Props) {
           {error}
         </p>
       )}
-      {tab === "kelola" && <PemeriksaanResep outlet={p.outlet} />}
+      {tab === "kelola" && <PemeriksaanResep outlet={p.outlet} awalanResep={p.pusat ? "/hpp-menu?resep=" : "/menu-varian/"} bolehTitipan={p.pusat} />}
       {tab === "kelola" &&
         (!p.outlet ? (
           <p>Pilih satu outlet untuk mengelola bahan dan stok.</p>

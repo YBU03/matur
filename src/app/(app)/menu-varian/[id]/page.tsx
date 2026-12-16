@@ -21,11 +21,11 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const [{ data: anak }, { data: opsi }, { data: bahan }] = await Promise.all([
     db.from("menu").select("id,kemasan,harga_langsung,harga_ojol,aktif").eq("induk_id", id).is("deleted_at", null).order("harga_langsung"),
     db.from("varian").select("grup,nama,tambahan_harga").eq("menu_id", id).eq("mode", "asli").is("deleted_at", null).order("tambahan_harga").order("nama"),
-    db.from("bahan").select("id,nama,satuan_pakai,harga_pokok").eq("mode", "asli").is("deleted_at", null).order("nama"),
+    db.from("bahan").select("id,nama,satuan_pakai,harga_pokok,satuan_beli,konversi").eq("mode", "asli").is("deleted_at", null).order("nama"),
   ]);
   const { data: resep } = await db
     .from("resep")
-    .select("menu_id,varian_id,bahan_id,takaran")
+    .select("menu_id,varian_id,bahan_id,takaran,satuan_tampil")
     .eq("mode", "asli")
     .is("deleted_at", null)
     .in("menu_id", [id, ...(anak ?? []).map((k) => k.id)]);
@@ -42,7 +42,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       }}
       kemasan={(anak ?? []).map((k) => ({ id: k.id, nama: k.kemasan ?? "", harga_langsung: Number(k.harga_langsung), harga_ojol: Number(k.harga_ojol), aktif: k.aktif }))}
       bahan={(bahan ?? []) as BahanHpp[]}
-      resep={(resep ?? []).filter((r) => !r.varian_id).map((r) => ({ menu_id: r.menu_id, bahan_id: r.bahan_id, takaran: Number(r.takaran) }))}
+      resep={(resep ?? []).filter((r) => !r.varian_id).map((r) => ({ menu_id: r.menu_id, bahan_id: r.bahan_id, takaran: Number(r.takaran), satuan_tampil: r.satuan_tampil }))}
       opsi={(opsi ?? []).filter((o) => ["Gula", "Extra", "Suhu", "Ukuran"].includes(o.grup)).map((o) => ({ grup: o.grup as GrupOpsi, nama: o.nama, tambahan_harga: Number(o.tambahan_harga) }))}
     />
   );

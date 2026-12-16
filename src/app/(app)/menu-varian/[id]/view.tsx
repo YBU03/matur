@@ -10,7 +10,7 @@ import { GRUP_OPSI, MULTI_OPSI, SARAN, cekVarian, type GrupOpsi, type KemasanInp
 import { EditorResep } from "@/components/editor-resep";
 import { hppResep, marginPersen, nadaMargin, type BahanHpp } from "@/lib/hpp-live";
 
-type ResepDasar = { menu_id: string; bahan_id: string; takaran: number };
+type ResepDasar = { menu_id: string; bahan_id: string; takaran: number; satuan_tampil?: string | null };
 const WARNA = { hijau: "bg-emerald-100 text-emerald-800", kuning: "bg-amber-100 text-amber-800", merah: "bg-red-100 text-red-700" };
 
 type Menu = { id: string; nama: string; harga_langsung: number; harga_ojol: number; foto_url: string | null; kategori: string | null };

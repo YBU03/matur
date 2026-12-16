@@ -1,14 +1,21 @@
 "use client";
-import { PETUNJUK_DESIMAL_BAHAN, jumlahBahanTertulis } from "@/lib/keterangan-jumlah-bahan";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { formatRupiah } from "@/lib/format";
 import { simpanResep } from "@/lib/menu-varian-actions";
 import { hppResep, marginPersen, nadaMargin, type BahanHpp } from "@/lib/hpp-live";
+import { bacaAngka, cekTakaran, dariDasar, faktorSatuan, keDasar, opsiSatuan } from "@/lib/satuan-takaran";
 
 const WARNA = { hijau: "bg-emerald-100 text-emerald-800", kuning: "bg-amber-100 text-amber-800", merah: "bg-red-100 text-red-700" };
+const ang = (n: number) => n.toLocaleString("id-ID", { maximumFractionDigits: 3 });
 
-/** Modal ubah resep dasar satu menu/kemasan; HPP & margin dihitung langsung dari harga bahan saat ini. */
+type Baris = { bahan_id: string; isi: string; satuan: string; batch?: { total: string; porsi: string } };
+
+/**
+ * Modal ubah resep dasar satu menu/kemasan. Takaran boleh diketik dalam satuan apa pun yang cocok
+ * (gram/kg/ml/liter/sdm/pcs/pack…); sistem mengubahnya ke satuan stok bahan sebelum disimpan.
+ * HPP & margin dihitung langsung dari harga bahan saat ini.
+ */
 export function EditorResep({
   menu,
   awal,
@@ -16,25 +23,56 @@ export function EditorResep({
   onTutup,
 }: {
   menu: { id: string; nama: string; harga_langsung: number; harga_ojol: number };
-  awal: { bahan_id: string; takaran: number }[];
+  awal: { bahan_id: string; takaran: number; satuan_tampil?: string | null }[];
   bahan: BahanHpp[];
   onTutup: () => void;
 }) {
   const router = useRouter();
   const [busy, start] = useTransition();
-  const [rows, setRows] = useState(awal.map((r) => ({ bahan_id: r.bahan_id, isi: String(r.takaran).replace(".", ",") })));
+  const peta = new Map(bahan.map((b) => [b.id, b]));
+  const [rows, setRows] = useState<Baris[]>(() =>
+    awal.map((r) => {
+      const b = peta.get(r.bahan_id);
+      const satuan = r.satuan_tampil && b ? r.satuan_tampil : (b?.satuan_pakai ?? "");
+      return { bahan_id: r.bahan_id, satuan, isi: dariDasar(Number(r.takaran), b ? faktorSatuan(b, satuan) : 1) };
+    }),
+  );
   const [cari, setCari] = useState("");
   const [err, setErr] = useState("");
-  const peta = new Map(bahan.map((b) => [b.id, b]));
-  const valid = rows.map((r) => ({ bahan_id: r.bahan_id, takaran: Number(r.isi.replace(",", ".")) }));
+
+  const dasar = (r: Baris) => {
+    const b = peta.get(r.bahan_id);
+    const n = bacaAngka(r.isi);
+    return Number.isFinite(n) ? keDasar(n, b ? faktorSatuan(b, r.satuan) : 1) : NaN;
+  };
+  const valid = rows.map((r) => {
+    const b = peta.get(r.bahan_id);
+    return { bahan_id: r.bahan_id, takaran: dasar(r), satuan: b && r.satuan !== b.satuan_pakai ? r.satuan : null };
+  });
   const hpp = hppResep(valid.filter((r) => r.takaran > 0), peta);
   const mDine = marginPersen(menu.harga_langsung, hpp);
   const mOjol = marginPersen(menu.harga_ojol, hpp);
   const pilihan = bahan.filter((b) => !rows.some((r) => r.bahan_id === b.id) && b.nama.toLowerCase().includes(cari.toLowerCase()));
-  const dirty = JSON.stringify(valid) !== JSON.stringify(awal.map((r) => ({ bahan_id: r.bahan_id, takaran: Number(r.takaran) })));
+  const dirty =
+    JSON.stringify(valid) !==
+    JSON.stringify(awal.map((r) => ({ bahan_id: r.bahan_id, takaran: Number(r.takaran), satuan: r.satuan_tampil && r.satuan_tampil !== peta.get(r.bahan_id)?.satuan_pakai ? r.satuan_tampil : null })));
+  const ubah = (i: number, p: Partial<Baris>) => setRows(rows.map((x, n) => (n === i ? { ...x, ...p } : x)));
+
+  const gantiSatuan = (i: number, satuan: string) => {
+    const r = rows[i];
+    const b = peta.get(r.bahan_id);
+    if (!b) return;
+    const t = dasar(r);
+    // angka ikut dikonversi supaya jumlahnya tetap sama, hanya cara menulisnya yang berubah
+    ubah(i, { satuan, isi: Number.isFinite(t) && r.isi.trim() ? dariDasar(t, faktorSatuan(b, satuan)) : r.isi });
+  };
 
   const simpan = () => {
-    if (valid.some((r) => !(r.takaran > 0) || r.takaran > 1_000_000)) return setErr("Takaran setiap bahan wajib lebih dari 0.");
+    const salah = valid.findIndex((r) => !(r.takaran > 0) || r.takaran > 1_000_000);
+    if (salah >= 0) {
+      const b = peta.get(valid[salah].bahan_id);
+      return setErr(`Takaran ${b?.nama ?? "bahan"} belum benar. Isi angka lebih dari 0 (paling kecil 0,001 ${b?.satuan_pakai ?? ""}).`);
+    }
     setErr("");
     start(async () => {
       try {
@@ -56,42 +94,78 @@ export function EditorResep({
         <div className="flex items-start gap-3 border-b border-stone-100 p-4 sm:p-5">
           <div className="min-w-0 flex-1">
             <h2 className="text-lg font-extrabold text-kopi-900">🧾 Resep · {menu.nama}</h2>
-            <p className="text-xs text-stone-500">Takaran dalam satuan pakai (gram, ml, pcs). Dipakai POS untuk memotong stok dan menghitung HPP setiap penjualan.</p>
+            <p className="text-xs text-stone-500">Takaran untuk 1 porsi terjual. Pilih satuan yang paling mudah (gram, kg, ml, liter, sdm, pcs, pack…); sistem mengubahnya otomatis ke satuan stok untuk potong stok & HPP.</p>
           </div>
           <button type="button" onClick={onTutup} disabled={busy} aria-label="Tutup" className="rounded-full px-2 text-xl text-stone-400 hover:text-stone-700">
             ✕
           </button>
         </div>
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 sm:p-5">
-          <p className="rounded-lg bg-sky-50 p-3 text-xs text-sky-900">{PETUNJUK_DESIMAL_BAHAN} Takaran di bawah berlaku per 1 menu terjual.</p>
           {!rows.length && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Belum ada bahan. Tanpa resep, penjualan menu ini tidak memotong stok dan HPP-nya Rp 0.</p>}
           <ul className="space-y-2">
             {rows.map((r, i) => {
               const b = peta.get(r.bahan_id);
-              const t = Number(r.isi.replace(",", "."));
+              const t = dasar(r);
+              const opsi = b ? opsiSatuan(b) : [];
+              const beda = b && r.satuan !== b.satuan_pakai;
+              const peringatan = b && t > 0 ? cekTakaran(t, b) : null;
+              const biaya = t > 0 ? t * Number(b?.harga_pokok ?? 0) : 0;
               return (
-                <li key={r.bahan_id} className="grid grid-cols-[minmax(0,1fr)_7.5rem_auto] items-center gap-2 rounded-xl border border-matur-100 bg-matur-50/40 px-3 py-2">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-kopi-900">{b?.nama ?? "Bahan dihapus"}</p>
-                    <p className="text-[11px] text-stone-500">
-                      {b?.harga_pokok ? `${formatRupiah(Number(b.harga_pokok))}/${b.satuan_pakai}` : "HPP bahan belum ada"} · biaya <b className="text-kopi-800">{formatRupiah(t > 0 ? t * Number(b?.harga_pokok ?? 0) : 0)}</b>
-                    </p>
-                    {b && r.isi.trim() && Number.isFinite(t) && <p className="mt-1 text-xs text-kopi-800">Pemakaian resep: {jumlahBahanTertulis(t, b.satuan_pakai)} per 1 menu.</p>}
+                <li key={r.bahan_id} className="rounded-xl border border-matur-100 bg-matur-50/40 px-3 py-2">
+                  <div className="flex items-start gap-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-kopi-900">{b?.nama ?? "Bahan dihapus"}</p>
+                      <p className="text-[11px] text-stone-500">
+                        {b?.harga_pokok ? `${formatRupiah(Number(b.harga_pokok))}/${b.satuan_pakai}` : "HPP bahan belum ada"} · biaya <b className="text-kopi-800">{formatRupiah(biaya)}</b>
+                      </p>
+                    </div>
+                    <button type="button" aria-label={"Hapus " + (b?.nama ?? "bahan")} onClick={() => setRows(rows.filter((_, n) => n !== i))} className="rounded-lg px-2 py-1 text-sm font-semibold text-red-600 hover:bg-red-50">
+                      ✕
+                    </button>
                   </div>
-                  <label className="relative block">
-                    <span className="sr-only">Takaran {b?.nama}</span>
-                    <input
-                      inputMode="decimal"
-                      value={r.isi}
-                      placeholder="0"
-                      onChange={(e) => setRows(rows.map((x, n) => (n === i ? { ...x, isi: e.target.value.replace(/[^0-9.,]/g, "") } : x)))}
-                      className={`w-full rounded-lg border bg-white py-1.5 pl-2 pr-9 text-right text-sm tabular-nums outline-none focus:border-matur-500 ${t > 0 ? "border-matur-200" : "border-red-300"}`}
-                    />
-                    <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[11px] text-stone-400">{b?.satuan_pakai}</span>
-                  </label>
-                  <button type="button" aria-label={"Hapus " + (b?.nama ?? "bahan")} onClick={() => setRows(rows.filter((_, n) => n !== i))} className="rounded-lg px-2 py-1 text-sm font-semibold text-red-600 hover:bg-red-50">
-                    ✕
-                  </button>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                    <label className="block w-28">
+                      <span className="sr-only">Takaran {b?.nama}</span>
+                      <input
+                        inputMode="decimal"
+                        value={r.isi}
+                        placeholder="0"
+                        onChange={(e) => ubah(i, { isi: e.target.value.replace(/[^0-9.,]/g, "") })}
+                        className={`w-full rounded-lg border bg-white px-2 py-1.5 text-right text-sm tabular-nums outline-none focus:border-matur-500 ${t > 0 ? "border-matur-200" : "border-red-300"}`}
+                      />
+                    </label>
+                    <select aria-label={"Satuan " + (b?.nama ?? "")} value={r.satuan} onChange={(e) => gantiSatuan(i, e.target.value)} className="rounded-lg border border-matur-200 bg-white px-2 py-1.5 text-sm">
+                      {opsi.map((o) => (
+                        <option key={o.satuan} value={o.satuan}>{o.label}</option>
+                      ))}
+                    </select>
+                    <button type="button" onClick={() => ubah(i, { batch: r.batch ? undefined : { total: "", porsi: "" } })} className="rounded-lg border border-dashed border-matur-300 px-2 py-1.5 text-xs font-semibold text-matur-700 hover:bg-white">
+                      🧮 Dari 1 batch
+                    </button>
+                  </div>
+                  {r.batch && (
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5 rounded-lg bg-white p-2 text-xs">
+                      Total
+                      <input inputMode="decimal" value={r.batch.total} onChange={(e) => ubah(i, { batch: { ...r.batch!, total: e.target.value.replace(/[^0-9.,]/g, "") } })} className="w-20 rounded border px-1.5 py-1 text-right tabular-nums" placeholder="300" />
+                      {r.satuan} untuk
+                      <input inputMode="numeric" value={r.batch.porsi} onChange={(e) => ubah(i, { batch: { ...r.batch!, porsi: e.target.value.replace(/[^0-9]/g, "") } })} className="w-16 rounded border px-1.5 py-1 text-right tabular-nums" placeholder="25" />
+                      porsi
+                      <button
+                        type="button"
+                        disabled={!(bacaAngka(r.batch.total) > 0 && Number(r.batch.porsi) > 0)}
+                        onClick={() => ubah(i, { isi: dariDasar(bacaAngka(r.batch!.total) / Number(r.batch!.porsi), 1), batch: undefined })}
+                        className="rounded bg-kopi-900 px-2 py-1 font-semibold text-white disabled:opacity-40"
+                      >
+                        Pakai = {bacaAngka(r.batch.total) > 0 && Number(r.batch.porsi) > 0 ? ang(bacaAngka(r.batch.total) / Number(r.batch.porsi)) : "…"} per porsi
+                      </button>
+                    </div>
+                  )}
+                  {b && t > 0 && (
+                    <p className="mt-1 text-xs text-kopi-800">
+                      = <b>{ang(t)} {b.satuan_pakai}</b> dipotong dari stok per porsi{beda ? ` (diketik ${r.isi} ${r.satuan})` : ""}.
+                    </p>
+                  )}
+                  {peringatan && <p className="mt-1 rounded bg-amber-50 px-2 py-1 text-[11px] text-amber-900">⚠️ {peringatan}</p>}
                 </li>
               );
             })}
@@ -101,7 +175,7 @@ export function EditorResep({
             <input value={cari} onChange={(e) => setCari(e.target.value)} placeholder="🔎 Cari bahan…" className="mt-2 w-full rounded-lg border border-matur-200 px-3 py-2 text-sm outline-none focus:border-matur-500" />
             <div className="mt-2 flex max-h-48 flex-wrap gap-1.5 overflow-y-auto">
               {pilihan.map((b) => (
-                <button key={b.id} type="button" onClick={() => (setRows([...rows, { bahan_id: b.id, isi: "" }]), setCari(""))} className="rounded-full border border-matur-200 bg-white px-3 py-1.5 text-xs font-semibold text-kopi-800 hover:bg-matur-50">
+                <button key={b.id} type="button" onClick={() => (setRows([...rows, { bahan_id: b.id, isi: "", satuan: b.satuan_pakai }]), setCari(""))} className="rounded-full border border-matur-200 bg-white px-3 py-1.5 text-xs font-semibold text-kopi-800 hover:bg-matur-50">
                   {b.nama} <span className="font-normal text-stone-400">/{b.satuan_pakai}</span>
                 </button>
               ))}
@@ -133,7 +207,7 @@ export function EditorResep({
               Batal
             </button>
           </div>
-          <p className="text-center text-[11px] text-stone-400">Tulis takaran tanpa titik ribuan; koma atau titik dipakai untuk desimal (mis. 18,5).</p>
+          <p className="text-center text-[11px] text-stone-400">Koma atau titik untuk desimal (mis. 18,5). Contoh: 4,48 gram bisa ditulis 0,007 pack — hasilnya sama. Berlaku untuk penjualan berikutnya.</p>
         </div>
       </div>
     </div>

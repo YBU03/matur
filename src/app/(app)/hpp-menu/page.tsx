@@ -8,10 +8,11 @@ import { TambahHpp } from "./tambah-hpp";
 import { PilihMenu } from "./pilih-menu";
 import { DaftarHpp, type Hpp, type MenuHpp } from "./daftar-hpp";
 import { hppResep, marginPersen, type BahanHpp, type BarisResep } from "@/lib/hpp-live";
+import { PemeriksaanResep } from "../stok/outlet/pemeriksaan-resep";
 
 
 // HPP per menu: dihitung live dari resep POS × HPP bahan; data file HPP RUMA tetap sebagai referensi
-export default async function HppMenu({searchParams}:{searchParams:Promise<{outlet?:string}>}) {
+export default async function HppMenu({searchParams}:{searchParams:Promise<{outlet?:string;resep?:string}>}) {
   const s = await getSession();
   if (!s?.active || !["owner", "admin_pusat", "admin_gudang", "finance", "hrd"].includes(s.active.role)) notFound();
   const bisaUbah = true;
@@ -23,9 +24,9 @@ export default async function HppMenu({searchParams}:{searchParams:Promise<{outl
   const [{ data: h }, { data: m }, { data: bahan }, { data: kategori }, { data: resep }] = await Promise.all([
     supabase.from("hpp_menu").select("id, menu_id, nama_hpp, seri, komponen, total_hpp, harga_jual").is("deleted_at", null),
     supabase.from("menu").select("id, nama, harga_langsung, harga_ojol, titipan, harga_titip, aktif, outlet_id, induk_id, kemasan, kategori_menu(nama, urutan), urutan").eq("mode", "asli").is("deleted_at", null).order("urutan").order("nama"),
-    supabase.from("bahan").select("id, nama, satuan_pakai, harga_pokok").eq("mode", "asli").is("deleted_at", null).order("nama"),
+    supabase.from("bahan").select("id, nama, satuan_pakai, harga_pokok, satuan_beli, konversi").eq("mode", "asli").is("deleted_at", null).order("nama"),
     supabase.from("kategori_menu").select("id, nama").is("deleted_at", null).order("nama"),
-    supabase.from("resep").select("menu_id, varian_id, bahan_id, takaran").eq("mode", "asli").is("deleted_at", null),
+    supabase.from("resep").select("menu_id, varian_id, bahan_id, takaran, satuan_tampil").eq("mode", "asli").is("deleted_at", null),
   ]);
   const hpp = (h ?? []) as Hpp[];
   const menus = ((m ?? []).filter(x=>!outlet||x.outlet_id===outlet.id||(!x.outlet_id&&outlet.katalog_bersama))) as unknown as MenuHpp[];
@@ -47,7 +48,7 @@ export default async function HppMenu({searchParams}:{searchParams:Promise<{outl
 
   return (
     <div className="space-y-4">
-      <HeaderHalaman judul="HPP Menu" ikon="☕" keterangan="HPP live dari resep yang dipakai POS × HPP bahan terbaru (ikut pembelian Gudang), beserta harga jual dan margin. Edit HPP titipan atau resep langsung melalui tombol Edit HPP. Berlaku untuk transaksi berikutnya.">
+      <HeaderHalaman judul="Resep & HPP Menu" ikon="☕" keterangan="Resep (takaran bahan per porsi) dan HPP live dari resep POS × HPP bahan terbaru, beserta harga jual dan margin. Takaran bisa diketik dalam gram, kg, ml, liter, sdm, pcs, atau pack. Edit lewat tombol Edit HPP; berlaku untuk transaksi berikutnya.">
         <ChipHeader>{hpp.length} data HPP</ChipHeader>
         {lepas.length > 0 && <ChipHeader>⚠️ {lepas.length} belum terhubung</ChipHeader>}
       </HeaderHalaman>
@@ -78,7 +79,9 @@ export default async function HppMenu({searchParams}:{searchParams:Promise<{outl
         </section>
       )}
 
-      <DaftarHpp menus={menus} hpp={hpp.filter((x) => x.menu_id)} resep={rs} bahan={bh} opsi={opsi} bisaUbah={bisaUbah} kelolaMenu={kelolaMenu} />
+      <PemeriksaanResep outlet={null} awalanResep="/hpp-menu?resep=" bolehTitipan />
+
+      <DaftarHpp key={sp.resep ?? ""} bukaResep={sp.resep} menus={menus} hpp={hpp.filter((x) => x.menu_id)} resep={rs} bahan={bh} opsi={opsi} bisaUbah={bisaUbah} kelolaMenu={kelolaMenu} />
     </div>
   );
 }

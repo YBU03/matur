@@ -14,6 +14,10 @@ vi.mock("@/lib/stok-outlet-actions", () => ({
   cekResepMenu: vi.fn(async () => ({ data: { tanpa_resep: [], titipan_tanpa_barang: [], bahan_tak_terpakai: [], takaran_janggal: [], bahan_terhapus: [], hari: 30 } })),
   kartuStokHarian: vi.fn(async () => ({ data: { bahan: [], hari: [] } })),
 }));
+vi.mock("@/lib/titipan-actions", () => ({
+  jadikanTitipan: vi.fn(),
+  daftarProdusenTitipan: vi.fn(async () => []),
+}));
 let host: HTMLDivElement, root: Root;
 beforeEach(() => {
   (

@@ -91,3 +91,20 @@ export async function catatTitipanBanyak(
   revalidatePath("/titipan");
   return { ok: `${isi.length} catatan titipan tersimpan.` };
 }
+
+/** Menu tanpa bahan (donat, croissant, merchandise) → produk titipan dengan satu barang titipan; resep lama diarsipkan. */
+export async function jadikanTitipan(menuId: string, harga: number, produsenId: string | null, kelompok: "dessert" | "snack" | "lain", satuan: string): Promise<Hasil> {
+  if (!Number.isFinite(harga) || harga < 0 || harga > 100_000_000) return { error: "Isi harga produsen per satuan (0 s.d. 100 juta)." };
+  const supabase = await supabaseServer();
+  const { data, error } = await supabase.rpc("jadikan_titipan", { p_menu: menuId, p_harga: Math.round(harga), p_produsen: produsenId || null, p_kelompok: kelompok, p_satuan: satuan.trim() || "pcs" });
+  if (error) return { error: error.message };
+  for (const path of ["/hpp-menu", "/titipan", "/stok/outlet", "/kasir/pos", "/pos"]) revalidatePath(path);
+  return { ok: (data as { ok?: string } | null)?.ok ?? "Menu menjadi titipan." };
+}
+
+/** Daftar produsen titipan aktif untuk pilihan di dialog. */
+export async function daftarProdusenTitipan(): Promise<{ id: string; nama: string }[]> {
+  const supabase = await supabaseServer();
+  const { data } = await supabase.from("produsen_titipan").select("id,nama").is("deleted_at", null).order("nama");
+  return (data ?? []) as { id: string; nama: string }[];
+}

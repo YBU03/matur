@@ -87,6 +87,8 @@ export type CekResep = {
   bahan_tak_terpakai: { bahan_id: string; nama: string; satuan: string; kategori: string | null }[];
   takaran_janggal: { menu_id: string; menu: string; bahan: string; takaran: number; satuan: string }[];
   bahan_terhapus: { menu_id: string; menu: string; bahan: string; takaran: number; satuan: string; pengganti: string | null }[];
+  titipan_tanpa_harga?: { menu_id: string; nama: string; harga_jual: number }[];
+  harga_janggal?: { bahan_id: string; nama: string; satuan: string; harga_pokok: number; acuan: number; satuan_beli: string; konversi: number }[];
   hari: number;
 };
 /** Pemeriksaan kelengkapan resep: menu terjual yang tidak mengurangi bahan, bahan tak terpakai, takaran janggal. Hanya baca. */
