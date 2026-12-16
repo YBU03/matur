@@ -8,6 +8,9 @@ import { useMemo, useRef, useState, useTransition } from "react";
 import { minta, tanya } from "@/components/dialog-tanya";
 import { Badge, BarisAngka, Kartu, KartuAngka, Kosong, isian, tabKelas, tabel, tombolAksi } from "@/components/ui-halaman";
 import { formatRupiah } from "@/lib/format";
+import { EditCatatan, JENIS, angka, bertanda, hariIni, tglPendek, type Jenis, type RiwayatBarang } from "./titipan-umum";
+import { TabelHarianTitipan } from "./tabel-harian-titipan";
+import { daftarTanggal, susunHarian, type DataHarianTitipan } from "@/lib/titipan-harian";
 import { catatTitipan, catatTitipanBanyak, hapusBarangTitipan, hapusTitipan, simpanBarangTitipan, simpanIsiTitipan, ubahTitipan, type BarangTitipanInput } from "@/lib/titipan-actions";
 
 export type BarangTitipan = { id: string; nama: string; kelompok: "dessert" | "snack" | "lain"; satuan: string; harga: number; produsen: string | null; keterangan: string | null; aktif: boolean; urutan: number };
@@ -16,34 +19,24 @@ export type RekapBarang = {
   barang_id: string; nama: string; kelompok: string; satuan: string; harga: number; produsen: string; keterangan: string | null; aktif: boolean;
   awal: number; masuk: number; keluar: number; terjual: number; sisa: number; tagihan: number; asal: { menu: string; porsi: number; jumlah: number }[];
 };
-export type RiwayatBarang = { id: string; menu_id: string | null; barang_id: string | null; tanggal: string; qty: number; jenis?: string; catatan: string | null; nama_pembuat: string | null; created_at: string };
-type Jenis = "masuk" | "retur" | "rusak" | "koreksi";
+export type { RiwayatBarang } from "./titipan-umum";
 type Hasil = { error?: string; ok?: string };
 
 const KELOMPOK: Record<string, string> = { dessert: "🍰 Dessert", snack: "🍟 Snack", lain: "📦 Lainnya" };
-const JENIS: { v: Jenis; label: string; nada: "hijau" | "kuning" | "merah" | "biru" }[] = [
-  { v: "masuk", label: "Barang masuk", nada: "hijau" },
-  { v: "retur", label: "Retur ke produsen", nada: "kuning" },
-  { v: "rusak", label: "Rusak / tidak layak jual", nada: "merah" },
-  { v: "koreksi", label: "Koreksi (+/−)", nada: "biru" },
-];
-const angka = (n: number) => (Number(n ?? 0) || 0).toLocaleString("id-ID", { maximumFractionDigits: 2 });
-const hariIni = () => new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
-const tglPendek = (t: string) => new Date(t + "T00:00:00").toLocaleDateString("id-ID", { weekday: "short", day: "2-digit", month: "short" });
-const bertanda = (j: Jenis, q: string) => (j === "retur" || j === "rusak" ? -Math.abs(Number(q)) : Number(q));
 
 export function TitipanBarangView({
-  outletId, outletNama = "", awal, akhir, bolehAtur, barang, rekap, isi, menu, riwayat,
+  outletId, outletNama = "", awal, akhir, bolehAtur, barang, rekap, isi, menu, riwayat, harian = null,
 }: {
   outletId: string; outletNama?: string; awal: string; akhir: string; bolehAtur: boolean;
   barang: BarangTitipan[]; rekap: RekapBarang[]; isi: IsiTitipan[];
   menu: { id: string; nama: string; produsen: string | null; harga_titip: number }[];
   riwayat: RiwayatBarang[];
+  harian?: DataHarianTitipan | null;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<Hasil | null>(null);
-  const [tab, setTab] = useState<"rekap" | "atur" | "riwayat">("rekap");
+  const [tab, setTab] = useState<"rekap" | "harian" | "atur" | "riwayat">("rekap");
   const [cari, setCari] = useState("");
   const [fKelompok, setFKelompok] = useState("");
   const aktif = barang.filter((b) => b.aktif);
@@ -69,7 +62,7 @@ export function TitipanBarangView({
   const sel = infoBarang.get(f.barang);
   const [modal, setModal] = useState<"nota" | "fisik" | null>(null);
   const [unduh, setUnduh] = useState("");
-  const dataEkspor = () => ({ outlet: outletNama, awal, akhir, rekap, riwayat, barang, namaMenu });
+  const dataEkspor = () => ({ outlet: outletNama, awal, akhir, rekap, riwayat, barang, namaMenu, harian, hariIni: hariIni() });
   const ekspor = async (jenis: "pdf" | "xlsx") => {
     setUnduh(jenis);
     try {
@@ -96,6 +89,7 @@ export function TitipanBarangView({
         {(
           [
             ["rekap", "📦 Rekap per barang"],
+            ["harian", "📅 Per tanggal"],
             ["atur", "🧩 Barang & isi menu"],
             ["riwayat", `🗒 Riwayat (${riwayat.length})`],
           ] as const
@@ -129,8 +123,8 @@ export function TitipanBarangView({
           simpan={(tgl, catatan, items) => jalankan(() => catatTitipanBanyak(outletId, tgl, items.map((x) => ({ ...x, jenis: "masuk" as const, catatan }))), () => setModal(null))} />
       )}
       {modal === "fisik" && (
-        <SesuaikanStok rekap={rekap.filter((r) => r.aktif)} akhir={akhir} pending={pending} tutup={() => setModal(null)}
-          simpan={(items) => jalankan(() => catatTitipanBanyak(outletId, akhir > hariIni() ? hariIni() : akhir, items.map((x) => ({ ...x, jenis: "koreksi" as const }))), () => setModal(null))} />
+        <SesuaikanStok rekap={rekap.filter((r) => r.aktif)} awal={awal} akhir={akhir} harian={harian} pending={pending} tutup={() => setModal(null)}
+          simpan={(tgl, items) => jalankan(() => catatTitipanBanyak(outletId, tgl, items.map((x) => ({ ...x, jenis: "koreksi" as const }))), () => setModal(null))} />
       )}
 
       {tab === "rekap" && (
@@ -236,6 +230,10 @@ export function TitipanBarangView({
         </>
       )}
 
+      {tab === "harian" && (
+        <TabelHarianTitipan outletId={outletId} awal={awal} akhir={akhir} barang={barang} harian={harian} riwayat={riwayat} q={q} fKelompok={fKelompok} pending={pending} jalankan={jalankan} setMsg={setMsg} />
+      )}
+
       {tab === "riwayat" && (
         <RiwayatTitipan riwayat={riwayat} q={q} fKelompok={fKelompok} infoBarang={infoBarang} namaMenu={namaMenu} pending={pending} jalankan={jalankan} setMsg={setMsg} />
       )}
@@ -252,13 +250,32 @@ function RiwayatTitipan({
   pending: boolean; jalankan: (fn: () => Promise<Hasil>, sukses?: () => void) => void; setMsg: (m: Hasil | null) => void;
 }) {
   const [edit, setEdit] = useState<RiwayatBarang | null>(null);
+  const [fJenis, setFJenis] = useState("");
+  const [fBarang, setFBarang] = useState("");
   const tampil = riwayat.filter((r) => {
     const b = r.barang_id ? infoBarang.get(r.barang_id) : undefined;
     if (fKelompok && b?.kelompok !== fKelompok) return false;
+    if (fJenis && (r.jenis ?? "masuk") !== fJenis) return false;
+    if (fBarang && r.barang_id !== fBarang) return false;
     return !q || `${b?.nama ?? namaMenu.get(r.menu_id ?? "") ?? ""} ${r.catatan ?? ""} ${r.nama_pembuat ?? ""} ${r.jenis ?? ""}`.toLowerCase().includes(q);
   });
   return (
-    <Kartu judul="Riwayat pergerakan" keterangan={`${tampil.length} dari ${riwayat.length} catatan`}>
+    <Kartu
+      judul="Riwayat pergerakan"
+      keterangan={`${tampil.length} dari ${riwayat.length} catatan${fJenis === "masuk" ? ` · total masuk ${angka(tampil.reduce((n, r) => n + Number(r.qty), 0))}` : ""}`}
+      aksi={
+        <span className="flex flex-wrap gap-1.5">
+          <select value={fJenis} onChange={(e) => setFJenis(e.target.value)} className={isian} aria-label="Filter jenis">
+            <option value="">Semua jenis</option>
+            {JENIS.map((j) => <option key={j.v} value={j.v}>{j.label}</option>)}
+          </select>
+          <select value={fBarang} onChange={(e) => setFBarang(e.target.value)} className={`${isian} max-w-44`} aria-label="Filter barang">
+            <option value="">Semua barang</option>
+            {[...infoBarang.values()].map((b) => <option key={b.id} value={b.id}>{b.nama}</option>)}
+          </select>
+        </span>
+      }
+    >
       {!tampil.length ? (
         <Kosong ikon="🗒️" judul={riwayat.length ? "Tidak ada catatan yang cocok" : "Belum ada catatan di periode ini"} />
       ) : (
@@ -301,31 +318,6 @@ function RiwayatTitipan({
       {edit && <EditCatatan data={edit} satuan={edit.barang_id ? infoBarang.get(edit.barang_id)?.satuan ?? "pcs" : "porsi"} pending={pending} tutup={() => setEdit(null)}
         simpan={(v) => jalankan(() => ubahTitipan(edit.id, bertanda(v.jenis, v.qty), v.tanggal, v.jenis, v.catatan), () => setEdit(null))} />}
     </Kartu>
-  );
-}
-
-function EditCatatan({ data, satuan, pending, tutup, simpan }: { data: RiwayatBarang; satuan: string; pending: boolean; tutup: () => void; simpan: (v: { qty: string; tanggal: string; jenis: Jenis; catatan: string }) => void }) {
-  const [v, setV] = useState({ qty: String(Math.abs(data.qty)), tanggal: data.tanggal, jenis: (data.jenis ?? "masuk") as Jenis, catatan: data.catatan ?? "" });
-  const [minus, setMinus] = useState(data.qty < 0 && (data.jenis ?? "masuk") === "koreksi");
-  return (
-    <div role="dialog" aria-modal className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={(e) => e.target === e.currentTarget && tutup()}>
-      <div className="w-full max-w-md space-y-3 rounded-2xl bg-white p-5 shadow-xl">
-        <h3 className="text-lg font-bold text-kopi-900">✏️ Edit catatan titipan</h3>
-        <div className="grid grid-cols-2 gap-2">
-          <select value={v.jenis} onChange={(e) => setV({ ...v, jenis: e.target.value as Jenis })} className={`${isian} col-span-2`}>
-            {JENIS.map((j) => <option key={j.v} value={j.v}>{j.label}</option>)}
-          </select>
-          <label className="text-xs text-stone-500">Jumlah ({satuan})<input value={v.qty} onChange={(e) => setV({ ...v, qty: e.target.value.replace(/[^\d]/g, "") })} inputMode="numeric" className={`${isian} mt-1 w-full`} /></label>
-          <label className="text-xs text-stone-500">Tanggal<input type="date" max={hariIni()} value={v.tanggal} onChange={(e) => setV({ ...v, tanggal: e.target.value })} className={`${isian} mt-1 w-full`} /></label>
-          {v.jenis === "koreksi" && <label className="col-span-2 flex items-center gap-2 text-sm"><input type="checkbox" checked={minus} onChange={(e) => setMinus(e.target.checked)} /> Koreksi mengurangi stok (−)</label>}
-          <input value={v.catatan} onChange={(e) => setV({ ...v, catatan: e.target.value })} placeholder="catatan" className={`${isian} col-span-2`} />
-        </div>
-        <div className="flex gap-2">
-          <button onClick={tutup} className="flex-1 rounded-xl border border-stone-200 py-2.5 text-sm font-semibold">Batal</button>
-          <button disabled={pending || !Number(v.qty)} onClick={() => simpan({ ...v, qty: v.jenis === "koreksi" && minus ? `-${v.qty}` : v.qty })} className="flex-1 rounded-xl bg-matur-500 py-2.5 text-sm font-bold text-white disabled:opacity-50">Simpan</button>
-        </div>
-      </div>
-    </div>
   );
 }
 
@@ -499,9 +491,19 @@ function SetoranNota({ barang, akhir, pending, tutup, simpan }: { barang: Barang
   );
 }
 
-function SesuaikanStok({ rekap, akhir, pending, tutup, simpan }: { rekap: RekapBarang[]; akhir: string; pending: boolean; tutup: () => void; simpan: (items: { barang_id: string; qty: number; catatan: string }[]) => void }) {
+function SesuaikanStok({ rekap: rekapPeriode, awal, akhir, harian, pending, tutup, simpan }: { rekap: RekapBarang[]; awal: string; akhir: string; harian: DataHarianTitipan | null; pending: boolean; tutup: () => void; simpan: (tanggal: string, items: { barang_id: string; qty: number; catatan: string }[]) => void }) {
   const [fisik, setFisik] = useState<Record<string, string>>({});
   const [alasan, setAlasan] = useState("Hitung fisik");
+  const ujung = akhir > hariIni() ? hariIni() : akhir;
+  const [tgl, setTgl] = useState(ujung);
+  // Tanggal bebas di dalam periode: sisa sistem dihitung sampai akhir tanggal yang dipilih.
+  const sisaTgl = useMemo(() => {
+    if (!harian || tgl === ujung) return null;
+    const tg = daftarTanggal(awal, tgl);
+    const m = susunHarian(harian, rekapPeriode.map((r) => r.barang_id), tg);
+    return new Map([...m].map(([id, xs]) => [id, xs.at(-1)?.sisa ?? Number(harian.awal[id] ?? 0)]));
+  }, [harian, tgl, ujung, awal, rekapPeriode]);
+  const rekap = sisaTgl ? rekapPeriode.map((r) => ({ ...r, sisa: sisaTgl.get(r.barang_id) ?? r.sisa })) : rekapPeriode;
   const ubah = rekap
     .filter((r) => fisik[r.barang_id] !== undefined && fisik[r.barang_id] !== "")
     .map((r) => ({ r, f: Number(fisik[r.barang_id]), d: Math.round(Number(fisik[r.barang_id]) - Number(r.sisa)) }))
@@ -511,7 +513,12 @@ function SesuaikanStok({ rekap, akhir, pending, tutup, simpan }: { rekap: RekapB
       <div className="flex max-h-[92vh] w-full max-w-xl flex-col rounded-t-3xl bg-white shadow-xl sm:rounded-3xl">
         <div className="border-b p-4">
           <h3 className="text-lg font-bold text-kopi-900">⚖️ Sesuaikan stok dengan hitungan fisik</h3>
-          <p className="text-xs text-stone-500">Isi jumlah yang benar-benar ada (per {akhir > hariIni() ? hariIni() : akhir}). Sistem membuat catatan koreksi agar sisa = hitungan fisik. Tercatat di riwayat dan tetap bisa diedit/hapus.</p>
+          <p className="text-xs text-stone-500">Isi jumlah yang benar-benar ada pada akhir tanggal yang dipilih. Sistem membuat catatan koreksi pada tanggal itu agar sisa = hitungan fisik. Tercatat di riwayat dan tetap bisa diedit/hapus.</p>
+          <label className="mt-3 block text-xs text-stone-500">
+            Tanggal hitung fisik
+            <input type="date" min={harian ? awal : ujung} max={ujung} value={tgl} onChange={(e) => (setTgl(e.target.value || ujung), setFisik({}))} className={`${isian} mt-1 w-full`} />
+            {!harian && <span className="mt-1 block text-[11px]">Untuk memilih tanggal lain, persempit periode (maks. 93 hari) atau ubah periode di atas.</span>}
+          </label>
           <label className="mt-3 block text-xs text-stone-500">Keterangan<input value={alasan} onChange={(e) => setAlasan(e.target.value)} className={`${isian} mt-1 w-full`} /></label>
         </div>
         <ul className="min-h-0 flex-1 divide-y divide-stone-100 overflow-y-auto px-4">
@@ -531,7 +538,7 @@ function SesuaikanStok({ rekap, akhir, pending, tutup, simpan }: { rekap: RekapB
           <button onClick={tutup} className="flex-1 rounded-xl border border-stone-200 py-2.5 text-sm font-semibold">Batal</button>
           <button
             disabled={pending || !ubah.length || alasan.trim().length < 3}
-            onClick={() => simpan(ubah.map((x) => ({ barang_id: x.r.barang_id, qty: x.d, catatan: `${alasan.trim()}: sistem ${angka(x.r.sisa)} → fisik ${angka(x.f)} ${x.r.satuan}` })))}
+            onClick={() => simpan(tgl, ubah.map((x) => ({ barang_id: x.r.barang_id, qty: x.d, catatan: `${alasan.trim()} ${tgl}: sistem ${angka(x.r.sisa)} → fisik ${angka(x.f)} ${x.r.satuan}` })))}
             className="flex-1 rounded-xl bg-matur-500 py-2.5 text-sm font-bold text-white disabled:opacity-50"
           >
             {pending ? <><Spinner /> Menyimpan…</> : `Sesuaikan ${ubah.length} barang`}

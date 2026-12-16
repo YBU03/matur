@@ -145,6 +145,10 @@ export default async function CatatanHarianPage({
     ? await supabase.from("laporan_internal").select("versi_excel:snapshot->sumber_excel->versi, persediaan_awal:snapshot->persediaan_awal, pembelian:snapshot->pembelian, tagihan_titipan:snapshot->tagihan_titipan, persediaan_akhir:snapshot->persediaan_akhir, persen_sedekah:snapshot->persen_sedekah, beban:snapshot->beban").eq("outlet_id", outlet.id).eq("periode", `${bulan}-01`).maybeSingle()
     : { data: null, error: null };
   if (arsipError) throw new Error("Gagal membaca arsip Excel laporan.");
+  // Lembar bantu Mode Spreadsheet (teks rumus & kolom bantu) — opsional: bila gagal dibaca, spreadsheet tetap jalan tanpa rumus tersimpan
+  const { data: lb } = sim
+    ? { data: null }
+    : await supabase.from("lembar_bantu_harian").select("kolom, isi, rumus, versi").eq("outlet_id", outlet.id).eq("bulan", bulan).maybeSingle();
   return (
     <>
     {Number(arsipExcel?.versi_excel) === 1 && <p className="mb-4 rounded-xl border border-matur-200 bg-matur-50 p-3 text-sm">Data diimpor dari Excel. Rincian shift, kas aktual, selisih, nilai presisi, dan seluruh sel sumber tersedia di <Link className="font-bold underline" href={`/laporan/internal?outlet=${outlet.id}&bulan=${bulan}`}>Lihat sumber Excel & PDF lengkap</Link>.</p>}
@@ -174,6 +178,7 @@ export default async function CatatanHarianPage({
       revisi={revisi ?? []}
       belanja={sim ? [] : (belanja ?? [])}
       bolehImpor={["owner", "admin_pusat", "finance"].includes(s.active.role)}
+      lembarBantu={lb ? { kolom: (lb.kolom ?? []) as { id: string; label: string }[], isi: (lb.isi ?? {}) as Record<string, string>, rumus: (lb.rumus ?? {}) as Record<string, string>, versi: Number(lb.versi ?? 0) } : null}
       isianLaporan={
         arsipExcel && arsipExcel.persediaan_awal !== null && arsipExcel.persediaan_awal !== undefined
           ? {

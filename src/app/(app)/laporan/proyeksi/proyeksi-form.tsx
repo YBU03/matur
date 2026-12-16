@@ -1,4 +1,5 @@
 "use client";
+import { hitungRumus } from "@/lib/rumus-sel";
 import { ReimburseForm } from "./reimburse-form";
 import { biayaReimburse, cekReimburse, tambahBiayaReimburse, transferDenganReimburse, type ReimburseMitra } from "@/lib/laporan-reimburse";
 import { tanya } from "@/components/dialog-tanya";
@@ -118,7 +119,14 @@ function rincianTitipan(
       ? [{ produsen: "Titipan (disesuaikan)", jumlah: total }]
       : [];
 }
-const n = (v: string) => Math.round(Number(v.replace(/[^\d-]/g, "")) || 0);
+// Isian boleh berupa rumus sederhana seperti Excel (=1.200.000+350.000-50.000, =SUM(1000;2000), =ROUND(5000000*2.5%;0)).
+const n = (v: string) => {
+  if (String(v ?? "").trim().startsWith("=")) {
+    const h = hitungRumus(v);
+    return "nilai" in h ? Math.round(h.nilai) : 0;
+  }
+  return Math.round(Number(String(v ?? "").replace(/[^\d-]/g, "")) || 0);
+};
 
 export function ProyeksiForm(p: Props) {
   const router = useRouter();
@@ -1569,6 +1577,7 @@ function Angka({
   onChange: (s: string) => void;
   auto?: boolean;
 }) {
+  const [rumus, setRumus] = useState("");
   return (
     <div className="flex shrink-0 flex-col items-end gap-0.5">
       {auto && (
@@ -1580,10 +1589,24 @@ function Angka({
         id={id}
         aria-label={label}
         value={v}
-        onChange={(e) => onChange(e.target.value)}
-        inputMode="numeric"
+        onChange={(e) => {
+          setRumus("");
+          onChange(e.target.value);
+        }}
+        onBlur={() => {
+          // rumus dihitung saat keluar dari kotak; rumusnya tetap ditampilkan kecil di bawah
+          if (!v.trim().startsWith("=")) return;
+          const h = hitungRumus(v);
+          if ("nilai" in h) {
+            setRumus(v.trim());
+            onChange(String(Math.round(h.nilai)));
+          } else setRumus(`⚠ ${h.galat}`);
+        }}
+        inputMode="text"
+        title="Boleh angka atau rumus, mis. =1200000+350000"
         className={`${cls} w-32 sm:w-40`}
       />
+      {rumus && <span className={`max-w-40 truncate text-[10px] ${rumus.startsWith("⚠") ? "text-red-600" : "text-sky-700"}`} title={rumus}>{rumus}</span>}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 // Unduh rekap titipan per barang + riwayat setoran (PDF & Excel) — dipakai untuk mencocokkan/menagih ke produsen.
 import type { RekapBarang, RiwayatBarang, BarangTitipan } from "./titipan-barang-view";
+import { daftarTanggal, susunHarian, type DataHarianTitipan } from "@/lib/titipan-harian";
 
 const KEL: Record<string, string> = { dessert: "Dessert", snack: "Snack", lain: "Lainnya" };
 const JENIS: Record<string, string> = { masuk: "Barang masuk", retur: "Retur", rusak: "Rusak", koreksi: "Koreksi" };
@@ -7,7 +8,7 @@ const rp = (n: number) => "Rp " + Math.round(Number(n) || 0).toLocaleString("id-
 const ang = (n: number) => (Number(n) || 0).toLocaleString("id-ID", { maximumFractionDigits: 2 });
 const nm = (outlet: string, awal: string, akhir: string, ext: string) => `Titipan ${outlet} ${awal}${awal === akhir ? "" : "_" + akhir}.${ext}`.replace(/[\\/:*?"<>|]/g, "-");
 
-type Data = { outlet: string; awal: string; akhir: string; rekap: RekapBarang[]; riwayat: RiwayatBarang[]; barang: BarangTitipan[]; namaMenu: Map<string, string> };
+type Data = { outlet: string; awal: string; akhir: string; rekap: RekapBarang[]; riwayat: RiwayatBarang[]; barang: BarangTitipan[]; namaMenu: Map<string, string>; harian?: DataHarianTitipan | null; hariIni?: string };
 
 function barisRiwayat(d: Data) {
   const info = new Map(d.barang.map((b) => [b.id, b]));
@@ -39,6 +40,27 @@ export async function unduhExcelTitipan(d: Data) {
   ws2.addRow(["Tanggal", "Barang", "Jenis", "Jumlah", "Satuan", "Catatan", "Dicatat oleh"]).font = { bold: true };
   for (const r of barisRiwayat(d)) ws2.addRow([r.tanggal, r.barang, r.jenis, r.qty, r.satuan, r.catatan, r.oleh]);
   ws2.columns.forEach((c, i) => (c.width = [12, 26, 14, 10, 8, 36, 20][i] ?? 12));
+  if (d.harian) {
+    // Pergerakan per tanggal (format panjang agar mudah difilter/pivot di Excel)
+    const ws3 = wb.addWorksheet("Per tanggal");
+    ws3.addRow(["Tanggal", "Barang", "Satuan", "Stok awal", "Masuk", "Terjual", "Retur", "Rusak", "Koreksi", "Sisa akhir"]).font = { bold: true };
+    const tgl = daftarTanggal(d.awal, d.akhir, d.hariIni);
+    const ids = d.rekap.map((r) => r.barang_id);
+    const peta = susunHarian(d.harian, ids, tgl);
+    const info = new Map(d.rekap.map((r) => [r.barang_id, r]));
+    for (const t of tgl.keys())
+      for (const id of ids) {
+        const x = peta.get(id)?.[t];
+        const b = info.get(id);
+        if (x && b) ws3.addRow([x.tanggal, b.nama, b.satuan, x.awal, x.masuk, x.terjual, x.retur, x.rusak, x.koreksi, x.sisa]);
+      }
+    ws3.columns.forEach((c, i) => {
+      c.width = [12, 26, 8, 10, 9, 9, 9, 9, 9, 10][i] ?? 10;
+      if (i >= 3) c.numFmt = "#,##0.##";
+    });
+    ws3.views = [{ state: "frozen", ySplit: 1 }];
+    ws3.autoFilter = { from: "A1", to: "J1" };
+  }
   const blob = new Blob([await wb.xlsx.writeBuffer()], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);

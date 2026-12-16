@@ -71,3 +71,27 @@ export async function bukaFotoStok(
     .createSignedUrl(path, 120);
   return error ? { error: error.message } : { url: data.signedUrl };
 }
+/** Kartu stok bahan per tanggal untuk satu outlet (maks. 93 hari). Hanya baca. */
+export async function kartuStokHarian(
+  outlet: string,
+  awal: string,
+  akhir: string,
+): Promise<{ data?: import("./kartu-stok-harian").DataKartuStok; error?: string }> {
+  const db = await supabaseServer();
+  const { data, error } = await db.rpc("kartu_stok_harian", { p_outlet: outlet, p_awal: awal, p_akhir: akhir });
+  return error ? { error: error.message.replace(/^.*?ERROR:\s*/, "") } : { data: data as import("./kartu-stok-harian").DataKartuStok };
+}
+export type CekResep = {
+  tanpa_resep: { menu_id: string; nama: string; induk: string | null; terjual: number; terakhir: string }[];
+  titipan_tanpa_barang: { menu_id: string; nama: string; induk: string | null; terjual: number; terakhir: string }[];
+  bahan_tak_terpakai: { bahan_id: string; nama: string; satuan: string; kategori: string | null }[];
+  takaran_janggal: { menu_id: string; menu: string; bahan: string; takaran: number; satuan: string }[];
+  bahan_terhapus: { menu_id: string; menu: string; bahan: string; takaran: number; satuan: string; pengganti: string | null }[];
+  hari: number;
+};
+/** Pemeriksaan kelengkapan resep: menu terjual yang tidak mengurangi bahan, bahan tak terpakai, takaran janggal. Hanya baca. */
+export async function cekResepMenu(outlet: string | null, hari = 30): Promise<{ data?: CekResep; error?: string }> {
+  const db = await supabaseServer();
+  const { data, error } = await db.rpc("cek_resep_menu", { p_outlet: outlet, p_hari: hari });
+  return error ? { error: error.message.replace(/^.*?ERROR:\s*/, "") } : { data: data as CekResep };
+}

@@ -15,6 +15,8 @@ import { Badge } from "@/components/ui-halaman";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 import { LABEL_KANAL, OJOL, METODE_PLATFORM_HARIAN as ojol, RINCIAN_METODE_MULAI, janggal, kolomBayar, nilaiHari, type KanalHarian, type Manual } from "@/lib/harian";
 export { RINCIAN_METODE_MULAI, janggal, kolomBayar };
+import { simpanLembarBantu } from "@/lib/lembar-bantu-actions";
+import type { LembarBantu } from "./lembar-spreadsheet";
 import { aturTabelHarian, gantiNamaKategoriBiaya, kembalikanKePos, rincianHarian, simpanKoreksi, tambahKategoriBiaya, type SusunanTabel, type TrxRincian } from "@/lib/harian-actions";
 import { koreksiTransaksi } from "@/lib/transaksi-admin-actions";
 import type { Result } from "@/lib/kas-actions";
@@ -49,6 +51,7 @@ export function TabelHarian({
   outletNama = "",
   bulan = "",
   isianLaporan = null,
+  lembarBantu = null,
 }: {
   hari: Hari[];
   manual: Manual[];
@@ -65,7 +68,9 @@ export function TabelHarian({
   outletNama?: string;
   bulan?: string;
   isianLaporan?: IsianLaporanHarian | null;
+  lembarBantu?: LembarBantu | null;
 }) {
+  const router = useRouter();
   const [sus, setSus] = useState<SusunanTabel>(() => ({ urutan: susunan.urutan ?? [], sembunyi: susunan.sembunyi ?? [], tampil: susunan.tampil ?? [], lebar: susunan.lebar ?? {} }));
   const [atur, setAtur] = useState(false);
   const [seret, setSeret] = useState<string | null>(null);
@@ -429,6 +434,14 @@ export function TabelHarian({
         <LembarSpreadsheet
           kolom={kolom.map((kk) => ({ key: kk.key, label: kk.label, jenis: kk.jenis, bisaEdit: bisaEdit(kk) && !sim, lebar: sus.lebar[kk.key] }))}
           tanggal={baris.map((hh) => tglPendek(hh.tanggal))}
+          tanggalIso={baris.map((hh) => hh.tanggal)}
+          bantu={lembarBantu}
+          bolehBantu={!sim}
+          onSimpanBantu={async (b, versi) => {
+            const r = await simpanLembarBantu(outletId, bulan, b, versi);
+            if (!r.error) router.refresh();
+            return r;
+          }}
           data={baris.map((hh) => kolom.map((kk) => {
             const x = isiSel(hh, kk);
             return x === null || x === undefined ? null : typeof x === "number" ? x : typeof x === "string" ? x : Number(x);
