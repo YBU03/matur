@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { lupakanSesi } from "@/lib/sesi-cache";
 import { ENTITIES, parseForm } from "./master";
+import { menuOutletTargets } from "./menu-outlet-targets";
 import { getSession } from "./session";
 import { supabaseServer } from "./supabase/server";
 
@@ -86,6 +87,35 @@ export async function saveMaster(entityKey: string, id: string | null, form: Rec
     revalidatePath("/laporan/proyeksi");
   }
   return {};
+}
+
+/** One atomic INSERT request creates an independent menu row for each chosen outlet. */
+export async function saveMenuForOutlets(
+  form: Record<string, string | boolean>,
+  selectedIds: string[],
+  allOutlets: boolean,
+): Promise<Result & { count?: number }> {
+  const g = await guard("menu");
+  if (!g || !g.entity.editors.includes(g.s.active!.role)) return { error: "Tidak diizinkan mengatur menu." };
+  const { values, errors } = parseForm(g.entity, form);
+  if (errors.length) return { error: errors.join(", ") };
+  const { data: outlets, error: outletError } = await g.supabase
+    .from("outlet")
+    .select("id")
+    .eq("mode", "asli")
+    .is("deleted_at", null)
+    .limit(500);
+  if (outletError) return { error: "Daftar outlet belum bisa diperiksa. Coba lagi." };
+  const target = menuOutletTargets((outlets ?? []).map((o) => o.id), selectedIds, allOutlets);
+  if (target.error) return { error: target.error };
+  const { data, error } = await g.supabase.from("menu").insert(
+    target.ids.map((outletId) => ({ ...values, outlet_id: outletId })),
+  ).select("id");
+  if (error) return { error: friendly(error.message, g.entity) };
+  if (data?.length !== target.ids.length) return { error: "Jumlah menu tersimpan perlu diperiksa. Hubungi admin sebelum mengulang." };
+  revalidatePath("/master/menu");
+  revalidatePath("/kasir/pos");
+  return { count: data.length };
 }
 
 // Daftar per proyek yang urutannya bisa diatur (nomor urutan & geser ⋮⋮)
