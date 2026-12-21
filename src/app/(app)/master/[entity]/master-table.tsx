@@ -11,7 +11,7 @@ import {
 import { DeleteTwoStepDialog } from "@/components/delete-two-step";
 import { formatSewaBulanan } from "@/lib/sewa-perjanjian";
 import type { Entity, Field } from "@/lib/master";
-import { saveMaster, setDeleted, uploadFotoMenu } from "@/lib/master-actions";
+import { saveMaster, saveMenuForOutlets, setDeleted, uploadFotoMenu } from "@/lib/master-actions";
 import { compressImage } from "@/lib/compress-image";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 
@@ -99,6 +99,8 @@ export function MasterTable({
   const [editing, setEditing] = useState<{
     row: Row | null;
     form: Form;
+    outletIds?: string[];
+    allOutlets?: boolean;
   } | null>(null);
   const [confirm, setConfirm] = useState<Change[] | null>(null);
   const [deleting, setDeleting] = useState<Row | null>(null);
@@ -135,7 +137,7 @@ export function MasterTable({
         (urut.naik ? 1 : -1),
     );
   }, [rows, kata, urut, entity.fields, refs]);
-  const bisaSel = (f: Field) => canEdit && !trash && f.type !== "image";
+  const bisaSel = (f: Field) => canEdit && !trash && f.type !== "image" && !(entityKey === "menu" && f.key === "outlet_id");
   /** simpan satu kolom langsung dari sel tabel (tercatat di log; bisa diurungkan) */
   const simpanSel = (r: Row, f: Field, v: string | boolean) => {
     const lama = toForm(entity, r)[f.key];
@@ -181,13 +183,16 @@ export function MasterTable({
     if (!editing) return;
     const form = editing.form;
     start(async () => {
-      const r = await saveMaster(entityKey, null, form);
+      const r = entityKey === "menu"
+        ? await saveMenuForOutlets(form, editing.outletIds ?? [], Boolean(editing.allOutlets))
+        : await saveMaster(entityKey, null, form);
       if (r.error) return setMsg({ ok: false, text: r.error });
+      const hasil = "count" in r ? `${r.count} menu` : "Data";
       setMsg({
         ok: true,
         text: lagi
-          ? "Tersimpan. Silakan isi data berikutnya."
-          : "Tersimpan dan tercatat di log.",
+          ? `${hasil} tersimpan. Silakan isi data berikutnya.`
+          : `${hasil} tersimpan dan tercatat di log.`,
       });
       // tambah lagi: kolom pilihan (mis. outlet, kategori, tanggal) dipertahankan agar input beruntun cepat
       setEditing(
@@ -202,6 +207,8 @@ export function MasterTable({
                     : "",
                 ]),
               ),
+              outletIds: editing.outletIds,
+              allOutlets: editing.allOutlets,
             }
           : null,
       );
@@ -254,7 +261,7 @@ export function MasterTable({
         {canEdit && !trash && (
           <button
             onClick={() =>
-              setEditing({ row: null, form: toForm(entity, null, filter) })
+              setEditing({ row: null, form: toForm(entity, null, filter), outletIds: filter.outlet_id ? [filter.outlet_id] : [], allOutlets: false })
             }
             className="rounded-xl bg-matur-500 px-4 py-2 text-sm font-semibold text-white hover:bg-matur-600"
           >
@@ -653,7 +660,30 @@ export function MasterTable({
             }}
           >
             <div className="grid max-h-[60vh] gap-3 overflow-y-auto sm:grid-cols-2">
-              {entity.fields.map((f, i) => (
+              {entity.fields.map((f, i) => entityKey === "menu" && f.key === "outlet_id" ? (
+                editing.row ? (
+                  <p key={f.key} className="self-end rounded-lg bg-stone-50 px-3 py-2 text-sm text-stone-600">
+                    Outlet: {show(f, editing.row.outlet_id, refs)}. Menu yang sudah ada tetap di katalog asalnya.
+                  </p>
+                ) : (
+                  <fieldset key={f.key} className="rounded-xl border border-matur-200 bg-matur-50/50 p-3 sm:col-span-2">
+                    <legend className="px-1 text-sm font-semibold text-kopi-900">Tampilkan menu di outlet</legend>
+                    <label className="flex items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm font-semibold">
+                      <input type="checkbox" checked={Boolean(editing.allOutlets)} onChange={(e) => setEditing({ ...editing, allOutlets: e.target.checked })} className="size-4 accent-matur-500" />
+                      Semua outlet yang ada sekarang ({refs.outlet_id?.length ?? 0})
+                    </label>
+                    <div className="mt-2 grid max-h-36 gap-1 overflow-y-auto sm:grid-cols-2">
+                      {(refs.outlet_id ?? []).map((o) => (
+                        <label key={o.id} className="flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm hover:bg-white">
+                          <input type="checkbox" disabled={editing.allOutlets} checked={Boolean(editing.allOutlets || editing.outletIds?.includes(o.id))} onChange={(e) => setEditing({ ...editing, outletIds: e.target.checked ? [...(editing.outletIds ?? []), o.id] : (editing.outletIds ?? []).filter((id) => id !== o.id) })} className="size-4 accent-matur-500" />
+                          {o.label}
+                        </label>
+                      ))}
+                    </div>
+                    <p className="mt-2 text-xs text-stone-600">{editing.allOutlets ? refs.outlet_id?.length ?? 0 : editing.outletIds?.length ?? 0} outlet dipilih. Setiap outlet mendapat menu sendiri; harga dapat diubah terpisah nanti.</p>
+                  </fieldset>
+                )
+              ) : (
                 <Input
                   key={f.key}
                   f={f}
