@@ -511,6 +511,14 @@ for (const role of [
     stage: 4,
   });
 
+// Stok Masuk–Keluar + Stock Opname (21 Des 2026): Akunting, Gudang, HRD, Owner, Admin Pusat
+for (const role of ["owner", "admin_pusat", "admin_gudang", "finance", "hrd"] as Role[])
+  ROLES[role].menu.push({
+    href: "/stok-masuk-keluar",
+    label: "Stok Masuk–Keluar & SO",
+    stage: 4,
+  });
+
 for (const role of [
   "owner",
   "admin_pusat",

@@ -1,6 +1,7 @@
 "use client";
 
 // Kartu kecil omzet hari ini di layar Kasir (hanya baca). Diperbarui saat dibuka, tiap menit, saat kembali ke layar, dan setelah transaksi.
+import { saatBangun, sedangTidur } from "@/lib/mode-hemat";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { formatRupiah } from "@/lib/format";
@@ -12,17 +13,20 @@ export function OmzetKasir({ segarkan }: { segarkan?: unknown }) {
     let hidup = true;
     const muat = () => {
       if (typeof navigator !== "undefined" && !navigator.onLine) return;
+      if (sedangTidur()) return;
       omzetKasirHariIni()
         .then((x) => hidup && x && setD(x))
         .catch(() => {});
     };
     muat();
     const t = setInterval(muat, 60_000);
+    const bangun = saatBangun(muat);
     const fokus = () => document.visibilityState === "visible" && muat();
     document.addEventListener("visibilitychange", fokus);
     return () => {
       hidup = false;
       clearInterval(t);
+      bangun();
       document.removeEventListener("visibilitychange", fokus);
     };
   }, [segarkan]);

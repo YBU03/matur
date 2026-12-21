@@ -1,5 +1,6 @@
 "use client";
 
+import { sedangTidur } from "@/lib/mode-hemat";
 import Image from "next/image";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { dengarSiaran } from "@/lib/siaran";
@@ -171,6 +172,8 @@ export function Queue({
     };
     // Healthy realtime still receives a reconciliation every two minutes.
     const timer = setInterval(() => {
+      // Mode hemat: rekonsiliasi berkala ditunda (pesanan baru tetap masuk lewat siaran realtime).
+      if (connected && sedangTidur()) return;
       if (Date.now() - last >= (connected ? 120_000 : 30_000)) void load();
     }, 30_000);
     document.addEventListener("visibilitychange", resume);

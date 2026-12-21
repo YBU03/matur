@@ -89,7 +89,13 @@ export async function saveMaster(entityKey: string, id: string | null, form: Rec
   return {};
 }
 
-/** One atomic INSERT request creates an independent menu row for each chosen outlet. */
+/** Outlet katalog bersama yang boleh dipilih untuk menu. */
+async function outletKatalog(db: Db) {
+  const { data, error } = await db.from("outlet").select("id").eq("mode", "asli").is("deleted_at", null).limit(500);
+  return { ids: (data ?? []).map((o) => o.id as string), error };
+}
+
+/** Menu baru: SATU menu bersama, tersedia di semua outlet (outlet_ids NULL) atau outlet yang dicentang. */
 export async function saveMenuForOutlets(
   form: Record<string, string | boolean>,
   selectedIds: string[],
@@ -99,23 +105,40 @@ export async function saveMenuForOutlets(
   if (!g || !g.entity.editors.includes(g.s.active!.role)) return { error: "Tidak diizinkan mengatur menu." };
   const { values, errors } = parseForm(g.entity, form);
   if (errors.length) return { error: errors.join(", ") };
-  const { data: outlets, error: outletError } = await g.supabase
-    .from("outlet")
-    .select("id")
-    .eq("mode", "asli")
-    .is("deleted_at", null)
-    .limit(500);
-  if (outletError) return { error: "Daftar outlet belum bisa diperiksa. Coba lagi." };
-  const target = menuOutletTargets((outlets ?? []).map((o) => o.id), selectedIds, allOutlets);
+  const o = await outletKatalog(g.supabase);
+  if (o.error) return { error: "Daftar outlet belum bisa diperiksa. Coba lagi." };
+  const target = menuOutletTargets(o.ids, selectedIds, allOutlets);
   if (target.error) return { error: target.error };
-  const { data, error } = await g.supabase.from("menu").insert(
-    target.ids.map((outletId) => ({ ...values, outlet_id: outletId })),
-  ).select("id");
+  const { error } = await g.supabase
+    .from("menu")
+    .insert({ ...values, outlet_id: null, outlet_ids: allOutlets ? null : target.ids });
   if (error) return { error: friendly(error.message, g.entity) };
-  if (data?.length !== target.ids.length) return { error: "Jumlah menu tersimpan perlu diperiksa. Hubungi admin sebelum mengulang." };
   revalidatePath("/master/menu");
   revalidatePath("/kasir/pos");
-  return { count: data.length };
+  return { count: 1 };
+}
+
+/** Ubah outlet tempat menu bersama tersedia. Riwayat penjualan tidak tersentuh; kemasan ikut induk (trigger DB). */
+export async function aturOutletMenu(id: string, selectedIds: string[], allOutlets: boolean): Promise<Result> {
+  const g = await guard("menu");
+  if (!g || !g.entity.editors.includes(g.s.active!.role)) return { error: "Tidak diizinkan mengatur menu." };
+  const o = await outletKatalog(g.supabase);
+  if (o.error) return { error: "Daftar outlet belum bisa diperiksa. Coba lagi." };
+  const target = menuOutletTargets(o.ids, selectedIds, allOutlets);
+  if (target.error) return { error: target.error };
+  const { data, error } = await g.supabase
+    .from("menu")
+    .update({ outlet_ids: allOutlets ? null : target.ids })
+    .eq("id", id)
+    .is("outlet_id", null)
+    .is("induk_id", null)
+    .select("id");
+  if (error) return { error: friendly(error.message, g.entity) };
+  if (!data?.length) return { error: "Menu khusus/kemasan mengikuti outlet asalnya." };
+  revalidatePath("/master/menu");
+  revalidatePath("/kasir/pos");
+  revalidatePath("/hpp-menu");
+  return {};
 }
 
 // Daftar per proyek yang urutannya bisa diatur (nomor urutan & geser ⋮⋮)

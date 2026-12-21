@@ -1,5 +1,6 @@
 "use client";
 
+import { saatBangun, sedangTidur } from "@/lib/mode-hemat";
 import { useCallback, useEffect, useRef, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/browser";
@@ -36,7 +37,7 @@ export function DashboardLive({ awal }: { awal: string | null }) {
     const sb = supabaseBrowser();
     const pantau = pantauPerubahan({
       awal,
-      aktif: () => document.visibilityState === "visible" && navigator.onLine,
+      aktif: () => !sedangTidur() && navigator.onLine,
       baca: async () => {
         const { data, error } = await sb.rpc("sidik_dashboard");
         if (error || typeof data !== "string")
@@ -47,6 +48,7 @@ export function DashboardLive({ awal }: { awal: string | null }) {
     });
     let debounce: ReturnType<typeof setTimeout> | undefined;
     const periksa = () => {
+      if (sedangTidur()) return;
       if (debounce) return;
       debounce = setTimeout(() => {
         debounce = undefined;
@@ -70,7 +72,9 @@ export function DashboardLive({ awal }: { awal: string | null }) {
     document.addEventListener("visibilitychange", periksa);
     window.addEventListener("online", periksa);
     periksa();
+    const bangun = saatBangun(periksa);
     return () => {
+      bangun();
       clearTimeout(debounce);
       clearInterval(timer);
       pantau.tutup();

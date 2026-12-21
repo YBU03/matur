@@ -23,13 +23,13 @@ export default async function HppMenu({searchParams}:{searchParams:Promise<{outl
   if(sp.outlet&&!outlet)notFound();
   const [{ data: h }, { data: m }, { data: bahan }, { data: kategori }, { data: resep }] = await Promise.all([
     supabase.from("hpp_menu").select("id, menu_id, nama_hpp, seri, komponen, total_hpp, harga_jual").is("deleted_at", null),
-    supabase.from("menu").select("id, nama, harga_langsung, harga_ojol, titipan, harga_titip, aktif, outlet_id, induk_id, kemasan, kategori_menu(nama, urutan), urutan").eq("mode", "asli").is("deleted_at", null).order("urutan").order("nama"),
+    supabase.from("menu").select("id, nama, harga_langsung, harga_ojol, titipan, harga_titip, aktif, outlet_id, outlet_ids, induk_id, kemasan, kategori_menu(nama, urutan), urutan").eq("mode", "asli").is("deleted_at", null).order("urutan").order("nama"),
     supabase.from("bahan").select("id, nama, satuan_pakai, harga_pokok, satuan_beli, konversi").eq("mode", "asli").is("deleted_at", null).order("nama"),
     supabase.from("kategori_menu").select("id, nama").is("deleted_at", null).order("nama"),
     supabase.from("resep").select("menu_id, varian_id, bahan_id, takaran, satuan_tampil").eq("mode", "asli").is("deleted_at", null),
   ]);
   const hpp = (h ?? []) as Hpp[];
-  const menus = ((m ?? []).filter(x=>!outlet||x.outlet_id===outlet.id||(!x.outlet_id&&outlet.katalog_bersama))) as unknown as MenuHpp[];
+  const menus = ((m ?? []).filter(x=>!outlet||x.outlet_id===outlet.id||(!x.outlet_id&&outlet.katalog_bersama&&(!x.outlet_ids||(x.outlet_ids as string[]).includes(outlet.id))))) as unknown as MenuHpp[];
   const rs = ((resep ?? []) as BarisResep[]).map((r) => ({ ...r, takaran: Number(r.takaran) }));
   const bh = (bahan ?? []) as BahanHpp[];
   const lepas = outlet?[]:hpp.filter((x) => !x.menu_id);

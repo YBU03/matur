@@ -149,7 +149,7 @@ export function PemeriksaanResep({
   );
 }
 
-function DialogTitipan({ menu, onTutup }: { menu: { menu_id: string; nama: string }; onTutup: (ok: boolean) => void }) {
+export function DialogTitipan({ menu, onTutup }: { menu: { menu_id: string; nama: string }; onTutup: (ok: boolean) => void }) {
   const router = useRouter();
   const [busy, start] = useTransition();
   const [harga, setHarga] = useState("");

@@ -11,7 +11,7 @@ import {
 import { DeleteTwoStepDialog } from "@/components/delete-two-step";
 import { formatSewaBulanan } from "@/lib/sewa-perjanjian";
 import type { Entity, Field } from "@/lib/master";
-import { saveMaster, saveMenuForOutlets, setDeleted, uploadFotoMenu } from "@/lib/master-actions";
+import { aturOutletMenu, saveMaster, saveMenuForOutlets, setDeleted, uploadFotoMenu } from "@/lib/master-actions";
 import { compressImage } from "@/lib/compress-image";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 
@@ -117,11 +117,19 @@ export function MasterTable({
     key: string;
     lama: string | boolean;
   } | null>(null);
+  /** Menu: kolom outlet menampilkan lokasi (menu khusus / outlet pilihan / semua outlet). */
+  const isiSel = (f: Field, r: Row) => {
+    if (entityKey !== "menu" || f.key !== "outlet_id") return show(f, r[f.key], refs);
+    if (r.outlet_id) return `Khusus ${show(f, r.outlet_id, refs)}`;
+    const ids = Array.isArray(r.outlet_ids) ? (r.outlet_ids as string[]) : null;
+    if (!ids?.length) return "Semua outlet";
+    return ids.map((id) => refs.outlet_id?.find((o) => o.id === id)?.label ?? "?").join(", ");
+  };
   const tampil = useMemo(() => {
     const xs = kata
       ? rows.filter((r) =>
           entity.fields.some((f) =>
-            show(f, r[f.key], refs).toLowerCase().includes(kata),
+            isiSel(f, r).toLowerCase().includes(kata),
           ),
         )
       : rows;
@@ -130,7 +138,7 @@ export function MasterTable({
     const nilai = (r: Row) =>
       ["money", "number", "percent"].includes(f.type)
         ? Number(r[f.key] ?? 0)
-        : show(f, r[f.key], refs).toLowerCase();
+        : isiSel(f, r).toLowerCase();
     return [...xs].sort(
       (a, b) =>
         (nilai(a) < nilai(b) ? -1 : nilai(a) > nilai(b) ? 1 : 0) *
@@ -151,7 +159,7 @@ export function MasterTable({
       else {
         setMsg(null);
         setUndo({
-          teks: `${f.label}: ${show(f, r[f.key], refs)} → ${show(f, f.type === "bool" ? v : v || null, refs)}`,
+          teks: `${f.label}: ${isiSel(f, r)} → ${show(f, f.type === "bool" ? v : v || null, refs)}`,
           id: String(r.id),
           key: f.key,
           lama,
@@ -166,6 +174,13 @@ export function MasterTable({
     return () => clearTimeout(t);
   }, [undo]);
   const nameField = entity.fields.find((f) => f.key === entity.nameKey)!;
+  const bukaUbah = (r: Row) =>
+    setEditing({
+      row: r,
+      form: toForm(entity, r),
+      outletIds: Array.isArray(r.outlet_ids) ? (r.outlet_ids as string[]) : [],
+      allOutlets: !Array.isArray(r.outlet_ids) || !(r.outlet_ids as string[]).length,
+    });
 
   const run = (fn: () => Promise<{ error?: string }>, ok: string) =>
     start(async () => {
@@ -187,7 +202,7 @@ export function MasterTable({
         ? await saveMenuForOutlets(form, editing.outletIds ?? [], Boolean(editing.allOutlets))
         : await saveMaster(entityKey, null, form);
       if (r.error) return setMsg({ ok: false, text: r.error });
-      const hasil = "count" in r ? `${r.count} menu` : "Data";
+      const hasil = entityKey === "menu" ? "Menu" : "Data";
       setMsg({
         ok: true,
         text: lagi
@@ -219,8 +234,15 @@ export function MasterTable({
     if (!editing) return;
     if (!editing.row) return simpanBaru(false);
     const before = toForm(entity, editing.row);
-    const changes = entity.fields
-      .filter((f) => before[f.key] !== editing.form[f.key])
+    const lokasiBaru =
+      entityKey === "menu" && !editing.row.outlet_id
+        ? editing.allOutlets ? "Semua outlet" : (editing.outletIds ?? []).map((id) => refs.outlet_id?.find((o) => o.id === id)?.label ?? "?").join(", ") || "(belum dipilih)"
+        : null;
+    const lokasiLama = lokasiBaru === null ? null : isiSel(entity.fields.find((f) => f.key === "outlet_id")!, editing.row);
+    const changes = [
+      ...(lokasiBaru !== null && lokasiBaru !== lokasiLama ? [{ field: "Tersedia di outlet", before: lokasiLama ?? "-", after: lokasiBaru }] : []),
+      ...entity.fields
+      .filter((f) => !(entityKey === "menu" && f.key === "outlet_id") && before[f.key] !== editing.form[f.key])
       .map((f) => ({
         field: f.label,
         before: editing.row ? show(f, editing.row[f.key], refs) : "-",
@@ -229,7 +251,8 @@ export function MasterTable({
           f.type === "bool" ? editing.form[f.key] : editing.form[f.key] || null,
           refs,
         ),
-      }));
+      })),
+    ];
     setConfirm(changes);
   };
 
@@ -261,7 +284,7 @@ export function MasterTable({
         {canEdit && !trash && (
           <button
             onClick={() =>
-              setEditing({ row: null, form: toForm(entity, null, filter), outletIds: filter.outlet_id ? [filter.outlet_id] : [], allOutlets: false })
+              setEditing({ row: null, form: toForm(entity, null, filter), outletIds: filter.outlet_id ? [filter.outlet_id] : [], allOutlets: !filter.outlet_id })
             }
             className="rounded-xl bg-matur-500 px-4 py-2 text-sm font-semibold text-white hover:bg-matur-600"
           >
@@ -388,7 +411,7 @@ export function MasterTable({
                               (f) =>
                                 f.key !== entity.nameKey &&
                                 f.key !== "status" &&
-                                show(f, r[f.key], refs) !== "-",
+                                isiSel(f, r) !== "-",
                             )
                             .map((f) => (
                               <div
@@ -399,7 +422,7 @@ export function MasterTable({
                                   {f.label}:
                                 </dt>
                                 <dd className="max-w-full truncate text-stone-800">
-                                  {show(f, r[f.key], refs)}
+                                  {isiSel(f, r)}
                                 </dd>
                               </div>
                             ))}
@@ -442,12 +465,7 @@ export function MasterTable({
                             ) : (
                               <>
                                 <button
-                                  onClick={() =>
-                                    setEditing({
-                                      row: r,
-                                      form: toForm(entity, r),
-                                    })
-                                  }
+                                  onClick={() => bukaUbah(r)}
                                   className="text-matur-700 hover:underline"
                                 >
                                   {entityKey === "outlet"
@@ -573,7 +591,7 @@ export function MasterTable({
                           className="font-semibold text-kopi-900 hover:text-matur-700 hover:underline"
                           title="Atur varian & kemasan"
                         >
-                          {show(f, r[f.key], refs)}
+                          {isiSel(f, r)}
                           {r._varian ? (
                             <span className="ml-1.5 whitespace-nowrap rounded-full bg-matur-100 px-2 py-0.5 text-[10px] font-semibold text-matur-800">
                               {String(r._varian)}
@@ -589,10 +607,10 @@ export function MasterTable({
                           className="font-semibold text-matur-700 hover:underline"
                           title="Info mitra & progres BEP"
                         >
-                          {show(f, r[f.key], refs)} ›
+                          {isiSel(f, r)} ›
                         </Link>
                       ) : (
-                        show(f, r[f.key], refs)
+                        isiSel(f, r)
                       )}
                     </td>
                   ))}
@@ -623,7 +641,7 @@ export function MasterTable({
                           )}
                           <button
                             onClick={() =>
-                              setEditing({ row: r, form: toForm(entity, r) })
+                              bukaUbah(r)
                             }
                             className="mr-3 text-matur-700 hover:underline"
                           >
@@ -661,16 +679,16 @@ export function MasterTable({
           >
             <div className="grid max-h-[60vh] gap-3 overflow-y-auto sm:grid-cols-2">
               {entity.fields.map((f, i) => entityKey === "menu" && f.key === "outlet_id" ? (
-                editing.row ? (
+                editing.row?.outlet_id ? (
                   <p key={f.key} className="self-end rounded-lg bg-stone-50 px-3 py-2 text-sm text-stone-600">
-                    Outlet: {show(f, editing.row.outlet_id, refs)}. Menu yang sudah ada tetap di katalog asalnya.
+                    Menu khusus {show(f, editing.row.outlet_id, refs)} (katalog terpisah, tetap di outlet asalnya).
                   </p>
                 ) : (
                   <fieldset key={f.key} className="rounded-xl border border-matur-200 bg-matur-50/50 p-3 sm:col-span-2">
-                    <legend className="px-1 text-sm font-semibold text-kopi-900">Tampilkan menu di outlet</legend>
+                    <legend className="px-1 text-sm font-semibold text-kopi-900">Tersedia di outlet</legend>
                     <label className="flex items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm font-semibold">
                       <input type="checkbox" checked={Boolean(editing.allOutlets)} onChange={(e) => setEditing({ ...editing, allOutlets: e.target.checked })} className="size-4 accent-matur-500" />
-                      Semua outlet yang ada sekarang ({refs.outlet_id?.length ?? 0})
+                      Semua outlet (termasuk outlet baru yang memakai katalog bersama)
                     </label>
                     <div className="mt-2 grid max-h-36 gap-1 overflow-y-auto sm:grid-cols-2">
                       {(refs.outlet_id ?? []).map((o) => (
@@ -680,7 +698,9 @@ export function MasterTable({
                         </label>
                       ))}
                     </div>
-                    <p className="mt-2 text-xs text-stone-600">{editing.allOutlets ? refs.outlet_id?.length ?? 0 : editing.outletIds?.length ?? 0} outlet dipilih. Setiap outlet mendapat menu sendiri; harga dapat diubah terpisah nanti.</p>
+                    <p className="mt-2 text-xs text-stone-600">
+                      {editing.allOutlets ? "Tampil di semua outlet." : `${editing.outletIds?.length ?? 0} outlet dipilih.`} Tetap satu menu: harga, resep, varian & kemasan cukup diatur sekali. Mencabut outlet tidak menghapus riwayat penjualan.
+                    </p>
                   </fieldset>
                 )
               ) : (
@@ -742,12 +762,15 @@ export function MasterTable({
           onCancel={() => setConfirm(null)}
           onConfirm={() =>
             run(
-              () =>
-                saveMaster(
+              async () => {
+                const r = await saveMaster(
                   entityKey,
                   editing.row ? String(editing.row.id) : null,
                   editing.form,
-                ),
+                );
+                if (r.error || entityKey !== "menu" || !editing.row || editing.row.outlet_id) return r;
+                return aturOutletMenu(String(editing.row.id), editing.outletIds ?? [], Boolean(editing.allOutlets));
+              },
               "Tersimpan dan tercatat di log.",
             )
           }

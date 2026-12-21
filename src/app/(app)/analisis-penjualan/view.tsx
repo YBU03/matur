@@ -38,6 +38,7 @@ import {
   type FilterPenjualan,
 } from "@/lib/analisis-penjualan";
 import { formatRupiah } from "@/lib/format";
+import { pesanGalat } from "@/lib/pesan-galat";
 import {
   uraianFilter,
   type PaketAnalisis,
@@ -128,7 +129,7 @@ export function AnalisisView({
           !terkunci && p.outlet_ids?.length === 1 ? p.outlet_ids[0] : f.outlet,
       }));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Periode tidak valid");
+      setError(pesanGalat(e, "Periode tidak valid"));
     }
   };
   const [hasilTab, setHasilTab] = useState<{
@@ -198,7 +199,7 @@ export function AnalisisView({
       setRincian(0);
       setBarisLokal((prev) => ({ ...prev, [tab]: 0 }));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Gagal memuat data");
+      setError(pesanGalat(e, "Gagal memuat data"));
     } finally {
       setBusy(false);
     }
@@ -237,7 +238,7 @@ export function AnalisisView({
       );
       await eksporAnalisis(jenis, lengkap);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Unduhan gagal");
+      setError(pesanGalat(e, "Unduhan gagal"));
     } finally {
       setBusy(false);
     }
@@ -261,7 +262,7 @@ export function AnalisisView({
       setHalaman(n);
       return true;
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Gagal memuat halaman");
+      setError(pesanGalat(e, "Gagal memuat halaman"));
       return false;
     } finally {
       setBusy(false);

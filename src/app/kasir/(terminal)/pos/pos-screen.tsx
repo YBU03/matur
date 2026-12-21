@@ -1,4 +1,5 @@
 "use client";
+import { tandaiSibuk } from "@/lib/mode-hemat";
 import { usePosWorkspace } from "@/components/use-pos-workspace";
 import { PosPromo, kunciPromo } from "@/components/pos-promo";
 import { voucherBelumSiap } from "@/lib/voucher-kasir";
@@ -241,6 +242,11 @@ export function PosScreen({
   const jumlahItem = cart.reduce((n, l) => n + l.qty, 0);
   useEffect(() => {
     if (!cart.length) setBukaKeranjang(false);
+  }, [cart.length]);
+  // Mode hemat tidak boleh aktif saat keranjang berisi (transaksi berjalan).
+  useEffect(() => {
+    tandaiSibuk("pos-keranjang", cart.length > 0);
+    return () => tandaiSibuk("pos-keranjang", false);
   }, [cart.length]);
   useEffect(() => {
     if (!bukaKeranjang || wide) return;

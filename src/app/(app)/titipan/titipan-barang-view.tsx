@@ -10,8 +10,9 @@ import { Badge, BarisAngka, Kartu, KartuAngka, Kosong, isian, tabKelas, tabel, t
 import { formatRupiah } from "@/lib/format";
 import { EditCatatan, JENIS, angka, bertanda, hariIni, tglPendek, type Jenis, type RiwayatBarang } from "./titipan-umum";
 import { TabelHarianTitipan } from "./tabel-harian-titipan";
+import { DialogTitipan } from "../stok/outlet/pemeriksaan-resep";
 import { daftarTanggal, susunHarian, type DataHarianTitipan } from "@/lib/titipan-harian";
-import { catatTitipan, catatTitipanBanyak, hapusBarangTitipan, hapusTitipan, simpanBarangTitipan, simpanIsiTitipan, ubahTitipan, type BarangTitipanInput } from "@/lib/titipan-actions";
+import { catatTitipan, catatTitipanBanyak, hapusBarangTitipan, hapusTitipan, simpanBarangTitipan, simpanIsiTitipan, ubahTitipan, type BarangTitipanInput, keluarkanTitipan, daftarMenuCalonTitipan } from "@/lib/titipan-actions";
 
 export type BarangTitipan = { id: string; nama: string; kelompok: "dessert" | "snack" | "lain"; satuan: string; harga: number; produsen: string | null; keterangan: string | null; aktif: boolean; urutan: number };
 export type IsiTitipan = { menu_id: string; barang_id: string; qty: number };
@@ -330,6 +331,10 @@ function AturBarang({
   const [cari, setCari] = useState("");
   const [ubah, setUbah] = useState<BarangTitipanInput | null>(null);
   const [isiMenu, setIsiMenu] = useState<{ menu: { id: string; nama: string }; rows: { barang_id: string; qty: string }[] } | null>(null);
+  const [calon, setCalon] = useState<{ id: string; nama: string }[] | null>(null);
+  const [pilihCalon, setPilihCalon] = useState("");
+  const [jadikan, setJadikan] = useState<{ menu_id: string; nama: string } | null>(null);
+  const router = useRouter();
   const info = new Map(barang.map((b) => [b.id, b]));
   const q = cari.trim().toLowerCase();
   const tampil = barang.filter((b) => !q || `${b.nama} ${b.keterangan ?? ""} ${b.satuan}`.toLowerCase().includes(q));
@@ -342,6 +347,18 @@ function AturBarang({
       <section className="flex flex-wrap items-center gap-2 rounded-2xl border border-matur-100 bg-white p-3 shadow-sm">
         <input value={cari} onChange={(e) => setCari(e.target.value)} placeholder="🔎 Cari barang atau menu…" className={`${isian} min-w-0 flex-1`} />
         {bolehAtur && <button onClick={() => setUbah({ nama: "", kelompok: "snack", satuan: "pcs", harga: 0, produsen: "Bu Ratna", keterangan: "", aktif: true })} className={tombolAksi.utama}>+ Barang titipan</button>}
+        {bolehAtur && (
+          <button
+            onClick={() => {
+              setPilihCalon("");
+              setCalon([]);
+              daftarMenuCalonTitipan().then(setCalon).catch(() => setCalon([]));
+            }}
+            className={tombolAksi.netral}
+          >
+            + Jadikan menu titipan
+          </button>
+        )}
       </section>
       {!bolehAtur && <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">Hanya Owner/Admin Pusat/Finance/HRD/Admin Gudang yang bisa mengubah barang & isi menu.</p>}
 
@@ -364,8 +381,12 @@ function AturBarang({
                   <td className={`${tabel.td} whitespace-nowrap text-right`}>
                     {bolehAtur && (
                       <>
-                        <button onClick={() => setUbah({ id: b.id, nama: b.nama, kelompok: b.kelompok, satuan: b.satuan, harga: Number(b.harga), produsen: b.produsen ?? "", keterangan: b.keterangan ?? "", aktif: b.aktif })} className={tombolAksi.edit}>✏️</button>{" "}
-                        <button disabled={pending} onClick={async () => (await tanya(`Hapus barang "${b.nama}"? Bila sudah punya riwayat setoran, barang hanya dinonaktifkan.`, { bahaya: true })) && jalankan(() => hapusBarangTitipan(b.id))} className={tombolAksi.hapus}>🗑</button>
+                        <button onClick={() => setUbah({ id: b.id, nama: b.nama, kelompok: b.kelompok, satuan: b.satuan, harga: Number(b.harga), produsen: b.produsen ?? "", keterangan: b.keterangan ?? "", aktif: b.aktif })} className={tombolAksi.edit}>✏️ Edit</button>{" "}
+                        {b.aktif ? (
+                          <button disabled={pending} onClick={async () => (await tanya(`Hapus barang "${b.nama}"? Bila sudah punya riwayat setoran, barang hanya dinonaktifkan (riwayat tetap utuh).`, { bahaya: true })) && jalankan(() => hapusBarangTitipan(b.id))} className={tombolAksi.hapus}>🗑 Hapus</button>
+                        ) : (
+                          <button disabled={pending} onClick={() => jalankan(() => simpanBarangTitipan({ id: b.id, nama: b.nama, kelompok: b.kelompok, satuan: b.satuan, harga: Number(b.harga), produsen: b.produsen ?? "", keterangan: b.keterangan ?? "", aktif: true }))} className={tombolAksi.netral}>↩ Aktifkan lagi</button>
+                        )}
                       </>
                     )}
                   </td>
@@ -389,6 +410,20 @@ function AturBarang({
                   </p>
                 </div>
                 <span className="text-xs text-stone-500">HPP/porsi <b className="tabular-nums text-kopi-900">{formatRupiah(m.harga_titip)}</b></span>
+                {bolehAtur && (
+                  <button
+                    disabled={pending}
+                    onClick={async () => {
+                      const ok = await tanya(`Keluarkan "${m.nama}" dari titipan? Menu kembali memakai resep bahan (resep lama dipulihkan bila ada). Riwayat setoran & penjualan tetap utuh.`, { judul: "Keluarkan dari titipan", ya: "Ya, keluarkan", bahaya: true });
+                      if (!ok) return;
+                      const arsip = await tanya(`Sembunyikan juga "${m.nama}" dari POS (menu dinonaktifkan)?`, { judul: "Menu masih dijual?", ya: "Ya, sembunyikan", bahaya: false });
+                      jalankan(() => keluarkanTitipan(m.id, arsip));
+                    }}
+                    className={tombolAksi.hapus}
+                  >
+                    🗑 Keluarkan dari titipan
+                  </button>
+                )}
                 {bolehAtur && <button onClick={() => setIsiMenu({ menu: m, rows: xs.length ? xs.map((x) => ({ barang_id: x.barang_id, qty: String(x.qty) })) : [{ barang_id: barang.find((b) => b.aktif)?.id ?? "", qty: "1" }] })} className={tombolAksi.edit}>✏️ Atur isi</button>}
               </li>
             );
@@ -421,6 +456,32 @@ function AturBarang({
           </div>
         </div>
       )}
+
+      {calon && (
+        <div role="dialog" aria-modal className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={(e) => e.target === e.currentTarget && setCalon(null)}>
+          <div className="w-full max-w-md space-y-3 rounded-2xl bg-white p-5 shadow-xl">
+            <h3 className="text-lg font-bold text-kopi-900">+ Jadikan menu titipan</h3>
+            <p className="text-xs text-stone-500">Pilih menu POS yang merupakan produk jadi dari produsen (donat, croissant, kue). Resepnya diarsipkan dan HPP mengikuti harga produsen.</p>
+            <input list="calon-titipan" value={pilihCalon} onChange={(e) => setPilihCalon(e.target.value)} placeholder={calon.length ? "Ketik nama menu…" : "Memuat daftar menu…"} className={`${isian} w-full`} />
+            <datalist id="calon-titipan">{calon.map((m) => <option key={m.id} value={m.nama} />)}</datalist>
+            <div className="flex gap-2">
+              <button onClick={() => setCalon(null)} className="flex-1 rounded-xl border border-stone-200 py-2.5 text-sm font-semibold">Batal</button>
+              <button
+                disabled={!calon.some((m) => m.nama === pilihCalon)}
+                onClick={() => {
+                  const m = calon.find((x) => x.nama === pilihCalon);
+                  if (m) (setJadikan({ menu_id: m.id, nama: m.nama }), setCalon(null));
+                }}
+                className="flex-1 rounded-xl bg-matur-500 py-2.5 text-sm font-bold text-white disabled:opacity-50"
+              >
+                Lanjut
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {jadikan && <DialogTitipan menu={jadikan} onTutup={(ok) => (setJadikan(null), ok && router.refresh())} />}
 
       {isiMenu && (
         <div role="dialog" aria-modal className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={(e) => e.target === e.currentTarget && setIsiMenu(null)}>
