@@ -1,7 +1,17 @@
 import type { NextConfig } from "next";
+import { execSync } from "node:child_process";
 
-// Penanda versi build: dipakai pita "Versi baru tersedia" (src/components/versi-baru.tsx).
-const VERSI = process.env.NEXT_PUBLIC_VERSI || Date.now().toString(36);
+// Penanda versi build (dibaca /api/versi). Diambil dari commit agar SAMA di setiap evaluasi config
+// (Date.now() berbeda antar proses build → dulu memunculkan pita versi terus-menerus).
+function versi() {
+  if (process.env.NEXT_PUBLIC_VERSI) return process.env.NEXT_PUBLIC_VERSI;
+  try {
+    return execSync("git rev-parse --short HEAD", { stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
+  } catch {
+    return "lokal";
+  }
+}
+const VERSI = versi();
 
 const nextConfig: NextConfig = {
   env: { NEXT_PUBLIC_VERSI: VERSI },

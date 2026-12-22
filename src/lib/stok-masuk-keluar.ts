@@ -23,6 +23,8 @@ export type GerakGudang = {
 export type BahanInfo = { id: string; nama: string; kategori: string | null; satuan_pakai: string; hargaPakai: number };
 
 export type BarisStok = {
+  /** nomor daftar barang (urutan PDF) */
+  no?: number;
   bahan_id: string;
   nama: string;
   kategori: string;

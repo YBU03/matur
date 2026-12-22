@@ -705,3 +705,21 @@ export async function editAbsensi(
       : "Absensi diperbarui. Hitung ulang draft gaji bila sudah dibuat.",
   };
 }
+
+/** Posisi kerja satu penugasan jadwal (Bar/Kitchen/…). Hanya keterangan; absensi & gaji tidak berubah. */
+export async function aturPosisiJadwal(id: string, posisi: string): Promise<Result> {
+  const db = await supabaseServer();
+  const { error } = await db.rpc("atur_posisi_jadwal", { p_id: id, p_posisi: posisi });
+  if (error) return { error: pesan(error.message) };
+  revalidatePath("/jadwal");
+  return { ok: "Posisi disimpan." };
+}
+
+/** Daftar posisi kerja outlet + kebutuhan minimum per shift. */
+export async function aturPosisiOutlet(outletId: string, posisi: { nama: string; min: number }[]): Promise<Result> {
+  const db = await supabaseServer();
+  const { error } = await db.rpc("atur_posisi_outlet", { p_outlet: outletId, p_posisi: posisi });
+  if (error) return { error: pesan(error.message) };
+  revalidatePath("/jadwal");
+  return { ok: "Daftar posisi disimpan." };
+}

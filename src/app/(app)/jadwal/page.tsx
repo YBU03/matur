@@ -28,7 +28,7 @@ export default async function JadwalPage({ searchParams }: { searchParams: Promi
       <JadwalView
         key={`${outlet.id}-${bulan}`}
         outlets={outlets.map((o) => ({ id: o.id, nama: o.nama }))}
-        outlet={{ id: outlet.id, nama: outlet.nama, jam: outlet.jam_operasional }}
+        outlet={{ id: outlet.id, nama: outlet.nama, jam: outlet.jam_operasional, posisi: (outlet.posisi_jadwal ?? []) as { nama: string; min: number }[] }}
         bulan={bulan}
         tab={["shift", "staf", "aturan"].includes(sp.tab ?? "") ? sp.tab! : "kalender"}
         shifts={shifts}

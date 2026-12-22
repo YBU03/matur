@@ -19,6 +19,7 @@ export type ShiftMarketing = {
   outlet: string;
   nama: string;
   jabatan: string | null;
+  posisi?: string | null;
   shift: string;
   jam_mulai: string;
   jam_selesai: string;

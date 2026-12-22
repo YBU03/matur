@@ -89,7 +89,7 @@ export default async function ShiftHariIni({
                     <div>
                       <p className="font-semibold">{j.nama}</p>
                       <p className="text-sm text-stone-500">
-                        {j.jabatan || "Petugas outlet"} · {j.shift}
+                        {j.posisi ? `📍 ${j.posisi}` : j.jabatan || "Petugas outlet"} · {j.shift}
                       </p>
                     </div>
                     <p className="rounded-lg bg-orange-50 px-3 py-2 text-sm font-semibold">

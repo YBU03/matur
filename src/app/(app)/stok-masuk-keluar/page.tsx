@@ -6,6 +6,7 @@ import { OpnameOutlet } from "@/components/opname-outlet";
 import { hariJakarta } from "@/lib/komparasi-periode";
 import { ringkasGudang, ringkasOutlet, type GerakGudang, type KartuOutlet } from "@/lib/stok-masuk-keluar";
 import { StokMasukKeluarView } from "./view";
+import { DaftarBarang, type BarangDaftar, type TitipanDaftar } from "./daftar-barang";
 
 const PERAN_STOK_MK = ["owner", "admin_pusat", "admin_gudang", "finance", "hrd"];
 const PERAN_GUDANG = ["owner", "admin_pusat", "admin_gudang", "finance"];
@@ -30,23 +31,25 @@ export default async function Page({
   const batas = new Date(Date.parse(sampai + "T00:00:00Z") - 92 * 86400_000).toISOString().slice(0, 10);
   if (dari < batas) dari = batas;
 
-  const { data: outlets, error: eo } = await db.from("outlet").select("id, nama").eq("mode", "asli").is("deleted_at", null).order("nama");
+  const { data: outlets, error: eo } = await db.from("outlet").select("id, nama, tampil_dashboard_pos").eq("mode", "asli").is("deleted_at", null).order("nama");
   if (eo) throw new Error(eo.message);
   const bolehGudang = PERAN_GUDANG.includes(s.active.role);
   const lokasiList = [...(bolehGudang ? [{ id: "gudang", nama: "🏭 Gudang Pusat" }] : []), ...(outlets ?? []).map((o) => ({ id: o.id, nama: o.nama }))];
   const lokasi = lokasiList.find((l) => l.id === sp.lokasi) ?? lokasiList.find((l) => l.id !== "gudang") ?? lokasiList[0];
   if (!lokasi) notFound();
   const gudang = lokasi.id === "gudang";
-  const tab = sp.tab === "so" ? "so" : "ringkas";
+  const tab = sp.tab === "so" ? "so" : sp.tab === "daftar" ? "daftar" : "ringkas";
 
   const { data: bahan, error: eb } = await db
     .from("bahan")
-    .select("id, nama, kategori, satuan_pakai, konversi, harga_jual_gudang, harga_beli")
+    .select("id, nama, kategori, satuan_pakai, konversi, harga_jual_gudang, harga_beli, urutan, kelompok, stok_min, deleted_at")
     .eq("mode", "asli")
-    .is("deleted_at", null)
+    .order("urutan")
     .order("nama");
   if (eb) throw new Error(eb.message);
-  const info = (bahan ?? []).map((b) => ({
+  const aktif = (bahan ?? []).filter((b) => !b.deleted_at);
+  const urut = new Map(aktif.map((b) => [b.id as string, Number(b.urutan) || 999]));
+  const info = aktif.map((b) => ({
     id: b.id as string,
     nama: b.nama as string,
     kategori: (b.kategori as string | null) ?? null,
@@ -78,6 +81,43 @@ export default async function Page({
     }
   }
 
+  if (baris) baris = baris.map((r) => ({ ...r, no: urut.get(r.bahan_id) })).sort((a, b) => (a.no ?? 999) - (b.no ?? 999) || a.nama.localeCompare(b.nama));
+
+  let daftar: { barang: BarangDaftar[]; titipan: TitipanDaftar[]; stok: Record<string, Record<string, number>> } | null = null;
+  if (tab === "daftar") {
+    const [st, tp] = await Promise.all([
+      db.from("stok").select("bahan_id, outlet_id, jumlah").eq("mode", "asli").not("outlet_id", "is", null),
+      db.from("barang_titipan").select("id, nama, satuan, kelompok, harga, urutan, aktif"),
+    ]);
+    if (st.error) throw new Error(st.error.message);
+    const stok: Record<string, Record<string, number>> = {};
+    for (const r of st.data ?? []) (stok[r.bahan_id as string] ??= {})[r.outlet_id as string] = Number(r.jumlah);
+    const ids = new Set((outlets ?? []).map((o) => o.id as string));
+    daftar = {
+      stok,
+      barang: (bahan ?? []).map((b) => ({
+        id: b.id as string,
+        nama: b.nama as string,
+        satuan: b.satuan_pakai as string,
+        kategori: (b.kategori as string) ?? "Lainnya",
+        kelompok: ((b.kelompok as string) ?? "bahan_baku") as BarangDaftar["kelompok"],
+        urutan: Number(b.urutan) || 0,
+        stok_min: Number(b.stok_min) || 0,
+        arsip: !!b.deleted_at,
+        outlet_ids: Object.keys(stok[b.id as string] ?? {}).filter((o) => ids.has(o)),
+      })),
+      titipan: (tp.data ?? []).map((t) => ({
+        id: t.id as string,
+        nama: t.nama as string,
+        satuan: t.satuan as string,
+        kelompok: t.kelompok as TitipanDaftar["kelompok"],
+        harga: Number(t.harga) || 0,
+        urutan: Number(t.urutan) || 0,
+        aktif: !!t.aktif,
+      })),
+    };
+  }
+
   return (
     <div className="mx-auto max-w-6xl space-y-4">
       <HeaderHalaman
@@ -99,7 +139,16 @@ export default async function Page({
         bolehSoGudang={PERAN_SO_GUDANG.includes(s.active.role)}
         bolehKoreksi={PERAN_SO_GUDANG.includes(s.active.role)}
       >
-        {tab === "so" && !gudang ? <OpnameOutlet searchParams={Promise.resolve({ outlet: lokasi.id })} sisip /> : null}
+        {tab === "so" && !gudang ? (
+          <OpnameOutlet searchParams={Promise.resolve({ outlet: lokasi.id })} sisip />
+        ) : daftar ? (
+          <DaftarBarang
+            barang={daftar.barang}
+            titipan={daftar.titipan}
+            stokKini={daftar.stok}
+            outlets={(outlets ?? []).filter((o) => o.tampil_dashboard_pos).map((o) => ({ id: o.id as string, nama: o.nama as string }))}
+          />
+        ) : null}
       </StokMasukKeluarView>
     </div>
   );

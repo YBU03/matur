@@ -87,6 +87,7 @@ export function KalenderStaf({ bulan, saya, shifts, nama, jadwal, izin }: { bula
                     <span className="text-sm font-semibold capitalize text-kopi-900">{j.tanggal === today ? "Hari ini" : new Date(j.tanggal + "T00:00:00").toLocaleDateString("id-ID", { weekday: "short", day: "numeric", month: "short" })}</span>
                     <span className="tabular text-[12px] font-semibold text-redup">
                       {shift.get(j.shift_id)?.nama} · {shift.get(j.shift_id)?.jam_mulai}
+                      {j.posisi ? ` · 📍 ${j.posisi}` : ""}
                     </span>
                   </button>
                 </li>
@@ -141,6 +142,7 @@ function HariIni({ tanggal, saya, shifts, nama, jadwal, izin, bolehTukar }: { ta
                 <span key={j.id}>
                   {i > 0 && ", "}
                   {j.pengguna_id === saya ? <b>Anda</b> : (nama[j.pengguna_id] ?? "Rekan")}
+                  {j.posisi ? <span className="text-redup"> ({j.posisi})</span> : null}
                 </span>
               ))}
             </p>

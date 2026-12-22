@@ -25,3 +25,11 @@ describe("mode hemat", () => {
     henti();
   });
 });
+
+import { bebasKeluar } from "../mode-hemat";
+describe("keluar otomatis", () => {
+  it("POS, kasir, antrean, pemantau & karyawan tidak pernah dikeluarkan", () => {
+    for (const p of ["/kasir/pos", "/kasir/antrean", "/pos", "/dashboard-pos", "/pantau-pos", "/karyawan/jadwal", "/login"]) expect(bebasKeluar(p)).toBe(true);
+    for (const p of ["/dashboard", "/stok-masuk-keluar", "/catatan-harian", "/jadwal", "/possible"]) expect(bebasKeluar(p)).toBe(false);
+  });
+});

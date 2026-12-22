@@ -19,7 +19,7 @@ type Props = {
   dari: string;
   sampai: string;
   hariIni: string;
-  tab: "ringkas" | "so";
+  tab: "ringkas" | "so" | "daftar";
   baris: BarisStok[] | null;
   kartu: KartuOutlet | null;
   stokKini: Record<string, number>;
@@ -35,7 +35,10 @@ export function StokMasukKeluarView(p: Props) {
   const [pending, start] = useTransition();
   const gudang = p.lokasi.id === "gudang";
   const [cari, setCari] = useState("");
-  const [hanyaGerak, setHanyaGerak] = useState(true);
+  const [hanyaGerak, setHanyaGerak] = useState(false);
+  // Filter draf: baru dimuat setelah klik Terapkan
+  const [draf, setDraf] = useState({ lokasi: p.lokasi.id, dari: p.dari, sampai: p.sampai });
+  const berubah = draf.lokasi !== p.lokasi.id || draf.dari !== p.dari || draf.sampai !== p.sampai;
   const [buka, setBuka] = useState<string | null>(null);
   const [aksi, setAksi] = useState<{ jenis: "koreksi" | "waste"; b: BarisStok; jumlah: string; alasan: string } | null>(null);
   const [pesan, setPesan] = useState<{ ok?: string; error?: string }>({});
@@ -89,8 +92,8 @@ export function StokMasukKeluarView(p: Props) {
 
   const ekspor = async (jenis: "xlsx" | "pdf") => {
     const judul = `Stok Masuk-Keluar ${p.lokasi.nama.replace(/[^\w\s-]/g, "").trim()} ${p.dari} sd ${p.sampai}`;
-    const head = ["Kategori", "Bahan", "Satuan", "Stok awal", "Masuk", "Keluar penjualan", "Waste", "Keluar lain", "SO/Koreksi", "Stok akhir", "Nilai akhir (Rp)"];
-    const body = rows.map((r) => [r.kategori, r.nama, r.satuan, r.awal, r.masuk, r.terjual, r.waste, r.lain, r.so, r.akhir, r.nilai]);
+    const head = ["No", "Bahan", "Satuan", "Stok awal", "Masuk", "Keluar penjualan", "Waste", "Keluar lain", "SO/Koreksi", "Stok akhir", "Nilai akhir (Rp)"];
+    const body = rows.map((r) => [r.no ?? "", r.nama, r.satuan, r.awal, r.masuk, r.terjual, r.waste, r.lain, r.so, r.akhir, r.nilai]);
     try {
       if (jenis === "xlsx") {
         const { Workbook } = (await import("exceljs")).default;
@@ -128,35 +131,48 @@ export function StokMasukKeluarView(p: Props) {
 
   return (
     <div className="space-y-4">
-      <section className="grid gap-2 rounded-2xl border border-matur-100 bg-white p-3 shadow-sm sm:grid-cols-[1fr_auto_auto_auto]">
+      <section className="grid gap-2 rounded-2xl border border-matur-100 bg-white p-3 shadow-sm sm:grid-cols-[auto_auto_1fr_auto]">
         <label className="text-xs text-stone-500">
-          Lokasi
-          <select value={p.lokasi.id} onChange={(e) => router.push(url({ lokasi: e.target.value }))} className={`${isian} mt-1 w-full`}>
+          1. Dari
+          <input type="date" value={draf.dari} max={draf.sampai} onChange={(e) => e.target.value && setDraf({ ...draf, dari: e.target.value })} className={`${isian} mt-1 w-full`} />
+        </label>
+        <label className="text-xs text-stone-500">
+          Sampai
+          <input type="date" value={draf.sampai} max={p.hariIni} onChange={(e) => e.target.value && setDraf({ ...draf, sampai: e.target.value })} className={`${isian} mt-1 w-full`} />
+        </label>
+        <label className="text-xs text-stone-500">
+          2. Lokasi / outlet
+          <select value={draf.lokasi} onChange={(e) => setDraf({ ...draf, lokasi: e.target.value })} className={`${isian} mt-1 w-full`}>
             {p.lokasiList.map((l) => (
               <option key={l.id} value={l.id}>{l.nama}</option>
             ))}
           </select>
         </label>
-        <label className="text-xs text-stone-500">
-          Dari
-          <input type="date" value={p.dari} max={p.sampai} onChange={(e) => e.target.value && router.push(url({ dari: e.target.value }))} className={`${isian} mt-1 w-full`} />
-        </label>
-        <label className="text-xs text-stone-500">
-          Sampai
-          <input type="date" value={p.sampai} max={p.hariIni} onChange={(e) => e.target.value && router.push(url({ sampai: e.target.value }))} className={`${isian} mt-1 w-full`} />
-        </label>
-        <p className="self-end text-[11px] text-stone-500">Maks. 93 hari · hari operasional (tutup buku 03.00 WIB)</p>
+        <button
+          type="button"
+          disabled={!berubah}
+          onClick={() => router.push(url({ lokasi: draf.lokasi, dari: draf.dari, sampai: draf.sampai }))}
+          className={`${tombolAksi.utama} self-end disabled:opacity-40`}
+        >
+          3. Terapkan
+        </button>
+        <p className="text-[11px] text-stone-500 sm:col-span-4">
+          {berubah ? "⚠️ Filter berubah — klik Terapkan untuk memuat data." : "Maks. 93 hari · hari operasional (tutup buku 03.00 WIB)"}
+        </p>
       </section>
 
       <div className={tabKelas.wadah} role="tablist">
         <Link href={url({ tab: "ringkas" })} className={p.tab === "ringkas" ? tabKelas.aktif : tabKelas.pasif}>📊 Masuk–Keluar</Link>
         <Link href={url({ tab: "so" })} className={p.tab === "so" ? tabKelas.aktif : tabKelas.pasif}>📝 Stock Opname</Link>
+        <Link href={url({ tab: "daftar" })} className={p.tab === "daftar" ? tabKelas.aktif : tabKelas.pasif}>📋 Daftar Barang</Link>
       </div>
 
       {pesan.error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">{pesan.error}</p>}
       {pesan.ok && <p role="status" className="rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800">✓ {pesan.ok}</p>}
 
-      {p.tab === "so" ? (
+      {p.tab === "daftar" ? (
+        p.children
+      ) : p.tab === "so" ? (
         gudang ? (
           <Kartu judul="Stock Opname Gudang">
             <p className="text-sm text-stone-600">SO gudang memakai alur draft → hitung → finalisasi di menu Opname Gudang (snapshot stok diperiksa saat finalisasi).</p>
@@ -273,7 +289,7 @@ function BarisBahan({
     <>
       <tr onClick={toggle} className={`cursor-pointer border-t border-stone-100 hover:bg-matur-50/50 ${r.akhir < 0 ? "bg-red-50/60" : ""}`}>
         <td className="px-2 py-2">
-          <span className="font-medium text-kopi-900">{r.nama}</span> <span className="text-xs text-stone-400">{r.satuan} · {r.kategori}</span>
+          {r.no && r.no < 900 ? <span className="mr-1 tabular-nums text-stone-400">{r.no}.</span> : null}<span className="font-medium text-kopi-900">{r.nama}</span> <span className="text-xs text-stone-400">{r.satuan} · {r.kategori}</span>
         </td>
         <td className="px-2 text-right tabular-nums">{angka(r.awal)}</td>
         <td className="px-2 text-right tabular-nums text-emerald-700">{r.masuk ? "+" + angka(r.masuk) : "–"}</td>

@@ -28,6 +28,8 @@ export type Jadwal = {
   tanggal: string;
   status: "draft" | "terbit";
   versi?: number;
+  /** posisi kerja (Bar/Kitchen/…) — hanya keterangan */
+  posisi?: string | null;
 };
 export type Izin = {
   id: string;
@@ -55,7 +57,7 @@ export async function outletSdm(s: Session) {
   const supabase = await supabaseServer();
   const { data, error } = await supabase
     .from("outlet")
-    .select("id, nama, jam_operasional")
+    .select("id, nama, jam_operasional, posisi_jadwal")
     .eq("mode", "asli")
     .is("deleted_at", null)
     .order("tgl_mulai");
@@ -130,7 +132,7 @@ export async function muatJadwal(
   const supabase = await supabaseServer();
   let q = supabase
     .from("jadwal_shift")
-    .select("id, shift_id, pengguna_id, tanggal, status, versi")
+    .select("id, shift_id, pengguna_id, tanggal, status, versi, posisi")
     .eq("outlet_id", outletId)
     .gte("tanggal", dari)
     .lte("tanggal", sampai);

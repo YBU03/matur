@@ -1,8 +1,13 @@
 // Mode Hemat (21 Des 2026): saat layar tidak dipakai, pemeriksaan berkala ke server berhenti agar CPU/kuota hemat.
 // Hanya status di browser; tidak mengunci login, tidak mengubah data. Bangun = disentuh / tab dibuka lagi.
 
-export type SetelanHemat = { aktif: boolean; menit: number; tenang_mulai: number; tenang_selesai: number };
-export const SETELAN_HEMAT_AWAL: SetelanHemat = { aktif: true, menit: 10, tenang_mulai: 2, tenang_selesai: 6 };
+export type SetelanHemat = { aktif: boolean; menit: number; tenang_mulai: number; tenang_selesai: number; /** menit tidur sebelum keluar otomatis (halaman admin); 0 = mati */ keluar_menit: number };
+export const SETELAN_HEMAT_AWAL: SetelanHemat = { aktif: true, menit: 10, tenang_mulai: 2, tenang_selesai: 6, keluar_menit: 5 };
+
+/** Halaman yang TIDAK pernah keluar otomatis: POS, kasir/tablet, antrean, layar pemantau, Ruang Karyawan, halaman login. */
+export function bebasKeluar(path: string) {
+  return /^\/(kasir|pos|pos-offline|dashboard-pos|pantau-pos|karyawan|login|masuk|daftar|menunggu|pilih-peran|simulasi-qris)(\/|$)/.test(path) || path === "/";
+}
 
 let tidur = false;
 const sibuk = new Set<string>();

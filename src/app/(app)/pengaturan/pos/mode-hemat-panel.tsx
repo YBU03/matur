@@ -15,14 +15,18 @@ export function ModeHematPanel({ awal }: { awal: SetelanHemat }) {
       judul="💤 Mode Hemat"
       keterangan="Layar POS, antrean, dan dashboard berhenti memeriksa server saat tidak dipakai, lalu aktif lagi saat disentuh. Tidak mengunci login; tidak aktif selama keranjang POS berisi; transaksi offline tetap dikirim."
     >
-      <div className="grid gap-3 sm:grid-cols-4">
-        <label className="flex items-center gap-2 text-sm font-semibold sm:col-span-4">
+      <div className="grid gap-3 sm:grid-cols-5">
+        <label className="flex items-center gap-2 text-sm font-semibold sm:col-span-5">
           <input type="checkbox" checked={s.aktif} onChange={(e) => setS({ ...s, aktif: e.target.checked })} className="size-4 accent-matur-500" />
           Aktifkan Mode Hemat
         </label>
         <label className="text-xs text-stone-500">
           Tidur setelah tidak dipakai (menit)
           <input type="number" min={2} max={120} value={s.menit} onChange={(e) => setS({ ...s, menit: Number(e.target.value) })} className={`${isian} mt-1 w-full`} />
+        </label>
+        <label className="text-xs text-stone-500">
+          Keluar otomatis admin setelah tidur (menit, 0 = mati)
+          <input type="number" min={0} max={240} value={s.keluar_menit} onChange={(e) => setS({ ...s, keluar_menit: Number(e.target.value) })} className={`${isian} mt-1 w-full`} />
         </label>
         <label className="text-xs text-stone-500">
           Jam tenang mulai (WIB)
@@ -53,7 +57,7 @@ export function ModeHematPanel({ awal }: { awal: SetelanHemat }) {
           Simpan
         </button>
       </div>
-      <p className="mt-2 text-xs text-stone-500">Pada jam tenang, layar tidur setelah 1 menit tidak disentuh. Perangkat lain memakai setelan baru paling lambat 30 menit.</p>
+      <p className="mt-2 text-xs text-stone-500">Pada jam tenang, layar tidur setelah 1 menit tidak disentuh. Keluar otomatis hanya untuk halaman admin/manajemen; POS, kasir, antrean, Pantau POS, dan Ruang Karyawan tidak pernah dikeluarkan. Perangkat lain memakai setelan baru paling lambat 30 menit.</p>
       {pesan.error && <p role="alert" className="mt-2 text-sm text-red-700">{pesan.error}</p>}
       {pesan.ok && <p role="status" className="mt-2 text-sm text-emerald-700">✓ {pesan.ok}</p>}
     </Kartu>
