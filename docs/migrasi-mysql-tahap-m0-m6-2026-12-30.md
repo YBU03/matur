@@ -107,3 +107,23 @@ node scripts/migration/banding-rpc.mjs            # pembanding omzet_hari_ini
 ## 28 fungsi yang versi produksinya lebih baru dari file repo
 
 `matur_internal.buat_transaksi`, `promo_internal.mitra`, `promo_internal.pakai`, `promo_internal.pesan`, `promo_internal.simpan`, `ajukan_izin`, `ajukan_progres`, `buat_pengguna`, `catat_produk_keluar`, `daftar_akun`, `daftar_barang_aksi`, `hapus_data_simulasi`, `hapus_laporan_internal`, `hapus_produk_keluar`, `isi_data_simulasi`, `isi_nama_manual`, `isi_nama_titipan`, `masuk_pos_tablet`, `omzet_hari_ini` (sudah diambil), `pantau_pos`, `persediaan_bulanan`, `proyeksi_laporan`, `rekap_setoran`, `rekap_titipan`, `siar_perubahan`, `transfer_stok_outlet`, `tutup_kas_otomatis`, `qris_demo_internal.pos`.
+
+## Progres M1 & M2 (30 Des 2026, lanjutan)
+
+Semua di branch `claude/migrasi-mysql-m0-m6`, hanya sandbox lokal; produksi & Supabase tidak disentuh (produksi hanya dibaca untuk mengambil definisi fungsi terbaru).
+
+**M1 — Akses & login**
+- [x] 196/196 kebijakan RLS diterjemahkan; uji 19 pengguna × 262 bagian kebijakan = 4.978 perbandingan, 0 beda.
+- [x] Auth pengganti: login email & PIN (hash bcrypt lama tetap berlaku), sesi, ganti password, OTP, batas percobaan — 9 tes lolos.
+- [x] `profil_kurang` diport + diuji 18 akun.
+- [ ] ±30 RPC kelola pengguna/PIN/profil (`buat_pengguna`, `setujui_pengguna`, `atur_pin`, `masuk_pos_outlet`, …).
+- [ ] Pengiriman OTP email (Brevo) & sambungan ke aplikasi.
+
+**M2 — POS & penjualan**
+- [x] `omzet_hari_ini` (19 pengguna × 3 outlet × 2 mode) dan `ringkasan_penjualan` (19 × 3 × 3 rentang) identik.
+- [x] `buat_transaksi` jalur tablet outlet (checkout sehari-hari): 5 skenario sukses (tunai+kembalian, varian/Extra Shot ×2, split tunai+QRIS, harga ojol, diskon) dan 9 skenario galat identik dengan PostgreSQL — transaksi, item, pembayaran, potong stok, mutasi stok, log; hash payload retry identik.
+- [x] Pengganti `pg_advisory_xact_lock` (`kunci_aplikasi`).
+- [ ] Checkout akun non-tablet (`checkout_lama`), sinkron offline ke kas yang sudah ditutup, pemakaian promo (kode sudah ada, belum diuji pembanding).
+- [ ] Buka/tutup kas, void/hapus/pulihkan/koreksi, `pantau_pos`, `rekap_setoran`, `kas_tertinggal`, pesan promo, sisa RPC M2.
+
+Hitungan jujur RPC yang dipanggil aplikasi: M1 1/±30 RPC selesai (fondasi akses+login selesai penuh); M2 3/65 RPC selesai, tetapi `buat_transaksi` sendiri mencakup ±20 fungsi internal. Catatan cutover: `resep_hash` katalog POS dihitung ulang di sistem baru, jadi transaksi offline yang masih antre wajib tersinkron sebelum pindah (masuk daftar cek M7).
