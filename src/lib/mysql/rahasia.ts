@@ -20,10 +20,14 @@ export function dekripsi(sandi: string) {
   return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString("utf8");
 }
 /** vault.create_secret */
-export async function buatRahasia(c: PoolConnection, nilai: string, nama: string, ket: string | null) {
+export async function buatRahasia(c: PoolConnection, nilai: string, nama: string | null = null, ket: string | null = null) {
   const id = randomUUID();
-  await c.query("INSERT INTO rahasia_app (id, nama, keterangan, sandi) VALUES (?, ?, ?, ?)", [id, nama, ket, enkripsi(nilai)]);
+  await c.query("INSERT INTO rahasia_app (id, nama, keterangan, sandi) VALUES (?, ?, ?, ?)", [id, nama ?? id, ket, enkripsi(nilai)]);
   return id;
+}
+/** DELETE FROM vault.secrets */
+export async function hapusRahasia(c: PoolConnection, id: string | null | undefined) {
+  if (id) await c.query("DELETE FROM rahasia_app WHERE id = ?", [id]);
 }
 /** vault.update_secret */
 export async function ubahRahasia(c: PoolConnection, id: string, nilai: string) {

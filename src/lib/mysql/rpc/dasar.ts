@@ -58,3 +58,15 @@ export function awalOp(tgl: string, a: { jam: number; mulai: string }): string {
 }
 export const tambahHari = (tgl: string, h: number) => tglStr(new Date(new Date(`${tgl}T00:00:00Z`).getTime() + h * 864e5));
 export const sekarangMysql = (d: Date) => mysqlDt(d);
+
+/** Teks timestamptz (ISO/PG, dengan/tanpa zona; tanpa zona = UTC seperti sesi Supabase) → DATETIME(6) UTC MySQL, presisi mikrodetik. */
+export function keUtcMikro(v: unknown): string | null {
+  if (v == null) return null;
+  const m = String(v).trim().match(/^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,6})\d*)?)?)?\s*(Z|[+-]\d{2}(?::?\d{2})?)?$/i);
+  if (!m) throw new GalatRpc(`invalid input syntax for type timestamp with time zone: "${String(v)}"`);
+  const [, tgl, hh = "00", mm = "00", ss = "00", frac = "", zona = "Z"] = m;
+  let menit = 0;
+  if (zona.toUpperCase() !== "Z") { const z = zona.replace(":", ""); menit = (z[0] === "-" ? -1 : 1) * (Number(z.slice(1, 3)) * 60 + Number(z.slice(3, 5) || 0)); }
+  const ms = Date.parse(`${tgl}T${hh}:${mm}:${ss}Z`) - menit * 60000;
+  return new Date(ms).toISOString().slice(0, 19).replace("T", " ") + "." + frac.padEnd(6, "0");
+}

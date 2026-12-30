@@ -1,4 +1,5 @@
 // M1: port RPC pengguna, profil & PIN staf (definisi PostgreSQL = salinan lokal = produksi kecuali disebut).
+import { randomUUID } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { GalatRpc, q, satu, type Konteks } from "./dasar";
 import { bolehOutlet, pengelolaStaf, punyaPeran, stafOutlet } from "./izin";
@@ -247,4 +248,78 @@ export async function hapusPengguna(k: Konteks, { p_uid }: { p_uid: string }) {
   }
   await catatLog(k, "hapus_pengguna", "pengguna", p_uid, null, { hasil, riwayat_dipertahankan: riwayat });
   return hasil;
+}
+
+// ---------------- pembuatan & persetujuan akun ----------------
+/** trim() PostgreSQL: hanya spasi. */
+export const trimPg = (v: unknown) => String(v ?? "").replace(/^ +| +$/g, "");
+/** length() PostgreSQL: jumlah karakter (code point). */
+export const panjang = (v: unknown) => [...String(v ?? "")].length;
+const kiri = (v: string, nn: number) => [...v].slice(0, nn).join("");
+const META_APP = { provider: "email", providers: ["email"] };
+
+/** INSERT auth.users (+ auth.identities, tidak ada padanan di MySQL) → tabel akun. */
+export async function sisipAkun(k: Konteks, id: string, email: string | null, password: string, nama: string) {
+  await k.c.query(`INSERT INTO akun (id, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+    VALUES (?, ?, ?, UTC_TIMESTAMP(6), ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))`, [id, email, cryptBf(password), JSON.stringify(META_APP), JSON.stringify({ nama })]);
+}
+
+/** buat_pengguna(p_email, p_password, p_nama, p_peran, p_outlet) — definisi produksi. */
+export async function buatPengguna(k: Konteks, a: { p_email: string; p_password: string; p_nama: string; p_peran: string; p_outlet: string | null }) {
+  const boleh = (await punyaPeran(k, ["owner"])) || ((await pengelolaStaf(k)) && ["kasir", "barista"].includes(a.p_peran))
+    || ((await punyaPeran(k, ["hrd"])) && ["kasir", "barista", "spv"].includes(a.p_peran));
+  if (!boleh) throw new GalatRpc("Tidak diizinkan membuat akun dengan peran ini");
+  const email = a.p_email == null ? null : String(a.p_email).toLowerCase();
+  if (await satu(k, "SELECT 1 FROM akun WHERE email = ?", [email])) throw new GalatRpc("Email/kode sudah dipakai");
+  const uid = randomUUID();
+  await sisipAkun(k, uid, email, a.p_password, a.p_nama);
+  await sisip(k, "pengguna", { id: uid, nama: a.p_nama, email });
+  await sisip(k, "penugasan", { pengguna_id: uid, peran: a.p_peran, outlet_id: a.p_outlet ?? null });
+  return uid;
+}
+
+/** daftar_akun(p_nama, p_email, p_hp, p_password, p_permintaan) — pendaftaran mandiri (tamu); definisi produksi. */
+export async function daftarAkun(k: Konteks, a: { p_nama: string | null; p_email: string | null; p_hp: string | null; p_password: string | null; p_permintaan: Json | null }) {
+  if (panjang(trimPg(a.p_nama)) < 2 || panjang(a.p_nama) > 100) throw new GalatRpc("Nama wajib diisi");
+  const email = a.p_email == null ? null : trimPg(a.p_email).toLowerCase();
+  if (email != null && (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || panjang(email) > 200 || email.endsWith("@pin.matur.id")))
+    throw new GalatRpc("Format email tidak valid");
+  if (panjang(a.p_password) < 8 || panjang(a.p_password) > 72) throw new GalatRpc("Password minimal 8 karakter");
+  await kunci(k, "daftar_akun");
+  if (await satu(k, "SELECT 1 FROM akun WHERE email = ?", [email])) throw new GalatRpc("Email sudah terdaftar");
+  const owner = !(await satu(k, "SELECT 1 FROM penugasan t JOIN pengguna u ON u.id = t.pengguna_id WHERE t.peran = 'owner' AND u.status = 'aktif'"));
+  const uid = randomUUID();
+  const nama = trimPg(a.p_nama);
+  await sisipAkun(k, uid, email, String(a.p_password), nama);
+  const teks = (v: unknown) => (v == null ? null : typeof v === "string" ? v : JSON.stringify(v));
+  const catatan = teks(a.p_permintaan?.catatan);
+  const permintaan: Json = {};
+  if (catatan != null) permintaan.catatan = kiri(catatan, 300);
+  if (teks(a.p_permintaan?.jenis) === "staf_outlet") permintaan.jenis = "staf_outlet";
+  const hp = kiri(trimPg(a.p_hp), 20);
+  await sisip(k, "pengguna", { id: uid, nama, email, no_hp: hp === "" ? null : hp, status: owner ? "aktif" : "menunggu", permintaan });
+  if (owner) {
+    await sisip(k, "penugasan", { pengguna_id: uid, peran: "owner", outlet_id: null });
+    await sisip(k, "penugasan", { pengguna_id: uid, peran: "admin_pusat", outlet_id: null });
+  }
+  return null;
+}
+
+const PERAN_TANPA_OUTLET = ["owner", "finance", "hrd", "admin_pusat", "admin_gudang", "marketing", "pemantau_pos"];
+const PERAN_GLOBAL = ["owner", "finance", "hrd", "admin_pusat", "admin_gudang", "marketing"];
+/** setujui_pengguna(p_uid, p_peran, p_outlet) */
+export async function setujuiPengguna(k: Konteks, a: { p_uid: string; p_peran: string; p_outlet: string | null }) {
+  if (!(await punyaPeran(k, ["owner", "admin_pusat"]))) throw new GalatRpc("Hanya Owner/Admin Pusat");
+  if (a.p_peran === "owner" && !(await punyaPeran(k, ["owner"]))) throw new GalatRpc("Hanya Owner yang bisa memberi peran Owner");
+  const u = await satu(k, "SELECT * FROM pengguna WHERE id = ?", [a.p_uid]);
+  if (!u) throw new GalatRpc("Pengguna tidak ditemukan");
+  let outlet = a.p_outlet ?? null;
+  if (!PERAN_TANPA_OUTLET.includes(a.p_peran) && outlet == null) throw new GalatRpc("Peran ini wajib memilih outlet");
+  await ubah(k, "pengguna", "id = ?", [a.p_uid], { status: "aktif" });
+  if (PERAN_GLOBAL.includes(a.p_peran)) outlet = null;
+  if (!(await satu(k, "SELECT 1 FROM penugasan WHERE pengguna_id = ? AND peran = ? AND outlet_id <=> ?", [a.p_uid, a.p_peran, outlet])))
+    await sisip(k, "penugasan", { pengguna_id: a.p_uid, peran: a.p_peran, outlet_id: outlet });
+  if (a.p_peran === "mitra" && !(await satu(k, "SELECT 1 FROM mitra WHERE pengguna_id = ?", [a.p_uid])))
+    await sisip(k, "mitra", { pengguna_id: a.p_uid, nama: u.nama, email: u.email, no_hp: u.no_hp });
+  return null;
 }

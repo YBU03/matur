@@ -20,7 +20,7 @@ const katalog = JSON.parse(readFileSync(path.join(process.cwd(), "database/mysql
 }[];
 const KOLOM_AKUN = ["id", "email", "encrypted_password", "email_confirmed_at", "banned_until", "raw_user_meta_data", "raw_app_meta_data", "deleted_at"];
 /** Tabel yang sengaja tidak dibandingkan: sinyal realtime (M5, dikirim aplikasi setelah COMMIT). */
-const ABAIKAN = new Set(["sinyal_dashboard", "sinyal_antrean"]);
+const ABAIKAN = new Set(["sinyal_dashboard", "sinyal_antrean_pos"]);
 
 export const TABEL: Tabel[] = [
   ...katalog
@@ -109,10 +109,11 @@ function snapshotPgSql(tag: string) {
 }
 
 /** Jalankan `sql` (mis. "select fungsi(...)") di PG sebagai uid, catat hasil & selisih seluruh tabel. Selalu ROLLBACK. */
-export function jalankanPg(uid: string | null, sql: string, opsi: { mulai: number; abaikanKolom?: string[]; peran?: "authenticated" | "anon" }): HasilSisi {
+export function jalankanPg(uid: string | null, sql: string, opsi: { mulai: number; abaikanKolom?: string[]; peran?: "authenticated" | "anon"; siapkan?: string }): HasilSisi {
   const klaim = uid ? JSON.stringify({ sub: uid, role: "authenticated" }) : "";
   const skrip = `\\set ON_ERROR_STOP 0
 begin;
+${opsi.siapkan ? `${opsi.siapkan.replace(/;\s*$/, "")} \\g /dev/null` : ""}
 ${snapshotPgSql("A")}
 select set_config('request.jwt.claims', '${klaim}', true), set_config('request.jwt.claim.sub', '${uid ?? ""}', true) \\g /dev/null
 set local role ${opsi.peran ?? (uid ? "authenticated" : "anon")};
@@ -147,9 +148,10 @@ async function snapshotMy(c: PoolConnection) {
 }
 
 /** Jalankan port di MySQL dalam transaksi yang di-ROLLBACK, catat hasil & selisih. */
-export async function jalankanMy(c: PoolConnection, fn: () => Promise<unknown>, opsi: { mulai: number; abaikanKolom?: string[] }): Promise<HasilSisi> {
+export async function jalankanMy(c: PoolConnection, fn: () => Promise<unknown>, opsi: { mulai: number; abaikanKolom?: string[]; siapkan?: () => Promise<unknown> }): Promise<HasilSisi> {
   await c.beginTransaction();
   try {
+    await opsi.siapkan?.();
     const sebelum = await snapshotMy(c);
     await c.query("SAVEPOINT uji");
     let hasil: unknown = null, galat: string | null = null;

@@ -4,7 +4,7 @@
 // Sinyal realtime (sinyal_dashboard/sinyal_antrean/siar_perubahan) TIDAK di sini: dikirim aplikasi setelah COMMIT (M5).
 import { randomUUID } from "node:crypto";
 import { GalatRpc, n, q, satu, sekarangMysql, type Konteks } from "./dasar";
-import { catatLog, jsonbTeks, jumlahVarian, kunci, menuBoleh, peranDiOutlet, sha256 } from "./umum";
+import { catatLog, jsonbTeks, keJsonPg, jumlahVarian, kunci, menuBoleh, peranDiOutlet, sha256 } from "./umum";
 
 type Json = Record<string, unknown>;
 type Katalog = { menu: Record<string, { langsung: number; ojol: number }>; varian: Record<string, number>; resep_hash: string };
@@ -296,11 +296,11 @@ export async function geserStok(k: Konteks, mode: string, outlet: string | null,
   if (lama) {
     await k.c.query("UPDATE stok SET jumlah = jumlah + CAST(? AS DECIMAL(38,10)), updated_at = UTC_TIMESTAMP(6) WHERE id = ?", [jumlah, lama.id]);
     const baru = await satu(k, "SELECT * FROM stok WHERE id = ?", [lama.id]);
-    await catatLog(k, "update", "stok", String(lama.id), lama, baru);
+    await catatLog(k, "update", "stok", String(lama.id), keJsonPg("stok", lama), keJsonPg("stok", baru!));
   } else {
     const id = randomUUID();
     await k.c.query("INSERT INTO stok (id, mode, outlet_id, bahan_id, jumlah) VALUES (?, ?, ?, ?, CAST(? AS DECIMAL(38,10)))", [id, mode, outlet, bahan, jumlah]);
-    await catatLog(k, "create", "stok", id, null, await satu(k, "SELECT * FROM stok WHERE id = ?", [id]));
+    await catatLog(k, "create", "stok", id, null, keJsonPg("stok", (await satu(k, "SELECT * FROM stok WHERE id = ?", [id]))!));
   }
   // trigger gudang_internal.snapshot_mutasi: hanya untuk stok gudang (outlet NULL) mode asli
   let hppGudang: unknown = null;

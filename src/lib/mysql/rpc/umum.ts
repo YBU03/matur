@@ -75,7 +75,7 @@ export function keJsonPg(tabel: string, baris: Record<string, unknown>): Record<
     if (v === undefined) continue;
     if (v === null) out[kol] = null;
     else if (ty === "boolean") out[kol] = v === 1 || v === true || v === "1";
-    else if (/^timestamp/.test(ty)) out[kol] = waktuPgJson(String(v));
+    else if (/^timestamp/.test(ty)) out[kol] = /with time zone/.test(ty) ? waktuPgJson(String(v)) : waktuPgJson(String(v)).replace(/\+00:00$/, "");
     else if (/^(numeric|integer|bigint|smallint|real|double)/.test(ty)) out[kol] = Number(v);
     else if (/^(jsonb?|.*\[\])$/.test(ty)) out[kol] = typeof v === "string" ? JSON.parse(v) : v;
     else out[kol] = String(v);

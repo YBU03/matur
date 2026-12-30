@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { q, type Konteks } from "./dasar";
 import { catatLog, keJsonPg } from "./umum";
+import { hapusRahasia } from "../rahasia";
 
 type Baris = Record<string, unknown>;
 type Pemicu = { fn: string; ins: boolean; del: boolean; upd: boolean };
@@ -17,9 +18,33 @@ const pemicu = (t: string) => {
 };
 
 /** Trigger BEFORE UPDATE yang mengubah kolom baris baru. */
-const SEBELUM_UBAH: Record<string, (lama: Baris, baru: Baris) => void> = {
-  outlet: (lama, baru) => { // gudang_internal.versi_profil_outlet
+const SEBELUM_UBAH: Record<string, (k: Konteks, lama: Baris, baru: Baris) => void | Promise<void>> = {
+  outlet: (_k, lama, baru) => { // gudang_internal.versi_profil_outlet
     if (lama.nama !== baru.nama || lama.alamat !== baru.alamat || lama.telepon !== baru.telepon) baru.profil_versi = Number(lama.profil_versi) + 1;
+  },
+  // matur_internal.bersihkan_sandi_pos: sandi outlet tersimpan dibuang bila password diganti/akses dihapus
+  matur_internal__pos_outlet_akses: async (k, lama, baru) => {
+    if (baru.password_hash !== lama.password_hash || baru.deleted_at != null) { await hapusRahasia(k.c, lama.password_secret_id as string | null); baru.password_secret_id = null; }
+  },
+  // pos_kas_internal.lupakan_pin_lama: PIN alur shift tersimpan dibuang bila PIN diganti
+  pos_kas_internal__aturan_shift: async (k, lama, baru) => {
+    if (baru.pin_hash !== lama.pin_hash && lama.pin_secret_id != null) { await hapusRahasia(k.c, lama.pin_secret_id as string); baru.pin_secret_id = null; }
+  },
+};
+
+/** Trigger AFTER UPDATE selain log (dijalankan per baris yang berubah). */
+const SESUDAH_UBAH: Record<string, (k: Konteks, lama: Baris, baru: Baris) => Promise<void>> = {
+  transaksi: async (k, lama, baru) => {
+    // rekonsiliasi_internal.batalkan_verifikasi: verifikasi harian batal bila baris transaksi berubah
+    if (JSON.stringify(lama) !== JSON.stringify(baru)) await k.c.query("UPDATE rekonsiliasi_internal__verifikasi_transaksi SET batal_at = UTC_TIMESTAMP(6) WHERE transaksi_id = ? AND batal_at IS NULL", [lama.id]);
+    // promo_internal.status_transaksi: void/hapus melepas kuota promo
+    if (lama.status !== baru.status) {
+      const r = (await q(k, "SELECT * FROM promo_internal__pesanan WHERE transaksi_id = ?", [baru.id]))[0];
+      if (!r) return;
+      await k.c.query("SELECT id FROM promo_internal__promo WHERE id = ? FOR UPDATE", [r.promo_id]);
+      if (baru.status === "void" || baru.status === "dihapus") await k.c.query("UPDATE promo_internal__pesanan SET status = 'lepas' WHERE id = ? AND status = 'pakai'", [r.id]);
+      else if (baru.status === "lunas" && (lama.status === "void" || lama.status === "dihapus")) throw new Error("Pemulihan transaksi berpromo (cek_kuota) belum diport ke MySQL");
+    }
   },
 };
 
@@ -61,11 +86,12 @@ export async function ubah(k: Konteks, tabel: string, where: string, params: unk
   for (const lama of lamaRows) {
     const perubahan = typeof set === "function" ? set(lama) : set;
     const baru = { ...lama, ...perubahan };
-    SEBELUM_UBAH[tabel]?.(lama, baru);
+    await SEBELUM_UBAH[tabel]?.(k, lama, baru);
     const c = Object.keys(baru).filter((x) => baru[x] !== lama[x] || x in perubahan);
     if (c.length) await k.c.query(`UPDATE \`${tabel}\` SET ${c.map((x) => `\`${x}\` = ?`).join(", ")} WHERE \`${kunciPk}\` = ?`, [...c.map((x) => nilai(baru[x])), lama[kunciPk]]);
     const [simpan] = await q(k, `SELECT * FROM \`${tabel}\` WHERE \`${kunciPk}\` = ?`, [lama[kunciPk]]);
     await log(k, tabel, "upd", lama, simpan);
+    await SESUDAH_UBAH[tabel]?.(k, lama, simpan);
     hasil.push(simpan);
   }
   return hasil;

@@ -6,6 +6,9 @@ import { GalatRpc, type Konteks } from "./dasar";
 import * as P from "./pengguna";
 import * as J from "./penjualan";
 import * as C from "./pos-checkout";
+import * as A from "./pos-akses";
+import * as T from "./titipan";
+import * as L from "./laporan-mitra";
 
 type Args = Record<string, unknown>;
 type Port = (k: Konteks, a: Args) => Promise<unknown>;
@@ -29,6 +32,20 @@ export const REGISTRI: Record<string, Port> = {
   hubungkan_akun_karyawan: (k, a) => P.hubungkanAkunKaryawan(k, a as never),
   edit_penugasan_pengguna: (k, a) => P.editPenugasanPengguna(k, a as never),
   hapus_pengguna: (k, a) => P.hapusPengguna(k, a as never),
+  buat_pengguna: (k, a) => P.buatPengguna(k, a as never),
+  daftar_akun: (k, a) => P.daftarAkun(k, a as never),
+  setujui_pengguna: (k, a) => P.setujuiPengguna(k, a as never),
+  masuk_pos_outlet: (k, a) => A.masukPosOutlet(k, a as never),
+  lapor_perangkat_pos: (k, a) => A.laporPerangkatPos(k, a as never),
+  cek_pin_alur_shift: (k, a) => A.cekPinAlurShift(k, a as never),
+  lihat_pin_alur_shift: (k, a) => A.lihatPinAlurShift(k, a as never),
+  simpan_pin_alur_shift_lama: (k, a) => A.simpanPinAlurShiftLama(k, a as never),
+  mulai_shift_pin: () => A.mulaiShiftPin(),
+  tutup_shift_pin: () => A.tutupShiftPin(),
+  otorisasi_pin_pos: (k, a) => A.otorisasiPinPos(k, a as never),
+  ubah_titipan_masuk: (k, a) => T.ubahTitipanMasuk(k, a as never),
+  hapus_titipan_masuk: (k, a) => T.hapusTitipanMasuk(k, a as never),
+  setujui_laporan_mitra: (k, a) => L.setujuiLaporanMitra(k, a as never),
   // M2
   omzet_hari_ini: (k, a) => J.omzetHariIni(k, a as never, new Date()),
   ringkasan_penjualan: (k, a) => J.ringkasanPenjualan(k, a as never),
