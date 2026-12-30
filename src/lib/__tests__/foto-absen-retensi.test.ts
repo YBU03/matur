@@ -40,6 +40,12 @@ beforeAll(async () => {
     ),
   );
   await db.exec(
+    readFileSync(
+      "supabase/migrations/20261204024957_fix_manual_attendance_photo_delete.sql",
+      "utf8",
+    ),
+  );
+  await db.exec(
     "create trigger jaga_foto_absensi before delete on storage.objects for each row execute function matur_internal.jaga_foto_absensi()",
   );
   await db.exec(
@@ -127,6 +133,28 @@ it("storage delete policy permits Admin, denies ordinary staff and never permits
     ).rows,
   ).toHaveLength(0);
   await db.exec("reset role");
+});
+it("allows the trusted worker to delete only a manually audited Admin selection", async () => {
+  await db.exec(
+    "insert into storage.objects values('absensi','manual',now(),'{}'); update absensi set pulang_foto='manual' where masuk_foto='old'",
+  );
+  await identity("owner");
+  const prep = await db.query<{ x: { id: string; files: { path: string }[] } }>(
+    "select public.foto_absen_siapkan_hapus(array['manual'],false) x",
+  );
+  const job = prep.rows[0].x;
+  expect(job.files.map((f) => f.path)).toEqual(["manual"]);
+  await identity("", "service_role");
+  const deleted = await db.query<{ name: string }>(
+    "delete from storage.objects where bucket_id='absensi' and name='manual' returning name",
+  );
+  expect(deleted.rows.map((r) => r.name)).toEqual(["manual"]);
+  await identity("owner");
+  await db.query("select public.foto_absen_selesaikan_hapus($1,true)", [job.id]);
+  expect(
+    (await db.query<{ n: number }>("select count(*)::int n from absensi"))
+      .rows[0].n,
+  ).toBe(1);
 });
 it("daily job is 03 WIB and invokes the authenticated worker rather than deleting storage metadata by SQL", async () => {
   const r = await db.query<{ schedule: string; command: string }>(

@@ -4,6 +4,8 @@ import "./globals.css";
 import { MasukOverlay } from "@/components/masuk-overlay";
 import { OfflineOverlay } from "@/components/offline-overlay";
 import { DialogTanya } from "@/components/dialog-tanya";
+import { VersiBaru } from "@/components/versi-baru";
+import { ModeHemat } from "@/components/mode-hemat";
 
 const jakarta = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin"] });
 
@@ -22,6 +24,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <DialogTanya />
         <MasukOverlay />
         <OfflineOverlay />
+        <VersiBaru />
+        <ModeHemat />
       </body>
     </html>
   );

@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
+import { alihkan } from "@/lib/url-publik";
 import { getSession, setActive } from "@/lib/session";
 import { POS_ROLES } from "@/lib/roles";
 export async function GET(req: NextRequest) {
@@ -11,7 +12,7 @@ export async function GET(req: NextRequest) {
         ["spv", "kasir", "barista"].indexOf(a.role) -
         ["spv", "kasir", "barista"].indexOf(b.role),
     )[0];
-  if (!tugas) return NextResponse.redirect(new URL("/karyawan", req.url));
+  if (!tugas) return alihkan("/karyawan");
   await setActive(tugas);
-  return NextResponse.redirect(new URL("/karyawan", req.url));
+  return alihkan("/karyawan");
 }

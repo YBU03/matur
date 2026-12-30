@@ -172,7 +172,7 @@ export default async function Dashboard({
           className="flex items-center justify-between rounded-2xl border-2 border-green-300 bg-green-50 p-5 text-green-950"
         >
           <span>
-            <b className="block text-lg">Edit HPP Menu</b>
+            <b className="block text-lg">Resep & HPP Menu</b>
             <span className="text-sm">
               Cari menu, perbarui HPP titipan atau resep, dan periksa margin.
             </span>

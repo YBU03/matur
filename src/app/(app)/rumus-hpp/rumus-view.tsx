@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link, { Spinner } from "@/components/memuat";
 import { useState, useTransition } from "react";
 import { aturRumusHpp } from "@/lib/harian-actions";
 
@@ -101,7 +101,7 @@ export function RumusView({ rumus, kategori }: { rumus: { kiriman_gudang: boolea
       {msg.ok && <p className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700">{msg.ok}</p>}
       <div className="flex flex-wrap gap-2">
         <button onClick={simpan} disabled={pending} className="rounded-xl bg-kopi-900 px-4 py-2 font-semibold text-white disabled:opacity-50">
-          {pending ? "Menyimpan…" : "Simpan rumus"}
+          {pending ? <><Spinner /> Menyimpan…</> : "Simpan rumus"}
         </button>
         <Link href="/persediaan" className="rounded-xl border border-matur-300 px-4 py-2 font-semibold text-matur-700">Lihat Persediaan & HPP</Link>
       </div>

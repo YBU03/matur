@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/memuat";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Modal } from "@/components/confirm-edit";

@@ -1,3 +1,4 @@
+import { totalReimburse } from "./laporan-reimburse";
 import type { jsPDF } from "jspdf";
 import { formatRupiah, formatTanggal } from "./format";
 import { hitung, namaBulan, type Laporan, type Perusahaan } from "./laporan";
@@ -391,13 +392,26 @@ export async function buatLaporanKeuanganPdf({
     [2],
   );
 
+  if (l.reimburse?.length) {
+    autoTable(doc, {
+      startY: after(),
+      pageBreak: "avoid",
+      rowPageBreak: "avoid",
+      head: [["Tanggal", "Reimburse / kategori", "Penerima", "Nominal"]],
+      body: [
+        ...l.reimburse.map((r) => [formatTanggal(r.tanggal), `${r.keperluan} / ${r.kategori}`, l.transfer[Number(r.penerima_key.split(":")[1]) - 1]?.atas_nama || l.transfer[Number(r.penerima_key.split(":")[1]) - 1]?.keterangan || "", rp(r.jumlah)]),
+        ["", "Total penggantian (biaya dihitung sekali sebelum bagi hasil)", "", rp(totalReimburse(l.reimburse))],
+      ],
+      styles: { fontSize: 8 }, headStyles: { fillColor: [90, 52, 23] }, columnStyles: { 3: { halign: "right" } },
+    });
+  }
   autoTable(doc, {
     startY: after(),
     head: [["No", "Keterangan", "Jumlah", "Bank / No Rekening", "Atas Nama"]],
     body: [
       ...l.transfer.map((t, i) => [
         String(i + 1),
-        t.keterangan,
+        totalReimburse(l.reimburse, `transfer:${i + 1}`) ? `${t.keterangan}\nHak ${rp(t.jumlah - totalReimburse(l.reimburse, `transfer:${i + 1}`))} + reimburse ${rp(totalReimburse(l.reimburse, `transfer:${i + 1}`))}` : t.keterangan,
         rp(t.jumlah),
         t.no_rekening ? `${t.bank} ${t.no_rekening}` : "",
         t.atas_nama ?? "",

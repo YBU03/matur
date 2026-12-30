@@ -3,6 +3,9 @@ import { PETUNJUK_DESIMAL_BAHAN, jumlahBahanTertulis } from "@/lib/keterangan-ju
 import { batasPeringatanStok, statusStokTertulis } from "@/lib/rincian-stok";
 import { RincianStokBahan } from "@/components/rincian-stok-bahan";
 import Link from "next/link";
+import { KartuStokHarian } from "./kartu-harian";
+import { PemeriksaanResep } from "./pemeriksaan-resep";
+import { BelumTerpotongPanel } from "./belum-terpotong";
 import { minta } from "@/components/dialog-tanya";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -45,13 +48,14 @@ type Props = {
   transfer: TransferStok[];
   kelola: boolean;
   pusat: boolean;
+  bolehSusulan?: boolean;
   bahanPilih: string | null;
   tabAwal?: string;
 };
 export function StokOutletView(p: Props) {
   const router = useRouter();
   const [tab, setTab] = useState(
-    ["kelola", "laporan", "restock", "transfer"].includes(p.tabAwal ?? "")
+    ["kelola", "harian", "laporan", "restock", "transfer"].includes(p.tabAwal ?? "")
       ? p.tabAwal!
       : "kelola",
   );
@@ -339,6 +343,7 @@ export function StokOutletView(p: Props) {
       <nav className="flex flex-wrap gap-2" aria-label="Panel stok">
         {[
           ["kelola", "Bahan & Stok"],
+          ["harian", "📅 Kartu Stok Harian"],
           ["laporan", "Penggunaan & Kartu Bahan"],
           ["restock", "Permintaan Restock"],
           ["transfer", "Transfer Outlet"],
@@ -363,6 +368,8 @@ export function StokOutletView(p: Props) {
           {error}
         </p>
       )}
+      {(tab === "kelola" || tab === "harian") && <BelumTerpotongPanel outlet={p.outlet} bolehPotong={!!p.bolehSusulan} />}
+      {tab === "kelola" && <PemeriksaanResep outlet={p.outlet} awalanResep={p.pusat ? "/hpp-menu?resep=" : "/menu-varian/"} bolehTitipan={p.pusat} />}
       {tab === "kelola" &&
         (!p.outlet ? (
           <p>Pilih satu outlet untuk mengelola bahan dan stok.</p>
@@ -490,6 +497,17 @@ export function StokOutletView(p: Props) {
             </div>
           </>
         ))}
+      {tab === "harian" && (
+        <KartuStokHarian
+          outlet={p.outlet}
+          outletNama={p.outlet ? nama(p.outlet) : ""}
+          awal={p.awal}
+          akhir={p.akhir}
+          hari={p.hari}
+          hrefRiwayat={(bahan, tanggal) => url({ bahan, awal: tanggal, akhir: tanggal, tab: "laporan" })}
+          ubahPeriode={(awal, akhir) => router.push(url({ awal, akhir, tab: "harian" }))}
+        />
+      )}
       {tab === "laporan" && (
         <>
           <form

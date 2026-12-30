@@ -4,11 +4,11 @@
 - Setelah diskusi selesai, berikan **overview daftar pekerjaan dan dampaknya** sebelum menunggu persetujuan Gas.
 - Baru eksekusi kode setelah pemilik proyek bilang **"gas"** (atau persetujuan yang sama jelasnya) untuk usulan tersebut.
 - Komunikasi dalam Bahasa Indonesia dan beri laporan singkat di akhir setiap pekerjaan.
-- Setelah "gas": kerjakan sampai tuntas (tes, commit, push) **dan langsung deploy ke produksi** (Vercel project `matoer`), pastikan deploy terakhir yang aktif adalah commit terbaru dan statusnya READY sebelum melapor.
+- Setelah "gas": kerjakan sampai tuntas (tes, commit, push) **dan langsung deploy ke produksi** (Hostinger website `matoer.id`, auto-deploy dari push), pastikan build terakhir di Hostinger adalah commit terbaru dan statusnya `completed` sebelum melapor.
 
 # Peta project (ringkas — baca ini dulu, hindari menelusuri ulang)
 
-**Matoer**: sistem coffeeshop terpadu CV. Hazna Berkah Indonesia (Ruma Kopi). Next.js 15 App Router + React 19 + Tailwind v4 + Supabase (project `qocejvxjfrmlpnejtcwh`). Produksi: matoer.id (Vercel project `matoer`, branch `ccr-2427af56-yvuskv`).
+**Matoer**: sistem coffeeshop terpadu CV. Hazna Berkah Indonesia (Ruma Kopi). Next.js 15 App Router + React 19 + Tailwind v4 + Supabase (project `qocejvxjfrmlpnejtcwh`). Produksi: matoer.id di **Hostinger** (website `matoer.id`, akun `u382922861`, Git auto-deploy branch `ccr-2427af56-yvuskv`) sejak 13 Des 2026; Vercel project `matoer` hanya cadangan rollback s.d. 17 Des. Baca `docs/migrasi-hosting-hostinger-2026-12-13.md`.
 
 ## Folder penting
 - `src/app/(app)/` — dashboard admin/manajemen. `dashboard/` (Beranda per peran: `page.tsx`, `sales.tsx` = SalesDashboard/SalesView, `filters.tsx`, `omzet-hari-ini.tsx`), `dashboard-pos/` (POS lengkap Owner/Admin Pusat), `pantau-pos/` (Pemantau POS), `portal/` (Mitra), `gudang/`, `proyek/`, `laporan*/`, `pengaturan/`, `master/[tabel]` (master data generik).
@@ -27,7 +27,8 @@ owner, admin_pusat, finance, hrd, admin_gudang, manajer_area, spv, kasir, barist
 ## Cek & deploy
 - Cek: `rm -rf .next; npx tsc --noEmit -p .; npx eslint src --quiet; npx vitest run --maxWorkers=1; npm run build`.
 - Uji tampilan: halaman sementara `src/app/zz` + tambah `zz|` di matcher `src/middleware.ts`, dev port 3005, Playwright `executablePath: /opt/pw-browsers/chromium`. Hapus sebelum commit.
-- Sandbox tidak bisa akses matoer.id/supabase.co langsung: DB lewat Supabase MCP, deploy lewat Vercel MCP (`create_deployment` gitSource ke SHA terbaru, target production), lalu pastikan deploy produksi terakhir = SHA terbaru & READY.
+- DB lewat Supabase MCP. Deploy: push → Hostinger auto-build; pantau lewat Hostinger MCP `hosting_get-deployment` (domain `matoer.id`) sampai commit terbaru `completed`, lalu cek `https://www.matoer.id/login` 200. DNS juga di Hostinger: membuat situs/domain baru di Hostinger bisa mengubah DNS otomatis — cek zona sesudahnya. Rahasia (PIN_PEPPER, VAPID, PUSH_SECRET) di Supabase Vault, bukan Git.
+- **Setelah SETIAP deploy** (pesan pemilik 13 Des 2026): jangan hanya cek fitur yang diubah. Jalankan `./scripts/cek-produksi.sh` (login, POS, pengalihan masuk, API transaksi POS, push, BNI) dan cek data transaksi terbaru; semua harus OK sebelum melapor. Fitur yang dirombak (mis. realtime) dicek juga di alur yang memakainya (POS, antrean, dashboard). Di Hostinger `req.url` = alamat internal `0.0.0.0:3000`: jangan bentuk URL absolut darinya (pakai `src/lib/url-publik.ts`).
 - Git: merge (bukan rebase/force). Hemat token: satu topik per sesi; baca potongan file, jangan ulang baca.
 
 ## POS aktif (26 Oktober 2026)
@@ -141,3 +142,21 @@ Performa Promo 30 November: tab Transaksi/Performa Campaign/Rincian Menu di `/pr
 Voucher Pulang Lagi 1 Desember: `/promo` tombol semua menu/varian (daftar ID saat ini), validasi form sebelum aktivasi/simpan, error pada footer sticky. Voucher kasir Kominot Rp5.000/minimum keranjang Rp35.000, 30 Nov–7 Des, 48 menu; baca docs/voucher-pulang-lagi-2026-12-01.md. Mesin/jurnal tetap, menu baru perlu dipilih lagi.
 
 Optimasi dashboard & laporan 2 Desember: `/dashboard`, `/dashboard-pos`, `/pantau-pos` memakai `DashboardLive` + sidik RLS, bukan refresh interval seluruh halaman. Penjualan/Pergerakan Barang lewat RPC rincian bertahap dan revisi konsisten, ekspor lengkap. Baca `docs/optimasi-dashboard-laporan-2026-12-02.md`; jangan memasang refresh otomatis pada form akunting atau checkout POS.
+
+Loading Akunting 4 Desember: `src/components/memuat.tsx` (Link spinner, PenandaMemuat/usePindah, loading.tsx/error.tsx Coba lagi) di rute Akunting; `rekap_harian` SECURITY DEFINER + guard `boleh_outlet`, hasil identik, ±10× lebih cepat. Jangan tampilkan angka parsial bila sumber gagal. Baca `docs/akunting-loading-cepat-2026-12-04.md`.
+
+Realtime Broadcast 13 Desember: `postgres_changes` diganti siaran trigger `siar_perubahan` + `src/lib/siaran.ts` (topik privat `t:<tabel>[:outlet|:pengguna|:id]`), publikasi `supabase_realtime` kosong. Jangan pakai postgres_changes lagi. Baca `docs/realtime-broadcast-2026-12-13.md`.
+
+Laporan UHB November & rumus label 15 Desember: laporan resmi UHB Nov terbit dari Excel pemilik; `hitung()` membaca total arsip Excel menurut label baris, bukan alamat sel tetap. Proyeksi bulan pertama (persediaan awal 0/HPP minus) masih menunggu gas. Baca `docs/laporan-uhb-november-2026-12-15.md`.
+
+Laporan sinkron Catatan Harian 15 Desember: pendapatan Proyeksi = TOTAL Catatan Harian per kolom (rumus lama hanya pembanding), pemeriksaan & blokir terbit (persediaan awal 0, HPP minus, beda sinkron draft otomatis) di layar+server, Mode Spreadsheet Jspreadsheet di Catatan Harian (sel POS terkunci, simpan lewat koreksi delta), ekspor Excel 2 sheet berumus. Baca `docs/laporan-sinkron-catatan-harian-2026-12-15.md`.
+
+Stok/titipan/spreadsheet 16 Desember: titipan tab Per tanggal + hitung fisik tanggal bebas (`pergerakan_titipan_harian`), Kartu Stok Harian & panel Pemeriksaan resep di `/stok/outlet` (`kartu_stok_harian`, `cek_resep_menu`), rumus ala Excel + kolom bantu di Mode Spreadsheet (`lembar_bantu_harian`, angka resmi tetap delta). Resep HOT/Matcha Cookies/Cup dll. menunggu SOP takaran. Baca `docs/stok-titipan-spreadsheet-2026-12-16.md`.
+
+Resep satuan fleksibel 17 Desember: editor resep menerima gram/kg/ml/liter/sdm/pcs/pack (konversi `src/lib/satuan-takaran.ts`), takaran tetap disimpan satuan pakai + `resep.satuan_tampil` hanya tampilan; Akunting "Resep & HPP Menu" (`/hpp-menu?resep=`), panel Pemeriksaan resep + RPC `jadikan_titipan`. Data: Sea Salt 170,2/g, Lychee per buah, resep HOT/Can/Matcha Cookies/Teh Java/Cup dari file HPP RUMA, Donat/Croissant/Tumbler titipan (harga produsen 0, perlu diisi). Baca `docs/resep-satuan-fleksibel-2026-12-17.md`.
+
+Stok Masuk–Keluar/Titipan/Menu per outlet/Mode Hemat 21 Desember: `/stok-masuk-keluar` (SO mesin lama, koreksi/waste pusat), `keluarkan_titipan` (Tumbler diarsipkan), `menu.outlet_ids` (null=semua, satu menu, guard katalog+checkout), Mode Hemat (`src/lib/mode-hemat.ts`, setelan `perusahaan.mode_hemat` di `/pengaturan/pos`) dan banner versi `/api/versi`. Poller baru wajib cek `sedangTidur()`. Baca `docs/stok-titipan-menu-outlet-hemat-2026-12-21.md`.
+
+Daftar Barang/Posisi/Keluar otomatis 22 Desember: bahan urut PDF 1–37 (`bahan.urutan`, `bahan.kelompok`), satuan PDF (nama tetap), tab Daftar Barang + RPC `daftar_barang_aksi` (ubah satuan = konversi sekali), filter Terapkan; `jadwal_shift.posisi` + `outlet.posisi_jadwal`; keluar otomatis admin (`mode_hemat.keluar_menit`, `bebasKeluar()` untuk POS); pita versi hanya saat Server Action ditolak (versi = commit). Baca `docs/daftar-barang-posisi-keluar-otomatis-2026-12-22.md`.
+
+SO/Analisis Menu & Jam/Catatan akunting 30 Desember: potong susulan stok (`stok_belum_terpotong`/`potong_susulan_stok`, idempoten, sudah dijalankan 1–30 Des: Kominot 62 trx, UHB 49), panel di `/stok/outlet` + rekap awal→akhir SO, `/analisis-penjualan/menu-jam` (RPC `analisis_menu_jam`, Marketing tanpa HPP), Catatan Harian tab Tabel Rinci format akunting + Excel sheet Transaksi/Laporan Keuangan (`src/lib/catatan-rinci.ts`), indikator Baru `src/lib/yang-baru.ts`. Baca `docs/so-analisis-menu-catatan-akunting-2026-12-30.md`.

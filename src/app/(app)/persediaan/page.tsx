@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/memuat";
 import { notFound } from "next/navigation";
 import { ChartCard, TrendChart } from "@/components/charts";
 import { PilihOutlet } from "@/components/pilih-outlet";

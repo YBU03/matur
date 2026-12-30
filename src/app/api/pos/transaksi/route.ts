@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { bayar, type Checkout } from "@/lib/pos-actions";
+import { asalSama } from "@/lib/url-publik";
 export async function POST(req: NextRequest) {
-  const origin = req.headers.get("origin");
-  if (origin !== new URL(req.url).origin)
+  if (!asalSama(req))
     return NextResponse.json(
       { error: "Permintaan lintas situs ditolak." },
       { status: 403 },

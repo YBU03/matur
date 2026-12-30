@@ -1,13 +1,14 @@
 import { sewaBulananLaporan } from "@/lib/sewa-perjanjian";
 import { tglOperasional } from "@/lib/hari-operasional";
 import { notFound } from "next/navigation";
-import { totalBulan, type Manual, type PosHari } from "@/lib/harian";
+import { type Manual, type PosHari } from "@/lib/harian";
+import { ringkasCatatanHarian } from "@/lib/laporan-periksa";
 import { LAPORAN_COLS, type Laporan, type Proyeksi } from "@/lib/laporan";
 import type { Rincian } from "@/lib/skema-actions";
 import { getSession } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import { ProyeksiForm } from "./proyeksi-form";
-import { LaporanDokumen } from "../laporan-dokumen";
+import { PratinjauLaporan } from "../pratinjau-laporan";
 
 // Proyeksi laporan bulanan otomatis dari POS (penjualan), gudang (kiriman diterima) dan biaya operasional harian
 export default async function ProyeksiLaporan({
@@ -40,6 +41,8 @@ export default async function ProyeksiLaporan({
   const daftar = (outlets ?? []) as unknown as {
     id: string;
     nama: string;
+    tgl_mulai?: string | null;
+    jam_operasional?: string | null;
     skema: { nama: string; persen_sedekah: number; rincian: Rincian[] } | null;
   }[];
   const outlet = daftar.find((o) => o.id === sp.outlet) ?? daftar[0];
@@ -56,7 +59,7 @@ export default async function ProyeksiLaporan({
 
   const [
     { data: proy, error: proyError },
-    { data: prev },
+    { data: riwayat, error: riwayatError },
     { data: sekarang },
     { data: kb },
     { data: pj },
@@ -76,14 +79,12 @@ export default async function ProyeksiLaporan({
       .select(LAPORAN_COLS)
       .eq("outlet_id", outlet.id)
       .eq("mode", "asli")
-      .eq("periode", prevPeriode)
+      .lt("periode", periode)
       .is("deleted_at", null)
-      .order("periode", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
+      .order("periode"),
     supabase
       .from("laporan_bulanan")
-      .select("id")
+      .select("id, pendapatan, diskon")
       .eq("outlet_id", outlet.id)
       .eq("mode", "asli")
       .eq("periode", periode)
@@ -97,7 +98,7 @@ export default async function ProyeksiLaporan({
     supabase
       .from("perjanjian")
       .select(
-        "modal_outlet, sewa_tahunan, sewa_bulanan, bank, no_rekening, atas_nama, mitra(nama)",
+        "mitra_id, modal_outlet, sewa_tahunan, sewa_bulanan, bank, no_rekening, atas_nama, mitra(nama, bank, no_rekening, atas_nama)",
       )
       .eq("outlet_id", outlet.id)
       .eq("mode", "asli")
@@ -135,25 +136,19 @@ export default async function ProyeksiLaporan({
       .eq("periode", prevPeriode)
       .maybeSingle(),
   ]);
-  if (proyError || draftError)
+  const prev = riwayat?.find((x) => x.periode === prevPeriode) ?? null;
+  if (proyError || draftError || riwayatError)
     throw new Error("Gagal membaca laporan. Muat ulang atau hubungi admin.");
   const sumberExcel = (draft?.snapshot as Laporan | null)?.sumber_excel;
   if (!sim && sumberExcel?.versi === 1) {
-    const { data: riwayat, error: riwayatError } = await supabase
-      .from("laporan_bulanan")
-      .select(LAPORAN_COLS)
-      .eq("outlet_id", outlet.id)
-      .eq("mode", "asli")
-      .is("deleted_at", null)
-      .lt("periode", periode)
-      .order("periode");
-    if (riwayatError) throw new Error("Gagal membaca riwayat laporan.");
     return (
-      <LaporanDokumen
+      <PratinjauLaporan
         l={draft!.snapshot as Laporan}
         pt={pt}
         semua={(riwayat ?? []) as unknown as Laporan[]}
-        internal
+        versi={draft?.updated_at}
+        kembaliHref={`/laporan?outlet=${outlet.id}`}
+        kembaliLabel="Kembali ke daftar laporan"
       />
     );
   }
@@ -166,9 +161,9 @@ export default async function ProyeksiLaporan({
   const mode = sim ? "simulasi" : "asli";
   // titipan (cheesecake & dessert): yang dibebankan hanya yang terjual × harga produsen
   const [
-    { data: rekapTitip },
-    { data: harian },
-    { data: manual },
+    { data: rekapTitip, error: titipError },
+    { data: harian, error: harianError },
+    { data: manual, error: manualError },
     { data: rumus },
   ] = await Promise.all([
     supabase.rpc("rekap_titipan", { p_outlet: outlet.id, p_periode: periode }),
@@ -189,15 +184,15 @@ export default async function ProyeksiLaporan({
       .is("deleted_at", null),
     supabase.from("perusahaan").select("rumus_hpp").limit(1).maybeSingle(),
   ]);
-  // angka catatan harian (dashboard platform & koreksi) ikut ke pendapatan awal proyeksi
+  // Jangan tampilkan angka parsial bila sumber gagal dimuat (mis. timeout); tampilkan Coba lagi.
+  if (titipError || harianError || manualError)
+    throw new Error("Data harian laporan belum dapat dimuat.");
+  // Pendapatan laporan = TOTAL Catatan Harian per kolom (sumber angka yang sama → pasti sinkron).
+  // Rumus lama proyeksi_laporan tetap dihitung sebagai pembanding (tidak dipakai sebagai angka laporan).
   const p0 = proy as Proyeksi;
   const pos = (harian ?? []) as PosHari[];
-  const sesudah = totalBulan(pos, (manual ?? []) as Manual[]);
-  const tanpa = totalBulan(pos, []);
-  const pendapatan = { ...(p0?.pendapatan ?? {}) };
-  for (const k of Object.keys(sesudah) as (keyof typeof sesudah)[])
-    if (k !== "diskon" && sesudah[k] !== tanpa[k])
-      pendapatan[k] = (pendapatan[k] ?? 0) + sesudah[k] - tanpa[k];
+  const catatan = ringkasCatatanHarian(pos, (manual ?? []) as Manual[]);
+  const pendapatan = { ...catatan.pendapatan };
   const r = (rumus?.rumus_hpp ?? {}) as {
     kiriman_gudang?: boolean;
     titipan?: boolean;
@@ -209,7 +204,7 @@ export default async function ProyeksiLaporan({
     ? {
         ...p0,
         pendapatan,
-        diskon: p0.diskon + sesudah.diskon - tanpa.diskon,
+        diskon: catatan.diskon,
         pembelian:
           r.kiriman_gudang === false ? pembelianTanpaKiriman : p0.pembelian,
       }
@@ -217,6 +212,13 @@ export default async function ProyeksiLaporan({
   return (
     <ProyeksiForm
       key={`${outlet.id}-${bulan}-${sim}-${sp.sumber ?? ""}-${sp.reset ?? ""}`}
+      perusahaan={pt}
+      riwayat={(riwayat ?? []) as unknown as Laporan[]}
+      outletInfo={{
+        nama: outlet.nama,
+        tgl_mulai: outlet.tgl_mulai ?? null,
+        jam_operasional: outlet.jam_operasional ?? null,
+      }}
       draft={draft as import("@/lib/laporan-internal").DraftInternal | null}
       sumberPilih={
         sp.sumber === "manual"
@@ -234,15 +236,28 @@ export default async function ProyeksiLaporan({
       proy={proyFinal as Proyeksi}
       sebelum={sebelum}
       sudahTerbit={sekarang?.id ?? null}
+      terbitPendapatan={sekarang ? { pendapatan: sekarang.pendapatan ?? [], diskon: Number(sekarang.diskon ?? 0) } : null}
+      catatan={catatan}
+      rumusLama={p0 ? { pendapatan: p0.pendapatan ?? {}, diskon: Number(p0.diskon ?? 0) } : null}
       kategori={(kb ?? []).map((k) => k.nama)}
       skema={outlet.skema}
       perjanjian={
         pj
           ? {
+              mitraId: pj.mitra_id,
               modal: Number(pj.modal_outlet ?? 0),
               sewa: sewaBulananLaporan(pj),
               mitra:
                 (pj.mitra as unknown as { nama: string } | null)?.nama ?? null,
+              bankMitra:
+                (pj.mitra as unknown as { bank: string | null } | null)?.bank ??
+                null,
+              noRekeningMitra:
+                (pj.mitra as unknown as { no_rekening: string | null } | null)
+                  ?.no_rekening ?? null,
+              atasNamaMitra:
+                (pj.mitra as unknown as { atas_nama: string | null } | null)
+                  ?.atas_nama ?? null,
               bank: pj.bank,
               no_rekening: pj.no_rekening,
               atas_nama: pj.atas_nama,

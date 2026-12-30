@@ -7,10 +7,12 @@ import { OpnameView } from "@/app/(app)/stok/opname-view";
 export async function OpnameOutlet({
   searchParams,
   embedded=false,
+  sisip=false,
   sesiKasId,
 }: {
   searchParams: Promise<{ outlet?: string }>;
   embedded?:boolean;
+  sisip?:boolean;
   sesiKasId?:string;
 }) {
   const s = await getSession();
@@ -85,6 +87,7 @@ export async function OpnameOutlet({
     <OpnameView
       key={`${outlet.id}:${sesiKasId??"mandiri"}`}
       embedded={embedded}
+      sisip={sisip}
       draftKey={`matoer-so:${s.userId}:${outlet.id}:${sesiKasId??"mandiri"}`}
       sesiKasId={sesiKasId}
       outlets={personal ? [outlet] : daftar}

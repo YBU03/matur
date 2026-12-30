@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from "@/components/memuat";
 // Impor laporan keuangan dari PDF format Ruma: baca di browser → pratinjau & cek total → simpan sebagai draft internal.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -313,7 +314,7 @@ export function ImporLaporanPdf({ outlets, outletId }: { outlets: { id: string; 
             </button>
             {!hasil && (
               <button type="button" disabled={pending || !l} onClick={simpan} className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">
-                {pending ? "Menyimpan…" : "Simpan sebagai draft"}
+                {pending ? <><Spinner /> Menyimpan…</> : "Simpan sebagai draft"}
               </button>
             )}
           </div>

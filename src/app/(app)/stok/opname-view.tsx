@@ -44,11 +44,14 @@ export function OpnameView({
   riwayat,
   tampilNilai = true,
   embedded=false,
+  sisip=false,
   draftKey,
   sesiKasId,
 }: {
   tampilNilai?: boolean;
   embedded?:boolean;
+  /** ditanam di halaman lain (Stok Masuk–Keluar): outlet dipilih di halaman induk */
+  sisip?:boolean;
   draftKey?:string;
   sesiKasId?:string;
   outlets: { id: string; nama: string }[];
@@ -173,14 +176,14 @@ export function OpnameView({
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <div>
-        <h1 className="text-2xl font-bold">{embedded ? "Hitung stok akhir shift" : "Stok & Opname Outlet"}</h1>
+        <h1 className="text-2xl font-bold">{sisip ? `Stock Opname · ${outletNama}` : embedded ? "Hitung stok akhir shift" : "Stok & Opname Outlet"}</h1>
         <p className="text-sm text-stone-500">
           Hitung stok fisik. Hasil tersimpan menjadi stok outlet dan persediaan
           di laporan keuangan. Penjualan berikutnya mengurangi stok sesuai
           resep.
         </p>
       </div>
-      {outlets.length > 1 && (
+      {outlets.length > 1 && !sisip && (
         <select
           value={outletId}
           onChange={(e) => router.push(`/stok?outlet=${e.target.value}`)}

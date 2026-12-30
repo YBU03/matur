@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { lupakanSesi } from "@/lib/sesi-cache";
 import type { Role } from "./roles";
 import { ROLES } from "./roles";
 import { getSession } from "./session";
@@ -75,6 +76,7 @@ export async function createUser(_: Result, form: FormData): Promise<Result> {
         error: `Akun sudah dibuat, tetapi PIN belum disimpan: ${ep.message}. Atur di POS Tim, PIN & Tablet.`,
       };
   }
+  lupakanSesi();
   revalidatePath("/pengguna");
   revalidatePath("/dashboard");
   return { ok: `Akun ${nama} dibuat.` };
@@ -124,6 +126,7 @@ export async function addAssignment(
         ? "Peran ini tidak bisa Anda atur."
         : error.message,
     };
+  lupakanSesi();
   revalidatePath("/pengguna");
   revalidatePath("/dashboard");
   return { ok: "Peran ditambahkan." };
@@ -136,6 +139,7 @@ export async function removeAssignment(id: string): Promise<Result> {
     .delete({ count: "exact" })
     .eq("id", id);
   if (error || !count) return { error: "Gagal mencabut peran (hanya owner)." };
+  lupakanSesi();
   revalidatePath("/pengguna");
   revalidatePath("/dashboard");
   return { ok: "Peran dicabut." };
@@ -156,6 +160,7 @@ export async function approveUser(
       p_outlet: outlet,
     });
     if (error) return { error: error.message };
+    lupakanSesi();
     revalidatePath("/pengguna");
   revalidatePath("/dashboard");
     return { ok: `Disetujui sebagai ${ROLES[role].label}.` };
@@ -166,6 +171,7 @@ export async function approveUser(
     p_outlet: ROLES[role].allOutlets ? null : outlet,
   });
   if (error) return { error: error.message };
+  lupakanSesi();
   revalidatePath("/pengguna");
   revalidatePath("/dashboard");
   return { ok: `Disetujui sebagai ${ROLES[role].label}.` };
@@ -178,6 +184,7 @@ export async function rejectUser(uid: string): Promise<Result> {
     { p_uid: uid },
   );
   if (error) return { error: error.message };
+  lupakanSesi();
   revalidatePath("/pengguna");
   revalidatePath("/dashboard");
   return { ok: "Pendaftaran ditolak." };
@@ -197,6 +204,7 @@ export async function setUserStatus(
       p_status: status,
     });
     if (error) return { error: error.message };
+    lupakanSesi();
     revalidatePath("/pengguna");
   revalidatePath("/dashboard");
     return {
@@ -209,6 +217,7 @@ export async function setUserStatus(
     .eq("id", uid);
   if (error || !count)
     return { error: "Tidak diizinkan mengubah status akun ini." };
+  lupakanSesi();
   revalidatePath("/pengguna");
   revalidatePath("/dashboard");
   return {
@@ -224,6 +233,7 @@ export async function hapusPengguna(uid: string): Promise<Result> {
   const supabase = await supabaseServer();
   const { data, error } = await supabase.rpc("hapus_pengguna", { p_uid: uid });
   if (error) return { error: error.message };
+  lupakanSesi();
   revalidatePath("/pengguna");
   revalidatePath("/dashboard");
   return {
@@ -259,6 +269,7 @@ export async function editAssignment(
     p_outlet: ROLES[role].allOutlets ? null : outlet,
   });
   if (error) return { error: error.message };
+  lupakanSesi();
   revalidatePath("/pengguna");
   revalidatePath("/dashboard");
   return { ok: "✓ Akses pengguna diperbarui." };
@@ -294,6 +305,7 @@ export async function editUserProfile(
   const { error } = await db.rpc("edit_profil_admin", { uid, sebelum: before, p: { nama, no_hp: hp, foto_path: foto, alamat_ktp: alamatKtp, alamat_domisili: alamatDomisili } });
   if (error) return { error: error.message };
   revalidatePath("/karyawan/profil");
+  lupakanSesi();
   revalidatePath("/pengguna");
   revalidatePath("/dashboard");
   return { ok: "✓ Profil pengguna diperbarui." };

@@ -1,3 +1,4 @@
+import { totalReimburse } from "./laporan-reimburse";
 // Ekspor laporan bulanan ke sheet "Laporan Keuangan" format Ruma (tata letak sama dengan file manual,
 // sehingga bisa diimpor kembali lewat parseLaporan).
 import type { Worksheet } from "exceljs";
@@ -133,14 +134,39 @@ export function isiSheetLaporan(ws: Worksheet, l: Laporan, pt: Perusahaan) {
   l.transfer.forEach((t, i) => {
     set(r, "A", i + 1);
     set(r, "B", t.keterangan);
+    const reimburse = totalReimburse(l.reimburse, `transfer:${i + 1}`);
+
     set(r, "E", Number(t.jumlah), { rp: true });
     if (t.no_rekening) set(r, "F", t.no_rekening);
     if (t.atas_nama) set(r, "H", t.bank && t.bank !== bank ? `${t.atas_nama} (${t.bank})` : t.atas_nama);
     r++;
+    if (reimburse) {
+      ws.mergeCells(`B${r}:H${r}`);
+      set(r, "B", `Hak sebelum reimburse: ${Number(t.jumlah) - reimburse}; penggantian reimburse: ${reimburse}`);
+      ws.getCell(`B${r}`).alignment = { wrapText: true };
+      ws.getRow(r++).height = 28;
+    }
   });
   set(r, "A", "Total", { bold: true });
   set(r++, "E", h.totalTransfer, { rp: true, bold: true });
   r++;
+  if (l.reimburse?.length) {
+    judul("RINCIAN REIMBURSE MITRA (biaya sudah diperhitungkan sebelum bagi hasil)");
+    for (const item of l.reimburse) {
+      set(r, "A", item.tanggal);
+      set(r, "B", item.keperluan);
+      set(r, "D", item.kategori);
+      const receiver = l.transfer[Number(item.penerima_key.split(":")[1]) - 1];
+      set(r, "F", receiver?.atas_nama || receiver?.keterangan || "");
+      set(r, "H", item.jumlah, { rp: true });
+      ws.getRow(r).height = 32;
+      for (const col of ["B", "D", "F"]) ws.getCell(`${col}${r}`).alignment = { wrapText: true };
+      r++;
+    }
+    set(r, "B", "Total reimburse", { bold: true });
+    set(r++, "H", totalReimburse(l.reimburse), { rp: true, bold: true });
+    r += 2;
+  }
   const terbit = l.tgl_terbit ? new Date(l.tgl_terbit + "T00:00:00").toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }) : "";
   set(r, "F", `${l.kota_terbit ?? "Purbalingga"}, ${terbit}`);
   r += 6;

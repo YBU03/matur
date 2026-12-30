@@ -1,8 +1,9 @@
 "use client";
 import { tanya } from "@/components/dialog-tanya";
 
-import Link from "next/link";
+import Link from "@/components/memuat";
 import { useRouter } from "next/navigation";
+import { PenandaMemuat, usePindah } from "@/components/memuat";
 import { useState, useTransition } from "react";
 import { formatRupiah } from "@/lib/format";
 import {
@@ -82,6 +83,7 @@ export function PenggajianView({
   perusahaan: Kop;
 }) {
   const router = useRouter();
+  const { pindah: keHalaman, memuat: pindahMemuat } = usePindah();
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<{ error?: string; ok?: string } | null>(null);
   const [buka, setBuka] = useState<string | null>(null);
@@ -115,6 +117,7 @@ export function PenggajianView({
 
   return (
     <div className="mx-auto max-w-5xl space-y-4">
+      <PenandaMemuat aktif={pindahMemuat} />
       <HeaderHalaman
         judul="Penggajian"
         ikon="💰"
@@ -173,7 +176,7 @@ export function PenggajianView({
             <select
               value={outlet.id}
               onChange={(e) =>
-                router.push(
+                keHalaman(
                   `/penggajian?${new URLSearchParams({ outlet: e.target.value, bulan })}`,
                 )
               }
@@ -191,7 +194,7 @@ export function PenggajianView({
             type="month"
             value={bulan}
             onChange={(e) =>
-              e.target.value && router.push(href({ bulan: e.target.value }))
+              e.target.value && keHalaman(href({ bulan: e.target.value }))
             }
             className={isian}
             aria-label="Bulan"

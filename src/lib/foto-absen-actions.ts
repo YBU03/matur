@@ -14,31 +14,43 @@ export async function hapusFotoAbsen(paths: string[]) {
   )
     return { error: "Pilih 1–100 foto" };
   const db = await supabaseServer();
-  const { data: job, error } = await db.rpc("foto_absen_siapkan_hapus", {
-    p_paths: paths,
-    p_otomatis: false,
-  });
-  if (error) return { error: "Daftar foto belum dapat diperiksa. Coba lagi." };
-  if (!job?.id) return { error: "Foto sudah dibersihkan. Muat ulang daftar." };
-  const { error: hapusError } = await db.storage
-    .from("absensi")
-    .remove(job.files.map((f: { path: string }) => f.path));
-  const { error: logError } = await db.rpc("foto_absen_selesaikan_hapus", {
-    p_id: job.id,
-    p_berhasil: !hapusError,
-  });
+  const { data: auth } = await db.auth.getSession();
+  const token = auth.session?.access_token;
+  if (!token)
+    return { error: "Sesi Admin berakhir. Muat ulang lalu masuk kembali." };
+  let response: Response;
+  try {
+    response = await fetch(
+      `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/retensi-foto-absen`,
+      {
+        method: "POST",
+        headers: {
+          apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ manual_paths: paths }),
+        cache: "no-store",
+      },
+    );
+  } catch {
+    return {
+      error: "Koneksi ke layanan penghapusan gagal. Foto tetap tersimpan.",
+    };
+  }
+  const result = await response.json().catch(() => null);
+  if (!response.ok)
+    return {
+      error:
+        typeof result?.error === "string"
+          ? result.error
+          : "Foto belum dapat dihapus. Catatan absensi tetap utuh.",
+    };
   revalidatePath("/pengaturan/foto-absen");
   revalidatePath("/pengaturan/maintenance");
   revalidatePath("/absensi");
   revalidatePath("/karyawan/absen");
-  if (hapusError)
-    return { error: "Foto belum dapat dihapus. Catatan absensi tetap utuh." };
-  if (logError)
-    return {
-      error:
-        "Foto telah dihapus, tetapi pencatatan penyelesaiannya belum berhasil. Periksa Log Aktivitas.",
-    };
-  return { jumlah: job.files.length as number };
+  return { jumlah: Number(result?.removed) || 0 };
 }
 
 export async function aturRetensiFoto(

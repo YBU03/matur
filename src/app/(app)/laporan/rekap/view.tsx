@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/memuat";
 import { PenjelasanMargin } from "@/components/penjelasan-margin";
 import { useState, useTransition } from "react";
 import { ChartCard, TrendChart, StatTile } from "@/components/charts";

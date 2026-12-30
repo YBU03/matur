@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { lupakanSesi } from "@/lib/sesi-cache";
 import { getSession } from "./session";
 import { supabaseServer } from "./supabase/server";
 import {
@@ -124,6 +125,7 @@ export async function hapusPilihanPengguna(
       break;
     }
   }
+  lupakanSesi();
   revalidatePath("/pengguna");
   return { hasil };
 }

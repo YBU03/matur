@@ -35,6 +35,8 @@ import {
   generateJadwal,
   hapusDraft,
   isiShiftStandar,
+  aturPosisiJadwal,
+  aturPosisiOutlet,
   simpanShift,
   putusIzin,
   tambahJadwal,
@@ -58,7 +60,7 @@ function Pesan({ r }: { r?: Result | null }) {
 
 type Props = {
   outlets: { id: string; nama: string }[];
-  outlet: { id: string; nama: string; jam: string | null };
+  outlet: { id: string; nama: string; jam: string | null; posisi: { nama: string; min: number }[] };
   bulan: string;
   tab: string;
   shifts: Shift[];
@@ -601,6 +603,22 @@ function Kalender(p: Props & Aksi) {
                   {isi.length}/{s.min_orang} orang
                 </span>
               </div>
+              {!!p.outlet.posisi.length && !!isi.length && (
+                <div className="mb-2 flex flex-wrap gap-1">
+                  {p.outlet.posisi.map((ps) => {
+                    const n = isi.filter((j) => j.posisi === ps.nama).length;
+                    const kosong = ps.min > 0 && n < ps.min;
+                    return (
+                      <span key={ps.nama} className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${kosong ? "bg-amber-100 text-amber-800" : "bg-stone-100 text-stone-600"}`}>
+                        {kosong ? "⚠️ " : ""}{ikonPosisi(ps.nama)} {ps.nama} {n}/{ps.min}
+                      </span>
+                    );
+                  })}
+                  {isi.some((j) => !j.posisi) && (
+                    <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[10px] text-stone-500">{isi.filter((j) => !j.posisi).length} belum diberi posisi</span>
+                  )}
+                </div>
+              )}
               <div className="space-y-1.5">
                 {isi.map((j) => {
                   const sh = p.shifts.find((x) => x.id === j.shift_id);
@@ -625,6 +643,21 @@ function Kalender(p: Props & Aksi) {
                             ` · jam khusus ${sh.jam_mulai.slice(0, 5)}–${sh.jam_selesai.slice(0, 5)}`}
                         </p>
                       </div>
+                      {!!p.outlet.posisi.length && (
+                        <select
+                          value={j.posisi ?? ""}
+                          disabled={p.pending}
+                          onChange={(e) => p.jalankan(() => aturPosisiJadwal(j.id, e.target.value))}
+                          className="max-w-[6.5rem] shrink-0 rounded-lg border border-stone-200 bg-white px-1 py-1 text-[11px]"
+                          title="Posisi bertugas"
+                          aria-label={`Posisi ${nama.get(j.pengguna_id) ?? ""}`}
+                        >
+                          <option value="">Posisi…</option>
+                          {[...new Set([...p.outlet.posisi.map((x) => x.nama), ...(j.posisi ? [j.posisi] : [])])].map((n) => (
+                            <option key={n} value={n}>{ikonPosisi(n)} {n}</option>
+                          ))}
+                        </select>
+                      )}
                       <button
                         type="button"
                         disabled={p.pending}
@@ -1682,6 +1715,7 @@ function ShiftTab(p: Props & Aksi) {
   const [baru, setBaru] = useState(false);
   return (
     <div className="space-y-3">
+      <PosisiPanel {...p} />
       <p className="text-sm text-stone-500">
         Jam operasional {p.outlet.nama}: <b>{p.outlet.jam ?? "belum diisi"}</b>.
         Shift tidak dihapus, cukup dinonaktifkan agar riwayat jadwal tetap utuh.
@@ -1985,6 +2019,48 @@ const WARNA_SHIFT = [
 ];
 const warnaShift = (i: number) =>
   WARNA_SHIFT[(i < 0 ? 0 : i) % WARNA_SHIFT.length];
+const IKON_POSISI: Record<string, string> = { bar: "☕", barista: "☕", kitchen: "🍳", dapur: "🍳", kasir: "💵", floor: "🧹", runner: "🏃" };
+export function ikonPosisi(n: string) {
+  return IKON_POSISI[n.trim().toLowerCase()] ?? "📍";
+}
+
+function PosisiPanel(p: Props & Aksi) {
+  const [daftar, setDaftar] = useState(p.outlet.posisi.map((x) => ({ nama: x.nama, min: String(x.min) })));
+  const ubah = (i: number, v: Partial<{ nama: string; min: string }>) => setDaftar(daftar.map((x, k) => (k === i ? { ...x, ...v } : x)));
+  return (
+    <div className="rounded-2xl border border-matur-100 bg-white p-3">
+      <p className="text-sm font-bold text-kopi-900">📍 Posisi kerja per shift</p>
+      <p className="mb-2 text-xs text-stone-500">
+        Tiap orang di jadwal diberi posisi (mis. Bar, Kitchen). Minimal = jumlah orang yang dibutuhkan per shift; kurang dari itu ditandai ⚠️. Orang yang ditambahkan ke jadwal otomatis memakai posisi terakhirnya.
+      </p>
+      <div className="space-y-1.5">
+        {daftar.map((x, i) => (
+          <div key={i} className="flex items-center gap-2">
+            <span className="w-6 text-center">{ikonPosisi(x.nama)}</span>
+            <input value={x.nama} onChange={(e) => ubah(i, { nama: e.target.value })} placeholder="Nama posisi" className="min-w-0 flex-1 rounded-lg border border-stone-200 px-2 py-1.5 text-sm" />
+            <label className="flex items-center gap-1 text-xs text-stone-500">
+              min
+              <input type="number" min={0} max={20} value={x.min} onChange={(e) => ubah(i, { min: e.target.value })} className="w-14 rounded-lg border border-stone-200 px-2 py-1.5 text-sm" />
+            </label>
+            <button type="button" onClick={() => setDaftar(daftar.filter((_, k) => k !== i))} className="text-xs font-semibold text-red-700 hover:underline">Hapus</button>
+          </div>
+        ))}
+      </div>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <button type="button" onClick={() => setDaftar([...daftar, { nama: "", min: "0" }])} className="rounded-lg border border-matur-200 px-3 py-1.5 text-sm font-semibold text-kopi-800">+ Tambah posisi</button>
+        <button
+          type="button"
+          disabled={p.pending}
+          onClick={() => p.jalankan(() => aturPosisiOutlet(p.outlet.id, daftar.filter((x) => x.nama.trim()).map((x) => ({ nama: x.nama.trim(), min: Number(x.min) || 0 }))))}
+          className="rounded-lg bg-matur-500 px-3 py-1.5 text-sm font-bold text-white disabled:opacity-50"
+        >
+          Simpan posisi
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function inisial(n: string) {
   const kata = n.trim().split(/\s+/).filter(Boolean);
   if (!kata.length) return "?";

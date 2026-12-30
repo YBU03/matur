@@ -1,4 +1,5 @@
 "use client";
+import { statusTidur } from "@/lib/mode-hemat";
 import { useEffect, useState } from "react";
 import { laporPerangkatPos } from "@/lib/pos-tim-actions";
 import {
@@ -106,7 +107,8 @@ export function PosAntrean() {
     const i = setInterval(() => {
       void bacaAntrean()
         .then((rows) => {
-          if (rows.length || Date.now() - reportedAt >= 60_000) void sync();
+          // Transaksi tertunda selalu dikirim; detak kosong ditunda saat mode hemat.
+          if (rows.length || (!statusTidur() && Date.now() - reportedAt >= 60_000)) void sync();
         })
         .catch(() => {});
     }, 30_000);

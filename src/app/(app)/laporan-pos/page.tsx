@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/memuat";
 import { notFound } from "next/navigation";
 import { LAPORAN, PERAN_LAPORAN, TABS, tabBoleh, type Tab } from "@/lib/laporan-pos";
 import { getSession } from "@/lib/session";

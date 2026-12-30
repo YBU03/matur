@@ -1,4 +1,5 @@
 "use client";
+import { sedangTidur } from "@/lib/mode-hemat";
 import { minta, tanya } from "@/components/dialog-tanya";
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
@@ -51,7 +52,7 @@ export function PerangkatPanel({ data: d }: { data: PanelData }) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
-    const r = setInterval(() => router.refresh(), 15000);
+    const r = setInterval(() => !sedangTidur() && router.refresh(), 15000);
     return () => {
       clearInterval(t);
       clearInterval(r);

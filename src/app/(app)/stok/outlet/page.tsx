@@ -123,6 +123,7 @@ export default async function Page({
       transfer={transfers as TransferStok[]}
       kelola={pusat || personal}
       pusat={pusat}
+      bolehSusulan={["owner", "admin_pusat", "finance"].includes(s.active.role)}
       bahanPilih={bahan}
       tabAwal={sp.tab}
     />

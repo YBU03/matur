@@ -4,6 +4,8 @@ import { getSession } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import type { AksesOutlet } from "./akses-outlet";
 import { PanelPos, type PanelData } from "./view";
+import { ModeHematPanel } from "./mode-hemat-panel";
+import { SETELAN_HEMAT_AWAL, type SetelanHemat } from "@/lib/mode-hemat";
 import Link from "next/link";
 import {
   BarisAngka,
@@ -31,6 +33,7 @@ export default async function Page() {
   const {data: aturan, error: aturanError} = await db.rpc("panel_alur_shift_pos");
   if(aturanError) throw new Error(aturanError.message);
   const allowed = (akses ?? []) as AksesOutlet[];
+  const { data: hemat } = await db.rpc("setelan_mode_hemat");
   const bisaVoid = ["owner", "admin_pusat", "hrd", "admin_gudang"].includes(s.active.role);
   const { data: ov } = bisaVoid
     ? await db.from("outlet").select("id, nama, void_wajib_pin").eq("mode", "asli").is("deleted_at", null).order("tgl_mulai")
@@ -97,6 +100,7 @@ export default async function Page() {
           nada={sesiBuka ? "hijau" : "netral"}
         />
       </BarisAngka>
+      {["owner", "admin_pusat"].includes(s.active.role) && <ModeHematPanel awal={{ ...SETELAN_HEMAT_AWAL, ...((hemat ?? {}) as Partial<SetelanHemat>) }} />}
       <PanelPos aturan={(aturan??[]) as AturanShift[]} data={panel} role={s.active.role} akses={allowed} voidOutlets={(ov ?? []) as { id: string; nama: string; void_wajib_pin: boolean }[]} />
     </div>
   );

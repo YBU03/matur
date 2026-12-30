@@ -1,4 +1,6 @@
 "use client";
+import Link from "next/link";
+import { Spinner } from "@/components/memuat";
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import {
@@ -37,6 +39,7 @@ import {
   type FilterPenjualan,
 } from "@/lib/analisis-penjualan";
 import { formatRupiah } from "@/lib/format";
+import { pesanGalat } from "@/lib/pesan-galat";
 import {
   uraianFilter,
   type PaketAnalisis,
@@ -127,7 +130,7 @@ export function AnalisisView({
           !terkunci && p.outlet_ids?.length === 1 ? p.outlet_ids[0] : f.outlet,
       }));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Periode tidak valid");
+      setError(pesanGalat(e, "Periode tidak valid"));
     }
   };
   const [hasilTab, setHasilTab] = useState<{
@@ -197,7 +200,7 @@ export function AnalisisView({
       setRincian(0);
       setBarisLokal((prev) => ({ ...prev, [tab]: 0 }));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Gagal memuat data");
+      setError(pesanGalat(e, "Gagal memuat data"));
     } finally {
       setBusy(false);
     }
@@ -236,7 +239,7 @@ export function AnalisisView({
       );
       await eksporAnalisis(jenis, lengkap);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Unduhan gagal");
+      setError(pesanGalat(e, "Unduhan gagal"));
     } finally {
       setBusy(false);
     }
@@ -260,7 +263,7 @@ export function AnalisisView({
       setHalaman(n);
       return true;
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Gagal memuat halaman");
+      setError(pesanGalat(e, "Gagal memuat halaman"));
       return false;
     } finally {
       setBusy(false);
@@ -285,6 +288,9 @@ export function AnalisisView({
             <h1 className="text-xl font-bold tracking-tight sm:text-3xl">
               Analisis & Unduhan Penjualan
             </h1>
+            <Link href="/analisis-penjualan/menu-jam" className="mt-3 inline-flex items-center gap-2 rounded-full bg-amber-400 px-4 py-2 text-sm font-bold text-kopi-900 hover:bg-amber-300">
+              🍽️ Menu & Jam Ramai: qty per menu, rekap menu per hari, jam ramai →
+            </Link>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-stone-300">
               Dari transaksi menjadi gambaran yang jelas. Baca tren omzet, lihat
               kontribusi promo, dan bandingkan dua periode dalam satu tempat.
@@ -752,7 +758,7 @@ export function AnalisisView({
             ) : (
               <BarChart3 size={16} />
             )}{" "}
-            {busy ? "Memuat…" : "Tampilkan data"}
+            {busy ? <><Spinner /> Memuat…</> : "Tampilkan data"}
           </button>
         </div>
         <details className="rounded-xl bg-stone-50 p-3 text-xs text-stone-500">

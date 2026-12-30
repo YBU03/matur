@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/memuat";
 import { waKonfirmasiMitra, type KontakMitraLaporan } from "@/lib/laporan-kontak-mitra";
 export function LaporanKontakMitra({ kontak, laporan, error, bisaKelola }: {
   kontak: KontakMitraLaporan[];

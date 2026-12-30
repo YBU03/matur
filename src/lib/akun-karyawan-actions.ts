@@ -2,6 +2,7 @@
 
 // HRD: satu data karyawan = satu akun login (email & password untuk absen/HP) + PIN (mulai shift di POS outlet).
 import { revalidatePath } from "next/cache";
+import { lupakanSesi } from "@/lib/sesi-cache";
 import { getSession } from "./session";
 import { supabaseServer } from "./supabase/server";
 
@@ -16,6 +17,7 @@ async function bolehHrd() {
 }
 const segarkan = () => {
   revalidatePath("/master/karyawan");
+  lupakanSesi();
   revalidatePath("/pengguna");
 };
 

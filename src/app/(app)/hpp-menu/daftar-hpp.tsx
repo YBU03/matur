@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link, { Spinner } from "@/components/memuat";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { editHppTitipan } from "@/lib/hpp-actions";
@@ -10,6 +10,7 @@ import { EditorResep } from "@/components/editor-resep";
 import { formatRupiah } from "@/lib/format";
 import { hppResep, marginPersen, nadaMargin, type BahanHpp, type BarisResep } from "@/lib/hpp-live";
 import { PilihMenu } from "./pilih-menu";
+import { dariDasar, faktorSatuan } from "@/lib/satuan-takaran";
 
 type Komponen = { nama: string; qty: number | null; satuan: string | null; harga_unit: number | null; biaya: number | null };
 export type Hpp = { id: string; menu_id: string | null; nama_hpp: string; seri: string; komponen: Komponen[]; total_hpp: number; harga_jual: number | null };
@@ -74,7 +75,7 @@ function Baris({ m, label, template, resep, peta, bisaUbah, onEdit }: { m: MenuH
                   <thead className="bg-matur-50 text-left font-semibold uppercase tracking-wide text-matur-800">
                     <tr>
                       <th className="rounded-l-lg px-2 py-1.5">Bahan</th>
-                      <th className="px-2 text-right">Takaran per 1 menu (satuan pakai)</th>
+                      <th className="px-2 text-right">Takaran per 1 porsi</th>
                       <th className="px-2 text-right">HPP/satuan</th>
                       <th className="rounded-r-lg px-2 text-right">Biaya</th>
                     </tr>
@@ -86,7 +87,14 @@ function Baris({ m, label, template, resep, peta, bisaUbah, onEdit }: { m: MenuH
                         <tr key={i} className="border-t border-stone-100">
                           <td className="px-2 py-1.5">{b?.nama ?? "Bahan dihapus"}</td>
                           <td className="px-2 text-right tabular-nums">
-                            {angka.format(Number(r.takaran))} {b?.satuan_pakai}
+                            {b && r.satuan_tampil && r.satuan_tampil !== b.satuan_pakai ? (
+                              <>
+                                {dariDasar(Number(r.takaran), faktorSatuan(b, r.satuan_tampil))} {r.satuan_tampil}{" "}
+                                <span className="text-stone-400">= {angka.format(Number(r.takaran))} {b.satuan_pakai}</span>
+                              </>
+                            ) : (
+                              <>{angka.format(Number(r.takaran))} {b?.satuan_pakai}</>
+                            )}
                           </td>
                           <td className="px-2 text-right tabular-nums">{b?.harga_pokok ? angka.format(Number(b.harga_pokok)) : "-"}</td>
                           <td className="px-2 text-right tabular-nums">{formatRupiah(Number(r.takaran) * Number(b?.harga_pokok ?? 0))}</td>
@@ -110,10 +118,10 @@ function Baris({ m, label, template, resep, peta, bisaUbah, onEdit }: { m: MenuH
   }
 
 // HPP Menu live: dihitung dari resep yang dipakai POS × harga bahan saat ini. Data file HPP lama hanya referensi.
-export function DaftarHpp({ menus, hpp, resep, bahan, opsi, bisaUbah, kelolaMenu = true }: { menus: MenuHpp[]; hpp: Hpp[]; resep: BarisResep[]; bahan: BahanHpp[]; opsi: { id: string; nama: string }[]; bisaUbah: boolean; kelolaMenu?: boolean }) {
+export function DaftarHpp({ menus, hpp, resep, bahan, opsi, bisaUbah, kelolaMenu = true, bukaResep }: { menus: MenuHpp[]; hpp: Hpp[]; resep: BarisResep[]; bahan: BahanHpp[]; opsi: { id: string; nama: string }[]; bisaUbah: boolean; kelolaMenu?: boolean; bukaResep?: string }) {
   const [cari, setCari] = useState("");
   const [kat, setKat] = useState("");
-  const [edit, setEdit] = useState<MenuHpp | null>(null);
+  const [edit, setEdit] = useState<MenuHpp | null>(() => (bukaResep ? (menus.find((m) => m.id === bukaResep) ?? null) : null));
   const peta = new Map(bahan.map((b) => [b.id, b]));
   const dasar = (id: string) => resep.filter((r) => r.menu_id === id && !r.varian_id);
   const induk = menus.filter((m) => !m.induk_id);
@@ -221,7 +229,7 @@ export function DaftarHpp({ menus, hpp, resep, bahan, opsi, bisaUbah, kelolaMenu
         <EditorResep
           key={edit.id}
           menu={edit}
-          awal={dasar(edit.id).map((r) => ({ bahan_id: r.bahan_id, takaran: Number(r.takaran) }))}
+          awal={dasar(edit.id).map((r) => ({ bahan_id: r.bahan_id, takaran: Number(r.takaran), satuan_tampil: r.satuan_tampil }))}
           bahan={bahan}
           onTutup={() => setEdit(null)}
         />
@@ -245,7 +253,7 @@ function EditorHppTitipan({ menu, onClose }: { menu: MenuHpp; onClose: () => voi
       <p className="text-sm text-stone-600">HPP sekarang: <b>{formatRupiah(Number(menu.harga_titip ?? 0))}</b>. Harga jual tetap. Transaksi lama tetap memakai biaya yang sudah tercatat.</p>
       <label className="block text-sm font-semibold">HPP per porsi (Rp)<input autoFocus type="number" min="0" max="100000000" step="1" required value={nilai} onChange={(e) => setNilai(e.target.value)} className={`${isian} mt-1 w-full`} disabled={busy} /></label>
       {error && <p role="alert" className="text-sm text-red-700">{error} <Link href="/titipan" className="underline">Buka Titipan Produk</Link></p>}
-      <button disabled={busy || nilai === ""} className="w-full rounded-xl bg-kopi-900 px-4 py-3 font-semibold text-white disabled:opacity-50">{busy ? "Menyimpan…" : "Simpan HPP"}</button>
+      <button disabled={busy || nilai === ""} className="w-full rounded-xl bg-kopi-900 px-4 py-3 font-semibold text-white disabled:opacity-50">{busy ? <><Spinner /> Menyimpan…</> : "Simpan HPP"}</button>
     </form>
   </Modal>;
 }

@@ -1,4 +1,5 @@
 "use client";
+import { Spinner } from "@/components/memuat";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Modal } from "./confirm-edit";
@@ -186,7 +187,7 @@ export function RevisiAktualKas({
                 })
               }
             >
-              {pending ? "Menyimpan…" : "Simpan revisi"}
+              {pending ? <><Spinner /> Menyimpan…</> : "Simpan revisi"}
             </button>
           </div>
         </Panel>

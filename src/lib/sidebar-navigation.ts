@@ -47,6 +47,7 @@ export const ADMIN_MENU_GROUPS = [
       "/master/bahan",
       "/gudang/stok",
       "/stok/outlet",
+      "/stok-masuk-keluar",
       "/master/supplier",
       "/gudang/pembelian",
       "/gudang/kiriman",

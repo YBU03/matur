@@ -1,9 +1,46 @@
 "use server";
 
+import { cekReimburse } from "./laporan-reimburse";
 import { revalidatePath } from "next/cache";
-import type { BagiHasil, Baris, Transfer } from "./laporan";
+import type { BagiHasil, Baris, Laporan, Transfer } from "./laporan";
+import { catatanHarianBulan } from "./laporan-catatan";
+import { periksaLaporan } from "./laporan-periksa";
 import { getSession } from "./session";
 import { supabaseServer } from "./supabase/server";
+
+export type Result = { error?: string; ok?: string };
+
+/** Simpan rekening bagi hasil ke profil mitra yang terhubung ke outlet laporan. */
+export async function simpanRekeningMitraLaporan(
+  outlet: string,
+  bank: string,
+  nomor: string,
+  nama: string,
+): Promise<Result> {
+  const s = await getSession();
+  if (
+    !s?.active ||
+    !["owner", "admin_pusat", "finance"].includes(s.active.role)
+  )
+    return {
+      error:
+        "Hanya Akunting, Admin Pusat, atau Owner yang dapat mengubah rekening mitra.",
+    };
+  if (!/^[0-9a-f-]{36}$/i.test(outlet)) return { error: "Outlet tidak valid." };
+  const db = await supabaseServer();
+  const { error } = await db.rpc("simpan_rekening_mitra_laporan", {
+    p_outlet: outlet,
+    p_bank: bank,
+    p_nomor: nomor,
+    p_nama: nama,
+  });
+  if (error) return { error: error.message.replace(/^.*?ERROR:\s*/, "") };
+  revalidatePath("/laporan/proyeksi");
+  revalidatePath("/master/mitra");
+  return {
+    ok: "Rekening tersimpan di profil mitra dan dipakai untuk laporan berikutnya.",
+  };
+}
 
 export type DataTerbit = {
   outlet_id: string;
@@ -221,6 +258,8 @@ export async function simpanInternal(d: {
     return { error: "Isian terlalu panjang." };
   if (d.snapshot.outlet_id !== d.outlet_id || d.snapshot.periode !== d.periode)
     return { error: "Outlet/periode tidak cocok." };
+  const reimburseError = cekReimburse(d.snapshot.reimburse ?? [], d.periode, d.snapshot.beban, d.snapshot.transfer);
+  if (reimburseError) return { error: reimburseError };
   const db = await supabaseServer();
   const { data, error } = await db.rpc("simpan_laporan_internal", {
     p_data: { ...d, alasan: d.alasan.slice(0, 1000) },
@@ -243,6 +282,36 @@ export async function setujuiMitra(
   )
     return { error: "Tidak diizinkan." };
   const db = await supabaseServer();
+  // Pengaman server: laporan dengan angka janggal (HPP minus, laba kotor > penjualan, persediaan awal Rp0,
+  // atau pendapatan otomatis tidak sama dengan Catatan Harian) tidak boleh terbit. Hanya memeriksa, tidak mengubah data.
+  const { data: draft, error: draftError } = await db
+    .from("laporan_internal")
+    .select("snapshot, sumber")
+    .eq("outlet_id", outlet)
+    .eq("periode", periode)
+    .maybeSingle();
+  if (draftError) return { error: "Draft laporan belum dapat diperiksa. Coba lagi." };
+  if (draft?.snapshot) {
+    const { data: lalu } = await db
+      .from("laporan_bulanan")
+      .select("id")
+      .eq("outlet_id", outlet)
+      .eq("mode", "asli")
+      .lt("periode", periode)
+      .is("deleted_at", null)
+      .limit(1);
+    const otomatis = draft.sumber === "otomatis";
+    const ch = await catatanHarianBulan(db, outlet, periode);
+    if ("error" in ch && otomatis) return { error: "Catatan Harian belum dapat dimuat untuk pemeriksaan. Coba lagi." };
+    const hasil = periksaLaporan(draft.snapshot as Laporan, {
+      catatan: "catatan" in ch ? ch.catatan : null,
+      wajibSinkron: otomatis,
+      adaLaporanSebelum: !!lalu?.length,
+    });
+    const blok = hasil.temuan.filter((t) => t.tingkat === "error");
+    if (blok.length)
+      return { error: `Belum bisa terbit: ${blok.map((t) => t.judul).join("; ")}. Perbaiki di panel Pemeriksaan laporan.` };
+  }
   const { data, error } = await db.rpc("setujui_laporan_mitra", {
     p_outlet: outlet,
     p_periode: periode,
@@ -256,12 +325,25 @@ export async function setujuiMitra(
 }
 
 /** Hapus draft laporan internal (mis. hasil impor yang tidak sesuai). Laporan resmi untuk Mitra tidak tersentuh; isi draft disalin ke log aktivitas. */
-export async function hapusDraftLaporan(outlet: string, periode: string, versi: string | null): Promise<{ ok?: string; error?: string }> {
+export async function hapusDraftLaporan(
+  outlet: string,
+  periode: string,
+  versi: string | null,
+): Promise<{ ok?: string; error?: string }> {
   const s = await getSession();
-  if (!s?.active || !["owner", "admin_pusat", "finance"].includes(s.active.role)) return { error: "Hanya Owner, Admin Pusat, atau Finance." };
-  if (!/^\d{4}-\d{2}-01$/.test(periode)) return { error: "Periode tidak valid." };
+  if (
+    !s?.active ||
+    !["owner", "admin_pusat", "finance"].includes(s.active.role)
+  )
+    return { error: "Hanya Owner, Admin Pusat, atau Finance." };
+  if (!/^\d{4}-\d{2}-01$/.test(periode))
+    return { error: "Periode tidak valid." };
   const db = await supabaseServer();
-  const { error } = await db.rpc("hapus_laporan_internal", { p_outlet: outlet, p_periode: periode, p_versi: versi });
+  const { error } = await db.rpc("hapus_laporan_internal", {
+    p_outlet: outlet,
+    p_periode: periode,
+    p_versi: versi,
+  });
   if (error) return { error: error.message.replace(/^.*?ERROR:\s*/, "") };
   revalidatePath("/laporan");
   revalidatePath("/laporan/proyeksi");

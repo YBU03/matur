@@ -11,6 +11,14 @@ vi.mock("@/lib/stok-outlet-actions", () => ({
   perintahStokOutlet: vi.fn(),
   fotoStokOutlet: vi.fn(),
   bukaFotoStok: vi.fn(),
+  cekResepMenu: vi.fn(async () => ({ data: { tanpa_resep: [], titipan_tanpa_barang: [], bahan_tak_terpakai: [], takaran_janggal: [], bahan_terhapus: [], hari: 30 } })),
+  kartuStokHarian: vi.fn(async () => ({ data: { bahan: [], hari: [] } })),
+  stokBelumTerpotong: vi.fn(async () => ({ data: { dari: "2026-11-01", sampai: "2026-12-30", transaksi: 0, bahan: [], menu: [] } })),
+  potongSusulanStok: vi.fn(),
+}));
+vi.mock("@/lib/titipan-actions", () => ({
+  jadikanTitipan: vi.fn(),
+  daftarProdusenTitipan: vi.fn(async () => []),
 }));
 let host: HTMLDivElement, root: Root;
 beforeEach(() => {

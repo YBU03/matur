@@ -10,6 +10,7 @@ export type Transfer = {
   atas_nama: string | null;
 };
 export type Laporan = {
+  reimburse?: import("./laporan-reimburse").ReimburseMitra[];
   sumber_excel?: import("./laporan-sumber-excel").SumberExcel;
   id: string;
   outlet_id: string;
@@ -53,7 +54,7 @@ export type Perusahaan = {
 };
 
 export const LAPORAN_COLS =
-  "id, outlet_id, periode, nama_outlet, mitra, pj_laporan, karyawan, modal_awal, persediaan_awal, pembelian, tagihan_titipan, rincian_titipan, persediaan_akhir, pendapatan, diskon, persen_sedekah, sedekah, beban, bagi_hasil, transfer, tgl_terbit, kota_terbit, penandatangan, jabatan_penandatangan, catatan, laba_bersih, outlet(nama, tgl_mulai, jam_operasional)";
+  "reimburse, id, outlet_id, periode, nama_outlet, mitra, pj_laporan, karyawan, modal_awal, persediaan_awal, pembelian, tagihan_titipan, rincian_titipan, persediaan_akhir, pendapatan, diskon, persen_sedekah, sedekah, beban, bagi_hasil, transfer, tgl_terbit, kota_terbit, penandatangan, jabatan_penandatangan, catatan, laba_bersih, outlet(nama, tgl_mulai, jam_operasional)";
 
 const sum = (xs: { jumlah: number }[]) =>
   xs.reduce((s, x) => s + Number(x.jumlah || 0), 0);
@@ -63,29 +64,43 @@ export function hitung(l: Laporan) {
   const source = l.sumber_excel?.lembar.find(
     (s) => s.nama === "Laporan Keuangan",
   );
-  const cached = (alamat: string, fallback: number) => {
-    const v = source?.baris
-      .flatMap((r) => r.sel)
-      .find((c) => c.alamat === alamat)?.nilai;
+  // Angka hasil rumus Excel sumber dicari menurut LABEL barisnya, bukan alamat sel tetap:
+  // tata letak tiap bulan bisa bergeser (mis. November menambah baris Tumbler), sehingga
+  // alamat tetap pernah menukar laba bersih dengan total beban (UHB November 2026).
+  const baris = source?.baris ?? [];
+  const cached = (label: RegExp, kolom: string, fallback: number) => {
+    const sel = baris.flatMap((r) => r.sel);
+    const judul = [...sel]
+      .reverse()
+      .find(
+        (c) =>
+          /^[A-D]\d+$/.test(c.alamat) &&
+          label.test(String(c.teks || c.nilai || "").trim().toLowerCase()),
+      );
+    const v = judul
+      ? sel.find((c) => c.alamat === kolom + judul.alamat.replace(/^[A-Z]+/, ""))?.nilai
+      : undefined;
     return typeof v === "number" && Number.isFinite(v) ? v : fallback;
   };
-  const totalPenjualan = cached("H61", sum(l.pendapatan) - Number(l.diskon));
+  const totalPenjualan = cached(/^total penjualan/, "H", sum(l.pendapatan) - Number(l.diskon));
   // HPP = persediaan awal + pembelian bahan baku + tagihan snack & cheesecake − persediaan akhir
   const tersedia = cached(
-    "G40",
+    /^barang yang tersedia/,
+    "G",
     Number(l.persediaan_awal) + Number(l.pembelian) + Number(l.tagihan_titipan ?? 0),
   );
-  const hpp = cached("G43", tersedia - Number(l.persediaan_akhir));
-  const labaKotor = cached("H66", totalPenjualan - hpp);
+  const hpp = cached(/^harga pokok penjualan$/, "G", tersedia - Number(l.persediaan_akhir));
+  const labaKotor = cached(/^laba kotor/, "H", totalPenjualan - hpp);
   const labaBersih = cached(
-    "H84",
+    /^laba\s*(\/\s*rugi)?\s*bersih/,
+    "H",
     l.laba_bersih != null ? Number(l.laba_bersih) : labaKotor - Number(l.sedekah) - sum(l.beban),
   );
-  const totalBeban = cached("H83", labaKotor - labaBersih);
-  const modal = cached("G93", Number(l.modal_awal) + labaBersih);
+  const totalBeban = cached(/^total beban/, "H", labaKotor - labaBersih);
+  const modal = cached(/^modal$/, "G", Number(l.modal_awal) + labaBersih);
   const pengelola = l.bagi_hasil.filter((b) => /pengelola/i.test(b.nama));
   const mitra = l.bagi_hasil.filter((b) => !/pengelola/i.test(b.nama));
-  const totalTransfer = cached("E118", sum(l.transfer));
+  const totalTransfer = cached(/^total$/, "E", sum(l.transfer));
   return {
     totalPenjualan,
     tersedia,

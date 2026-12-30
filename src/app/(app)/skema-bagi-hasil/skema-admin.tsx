@@ -1,4 +1,5 @@
 "use client";
+import { Spinner } from "@/components/memuat";
 import { tanya } from "@/components/dialog-tanya";
 
 import { useRouter } from "next/navigation";
@@ -193,7 +194,7 @@ function SkemaForm({ form, setForm, pending, msg, onSave }: { form: Form; setFor
       <div className="mt-4 flex justify-end gap-2">
         <button onClick={() => setForm(null)} className="rounded-lg border px-4 py-2 text-sm">Batal</button>
         <button disabled={pending || total !== 100} onClick={onSave} className="rounded-lg bg-matur-500 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
-          {pending ? "Menyimpan…" : "Simpan"}
+          {pending ? <><Spinner /> Menyimpan…</> : "Simpan"}
         </button>
       </div>
     </Modal>

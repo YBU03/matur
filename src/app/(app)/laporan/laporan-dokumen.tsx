@@ -1,4 +1,6 @@
-import Link from "next/link";
+import { LaporanReimburseRincian } from "@/components/laporan-reimburse-rincian";
+import { totalReimburse } from "@/lib/laporan-reimburse";
+import Link from "@/components/memuat";
 import { LaporanSumberExcel } from "@/components/laporan-sumber-excel";
 import { formatRupiah as formatRupiahBiasa, formatTanggal } from "@/lib/format";
 import {
@@ -18,12 +20,18 @@ export function LaporanDokumen({
   semua = [],
   internal = false,
   pendamping,
+  keteranganInternal,
+  navigasiKembali,
+  toolbarSticky = true,
 }: {
   l: Laporan;
   pt: Perusahaan | null;
   semua?: Laporan[];
   internal?: boolean;
   pendamping?: React.ReactNode;
+  keteranganInternal?: string;
+  navigasiKembali?: React.ReactNode;
+  toolbarSticky?: boolean;
 }) {
   const prepared = siapkanLaporanDokumen(l, pt);
   l = prepared.l;
@@ -40,20 +48,22 @@ export function LaporanDokumen({
     <div className="mx-auto max-w-3xl space-y-4">
       {internal && (
         <p className="rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900">
-          Preview Internal · belum dibagikan ke Mitra. Data tersimpan; buka
-          editor untuk perhitungan terbaru.
+          {keteranganInternal ??
+            "Preview Internal · belum dibagikan ke Mitra. Data tersimpan; buka editor untuk perhitungan terbaru."}
         </p>
       )}
       <nav
         aria-label="Navigasi laporan"
-        className="sticky top-14 z-20 flex flex-wrap items-center gap-2 rounded-xl border border-matur-200 bg-white/95 p-2 backdrop-blur lg:top-2"
+        className={`${toolbarSticky ? "sticky top-14 z-20 lg:top-2" : ""} flex flex-wrap items-center gap-2 rounded-xl border border-matur-200 bg-white/95 p-2 backdrop-blur`}
       >
-        <Link
-          href={`/laporan?outlet=${l.outlet_id}`}
-          className="mr-auto rounded-lg border border-matur-300 bg-white px-3 py-2 text-sm font-semibold text-kopi-900"
-        >
-          ← Kembali ke daftar laporan
-        </Link>
+        {navigasiKembali ?? (
+          <Link
+            href={`/laporan?outlet=${l.outlet_id}`}
+            className="mr-auto rounded-lg border border-matur-300 bg-white px-3 py-2 text-sm font-semibold text-kopi-900"
+          >
+            ← Kembali ke daftar laporan
+          </Link>
+        )}
         <UnduhExcel
           internal={internal}
           l={l}
@@ -221,12 +231,14 @@ export function LaporanDokumen({
           <Row k="Saldo" v={0} total />
         </Bagian>
 
+        <LaporanReimburseRincian laporan={l} />
         <Bagian judul="Penerimaan Transfer Periode Pelaporan">
           <ul className="divide-y text-sm">
-            {l.transfer.map((t) => (
+            {l.transfer.map((t, i) => (
               <li key={t.keterangan} className="flex items-start gap-3 py-2">
                 <div className="min-w-0 flex-1">
                   <p className="font-medium">{t.keterangan}</p>
+                  {totalReimburse(l.reimburse, `transfer:${i + 1}`) > 0 && <p className="text-xs text-stone-600">Hak sebelum reimburse {formatRupiah(t.jumlah - totalReimburse(l.reimburse, `transfer:${i + 1}`))} + reimburse {formatRupiah(totalReimburse(l.reimburse, `transfer:${i + 1}`))}</p>}
                   <p className="text-xs text-stone-500">
                     {t.no_rekening
                       ? `${t.bank} ${t.no_rekening} a.n ${t.atas_nama}`

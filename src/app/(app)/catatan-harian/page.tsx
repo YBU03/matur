@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import Link from "next/link";
+import Link from "@/components/memuat";
 import type { Manual } from "@/lib/harian";
 import type { SusunanTabel } from "@/lib/harian-actions";
 import { getSession } from "@/lib/session";
@@ -58,11 +58,11 @@ export default async function CatatanHarianPage({
   const ta = new Date(awal + "T00:00:00+07:00").toISOString();
   const tb = new Date(akhir + "T00:00:00+07:00").toISOString();
   const [
-    { data: hari },
-    { data: biaya },
+    { data: hari, error: hariError },
+    { data: biaya, error: biayaError },
     { data: kat },
-    { data: manual },
-    { data: produk },
+    { data: manual, error: manualError },
+    { data: produk, error: produkError },
     { data: sesiData, error: sesiError },
     { data: menu },
   ] = await Promise.all([
@@ -117,6 +117,8 @@ export default async function CatatanHarianPage({
       .order("nama"),
   ]);
   if (sesiError) throw new Error(sesiError.message);
+  if (hariError || biayaError || manualError || produkError)
+    throw new Error("Catatan harian belum dapat dimuat.");
   const sesi = (sesiData ?? []) as Sesi[];
   const { data: revisi, error: revisiError } = await supabase
     .from("revisi_aktual_kas")
@@ -140,9 +142,13 @@ export default async function CatatanHarianPage({
     throw new Error((belanjaError ?? revisiError)!.message);
   const { data: pt } = await supabase.from("perusahaan").select("tabel_harian").limit(1).maybeSingle();
   const { data: arsipExcel, error: arsipError } = !sim && ["owner", "admin_pusat", "finance"].includes(s.active.role)
-    ? await supabase.from("laporan_internal").select("versi_excel:snapshot->sumber_excel->versi").eq("outlet_id", outlet.id).eq("periode", `${bulan}-01`).maybeSingle()
+    ? await supabase.from("laporan_internal").select("versi_excel:snapshot->sumber_excel->versi, persediaan_awal:snapshot->persediaan_awal, pembelian:snapshot->pembelian, tagihan_titipan:snapshot->tagihan_titipan, persediaan_akhir:snapshot->persediaan_akhir, persen_sedekah:snapshot->persen_sedekah, beban:snapshot->beban").eq("outlet_id", outlet.id).eq("periode", `${bulan}-01`).maybeSingle()
     : { data: null, error: null };
   if (arsipError) throw new Error("Gagal membaca arsip Excel laporan.");
+  // Lembar bantu Mode Spreadsheet (teks rumus & kolom bantu) — opsional: bila gagal dibaca, spreadsheet tetap jalan tanpa rumus tersimpan
+  const { data: lb } = sim
+    ? { data: null }
+    : await supabase.from("lembar_bantu_harian").select("kolom, isi, rumus, versi").eq("outlet_id", outlet.id).eq("bulan", bulan).maybeSingle();
   return (
     <>
     {Number(arsipExcel?.versi_excel) === 1 && <p className="mb-4 rounded-xl border border-matur-200 bg-matur-50 p-3 text-sm">Data diimpor dari Excel. Rincian shift, kas aktual, selisih, nilai presisi, dan seluruh sel sumber tersedia di <Link className="font-bold underline" href={`/laporan/internal?outlet=${outlet.id}&bulan=${bulan}`}>Lihat sumber Excel & PDF lengkap</Link>.</p>}
@@ -172,6 +178,19 @@ export default async function CatatanHarianPage({
       revisi={revisi ?? []}
       belanja={sim ? [] : (belanja ?? [])}
       bolehImpor={["owner", "admin_pusat", "finance"].includes(s.active.role)}
+      lembarBantu={lb ? { kolom: (lb.kolom ?? []) as { id: string; label: string }[], isi: (lb.isi ?? {}) as Record<string, string>, rumus: (lb.rumus ?? {}) as Record<string, string>, versi: Number(lb.versi ?? 0) } : null}
+      isianLaporan={
+        arsipExcel && arsipExcel.persediaan_awal !== null && arsipExcel.persediaan_awal !== undefined
+          ? {
+              persediaan_awal: Number(arsipExcel.persediaan_awal ?? 0),
+              pembelian: Number(arsipExcel.pembelian ?? 0),
+              tagihan_titipan: Number(arsipExcel.tagihan_titipan ?? 0),
+              persediaan_akhir: Number(arsipExcel.persediaan_akhir ?? 0),
+              persen_sedekah: Number(arsipExcel.persen_sedekah ?? 2.5),
+              beban: Array.isArray(arsipExcel.beban) ? (arsipExcel.beban as { nama: string; jumlah: number }[]) : [],
+            }
+          : null
+      }
     />
     </>
   );

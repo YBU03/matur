@@ -51,7 +51,7 @@ const P: Record<string, string> = {
 const PETA: [string, keyof typeof P][] = [
   ["/portal/support-outlet", "support"], ["/pengaturan/support-outlet", "support"],
   ["/dashboard-pos", "pos"], ["/dashboard", "dashboard"], ["/pantau-pos", "pos"], ["/portal/pos", "pos"], ["/pos", "pos"], ["/kasir", "pos"],
-  ["/antrean", "antrean"], ["/operasional/kiriman", "kiriman"], ["/kasbon", "kasbon"], ["/stok-realtime", "stok"], ["/stok", "stok"],
+  ["/antrean", "antrean"], ["/operasional/kiriman", "kiriman"], ["/kasbon", "kasbon"], ["/stok-realtime", "stok"], ["/stok-masuk-keluar", "stok"], ["/stok", "stok"],
   ["/gudang/kiriman", "kiriman"], ["/gudang/pembelian", "pembelian"], ["/gudang/mutasi", "mutasi"], ["/gudang", "gudang"],
   ["/master/outlet", "outlet"], ["/master/mitra", "mitra"], ["/master/perjanjian", "dokumen"], ["/master/karyawan", "karyawan"],
   ["/master/menu", "menu"], ["/master/kategori_menu", "kategori"], ["/master/varian", "varian"], ["/master/resep", "bahan"],

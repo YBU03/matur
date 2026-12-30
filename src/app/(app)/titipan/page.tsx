@@ -6,6 +6,7 @@ import {
   type PeriodeTitipan,
 } from "@/lib/periode-titipan";
 import { notFound } from "next/navigation";
+import type { DataHarianTitipan } from "@/lib/titipan-harian";
 import { HeaderHalaman } from "@/components/ui-halaman";
 import { PilihOutlet } from "@/components/pilih-outlet";
 import { getSession } from "@/lib/session";
@@ -116,7 +117,8 @@ export default async function Titipan({
   ]);
   if (e1 || e2 || e3) throw new Error((e1 ?? e2 ?? e3)!.message);
   // titipan per barang (pcs/gram) — bila tabel barang belum tersedia, halaman memakai tampilan per menu (lama)
-  const [bb, ii, rb, rw] = await Promise.all([
+  const rentangHari = (Date.parse(akhir) - Date.parse(awal)) / 86400000;
+  const [bb, ii, rb, rw, ph] = await Promise.all([
     supabase.from("barang_titipan").select("id, nama, kelompok, satuan, harga, produsen, keterangan, aktif, urutan").order("urutan"),
     supabase.from("isi_titipan").select("menu_id, barang_id, qty"),
     supabase.rpc("rekap_titipan_barang", { p_outlet: outlet.id, p_awal: awal, p_akhir: akhir }),
@@ -127,6 +129,9 @@ export default async function Titipan({
       .gte("tanggal", awal)
       .lte("tanggal", akhir)
       .order("created_at", { ascending: false }),
+    rentangHari <= 92
+      ? supabase.rpc("pergerakan_titipan_harian", { p_outlet: outlet.id, p_awal: awal, p_akhir: akhir })
+      : Promise.resolve({ data: null, error: null }),
   ]);
   const barangData =
     !bb.error && !ii.error && !rb.error && !rw.error && (bb.data ?? []).length
@@ -135,6 +140,8 @@ export default async function Titipan({
           isi: (ii.data ?? []) as IsiTitipan[],
           rekap: (rb.data ?? []) as RekapBarang[],
           riwayat: (rw.data ?? []) as RiwayatBarang[],
+          // tabel per tanggal opsional: bila gagal, tab lain tetap tampil
+          harian: !ph.error && ph.data ? (ph.data as DataHarianTitipan) : null,
         }
       : null;
   return (
@@ -174,6 +181,7 @@ export default async function Titipan({
           isi={barangData.isi}
           menu={menu ?? []}
           riwayat={barangData.riwayat}
+          harian={barangData.harian}
         />
       ) : (
         <TitipanView

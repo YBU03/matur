@@ -1,4 +1,5 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { type NextRequest } from "next/server";
+import { alihkan } from "@/lib/url-publik";
 import { POS_ROLES, type Role } from "@/lib/roles";
 import { getSession, setActive } from "@/lib/session";
 
@@ -8,7 +9,7 @@ export async function GET(req: NextRequest) {
   const outletId = req.nextUrl.searchParams.get("outlet");
   const s = await getSession();
   const ok = !!s && !!role && POS_ROLES.includes(role) && s.assignments.some((a) => a.role === role && a.outletId === outletId);
-  if (!ok) return NextResponse.redirect(new URL("/kasir", req.url));
+  if (!ok) return alihkan("/kasir");
   await setActive({ role: role!, outletId });
-  return NextResponse.redirect(new URL("/karyawan", req.url));
+  return alihkan("/karyawan");
 }

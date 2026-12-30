@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/memuat";
 import { penerimaUnik } from "@/lib/penerimaan-mitra";
 import { notFound } from "next/navigation";
 import { PilihOutlet } from "@/components/pilih-outlet";

@@ -4,6 +4,7 @@
 
 import type { Role } from "./roles";
 
+export const SATUAN_BAHAN = ["g", "kg", "ml", "liter", "pcs", "buah", "pack", "botol", "kaleng", "jar", "pouch", "karton", "derigen", "sachet", "lusin"];
 export const KATEGORI_BAHAN = ["Kopi & Susu", "Sirup & Saus", "Bubuk", "Buah & Jus", "Kemasan & Cup", "Lainnya"];
 
 export type FieldType = "text" | "number" | "money" | "percent" | "date" | "bool" | "select" | "enum" | "image";
@@ -74,6 +75,9 @@ export const ENTITIES: Record<string, Entity> = {
       { key: "nama", label: "Nama Mitra", type: "text", required: true },
       { key: "no_hp", label: "No. HP", type: "text" },
       { key: "email", label: "Email", type: "text" },
+      { key: "bank", label: "Bank Rekening Bagi Hasil", type: "text", list: false },
+      { key: "no_rekening", label: "No. Rekening Bagi Hasil", type: "text", list: false },
+      { key: "atas_nama", label: "Atas Nama Rekening Bagi Hasil", type: "text", list: false },
     ],
   },
   perjanjian: {
@@ -113,7 +117,7 @@ export const ENTITIES: Record<string, Entity> = {
     fields: [
       { key: "foto_url", label: "Foto", type: "image" },
       { key: "nama", label: "Nama Menu", type: "text", required: true },
-      { key: "outlet_id", label: "Katalog Outlet (kosong = katalog bersama lama)", type: "select", ref: { table: "outlet", label: "nama" } },
+      { key: "outlet_id", label: "Tersedia di outlet", type: "select", ref: { table: "outlet", label: "nama" } },
       { key: "kategori_id", label: "Kategori", type: "select", ref: { table: "kategori_menu", label: "nama" } },
       { key: "penyajian", label: "Penyajian", type: "enum", options: ["ice", "hot", "tanpa"], optionLabels: { ice: "Ice / dingin", hot: "Hot / panas", tanpa: "Tanpa pilihan suhu" } },
       { key: "jenis_kemasan", label: "Jenis Kemasan", type: "text", suggestions: ["Cup", "Can", "Botol", "Piring", "Box"] },
@@ -146,13 +150,13 @@ export const ENTITIES: Record<string, Entity> = {
     fields: [
       { key: "nama", label: "Nama Bahan", type: "text", required: true },
       { key: "kategori", label: "Kategori", type: "text", suggestions: KATEGORI_BAHAN, required: true },
-      { key: "satuan_beli", label: "Satuan Beli", type: "text", required: true },
+      { key: "satuan_beli", label: "Satuan Beli (pack/botol)", type: "text", suggestions: SATUAN_BAHAN, required: true },
       { key: "kemasan", label: "Keterangan Kemasan", type: "text" },
-      { key: "satuan_pakai", label: "Satuan Pakai", type: "text", required: true },
-      { key: "konversi", label: "Isi per Satuan Beli", type: "number", required: true },
+      { key: "satuan_pakai", label: "Satuan Pakai (g/ml/buah)", type: "text", suggestions: SATUAN_BAHAN, required: true },
+      { key: "konversi", label: "Isi per Satuan Beli (mis. 640)", type: "number", required: true },
       { key: "harga_beli", label: "Harga Beli / Satuan Beli", type: "money", required: true },
       { key: "harga_jual_gudang", label: "Harga Jual Gudang (per kemasan)", type: "money" },
-      { key: "harga_pokok", label: "HPP / Satuan Pakai (kosong = otomatis)", type: "number", list: false },
+      { key: "harga_pokok", label: "HPP per 1 Satuan Pakai (mis. per gram; kosong = otomatis harga ÷ isi)", type: "number", list: false },
       { key: "stok_min", label: "Stok Minimum (satuan pakai)", type: "number", list: false },
       { key: "supplier_id", label: "Supplier", type: "select", ref: { table: "supplier", label: "nama" }, list: false },
       { key: "catatan", label: "Catatan", type: "text", list: false },
@@ -168,7 +172,7 @@ export const ENTITIES: Record<string, Entity> = {
       { key: "menu_id", label: "Menu", type: "select", ref: { table: "menu", label: "nama" }, required: true },
       { key: "varian_id", label: "Varian (kosong = semua)", type: "select", ref: { table: "varian", label: "nama" } },
       { key: "bahan_id", label: "Bahan", type: "select", ref: { table: "bahan", label: "nama" }, required: true },
-      { key: "takaran", label: "Takaran (satuan pakai)", type: "number", required: true },
+      { key: "takaran", label: "Takaran (satuan pakai) — lebih mudah lewat Resep & HPP Menu", type: "number", required: true },
     ],
   },
   produsen_titipan: {

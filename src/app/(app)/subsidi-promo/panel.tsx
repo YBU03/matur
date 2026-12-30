@@ -1,4 +1,5 @@
 "use client";
+import { Spinner } from "@/components/memuat";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Modal } from "@/components/confirm-edit";
@@ -643,7 +644,7 @@ export function SubsidiPanel({
                 Batal
               </button>
               <button className={btn} disabled={pending} onClick={simpan}>
-                {pending ? "Menyimpan…" : "Simpan"}
+                {pending ? <><Spinner /> Menyimpan…</> : "Simpan"}
               </button>
             </div>
           </div>

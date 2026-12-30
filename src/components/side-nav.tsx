@@ -7,6 +7,7 @@ import { kelompokkanMenuAdmin } from "@/lib/sidebar-navigation";
 import { CURRENT_STAGE, type MenuItem } from "@/lib/roles";
 import { IkonMenu } from "./menu-ikon";
 import { useSidebar } from "./sidebar-ctx";
+import { FITUR_BARU, belumDibaca, sudahDibaca, tandaiDibaca } from "@/lib/yang-baru";
 
 // cocokkan tanpa beda huruf besar/kecil & tanda baca: "stok gud" → "Stok Gudang"
 const normal = (s: string) =>
@@ -37,6 +38,31 @@ export function SideNav({
     ? kelompokkanMenuAdmin(tampil)
     : [{ title: "", items: tampil }];
   const firstResult = groups[0]?.items[0];
+
+  // indikator "Baru": titik merah di menu yang punya fitur baru belum dibaca; hilang setelah menu dibuka / daftar dibaca
+  const [dibaca, setDibaca] = useState<Set<string> | null>(null);
+  const [bukaBaru, setBukaBaru] = useState(false);
+  useEffect(() => {
+    const muat = () => setDibaca(sudahDibaca());
+    muat();
+    window.addEventListener("matoer:yang-baru", muat);
+    window.addEventListener("storage", muat);
+    return () => {
+      window.removeEventListener("matoer:yang-baru", muat);
+      window.removeEventListener("storage", muat);
+    };
+  }, []);
+  const hrefMenu = items.map((m) => m.href);
+  const baru = dibaca ? belumDibaca(hrefMenu, dibaca) : [];
+  const relevan = FITUR_BARU.filter((f) => hrefMenu.includes(f.href));
+  const adaBaru = (href: string) => baru.some((f) => f.href === href);
+  useEffect(() => {
+    if (!dibaca) return;
+    const ids = belumDibaca(hrefMenu, dibaca).filter((f) => path === f.href || path.startsWith(f.href + "/")).map((f) => f.id);
+    if (ids.length) tandaiDibaca(ids);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [path, dibaca]);
+  const titik = <span aria-label="baru" className="inline-block size-2 shrink-0 rounded-full bg-red-500 ring-2 ring-white" />;
 
   // tekan "/" di mana saja untuk langsung mencari menu
   useEffect(() => {
@@ -99,9 +125,12 @@ export function SideNav({
                   onMouseLeave={() => setTip(null)}
                   onFocus={(e) => tampilTip(m.label, e)}
                   onBlur={() => setTip(null)}
-                  className={`grid size-11 place-items-center rounded-xl transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-matur-500 ${active ? "bg-matur-500 text-white shadow-sm" : "text-kopi-700 hover:bg-matur-50 hover:text-kopi-900"}`}
+                  className={`relative grid size-11 place-items-center rounded-xl transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-matur-500 ${active ? "bg-matur-500 text-white shadow-sm" : "text-kopi-700 hover:bg-matur-50 hover:text-kopi-900"}`}
                 >
-                  <IkonMenu href={m.href} label={m.label} />
+                  <span className="relative">
+                    <IkonMenu href={m.href} label={m.label} />
+                    {adaBaru(m.href) && <span className="absolute -right-1 -top-1">{titik}</span>}
+                  </span>
                 </Link>
               );
             })}
@@ -138,6 +167,34 @@ export function SideNav({
           className="w-full rounded-xl border border-matur-200 bg-white px-3 py-2 pl-9 text-sm outline-none transition-colors focus:border-matur-500 focus:ring-2 focus:ring-matur-100"
         />
       </div>
+      {relevan.length > 0 && (
+        <div className="mb-1">
+          <button
+            type="button"
+            onClick={() => setBukaBaru((v) => !v)}
+            aria-expanded={bukaBaru}
+            className="flex w-full items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-800 hover:bg-red-100"
+          >
+            🔔 <span className="flex-1 text-left">Yang baru</span>
+            {baru.length > 0 && <span className="rounded-full bg-red-500 px-1.5 text-xs font-bold text-white">{baru.length}</span>}
+          </button>
+          {bukaBaru && (
+            <div className="mt-1 space-y-1 rounded-xl border border-red-100 bg-white p-2 text-xs">
+              {relevan.map((f) => (
+                <Link key={f.id} href={f.href} onClick={() => tandaiDibaca([f.id])} className="block rounded-lg px-2 py-1.5 hover:bg-matur-50">
+                  <span className="flex items-center gap-1.5 font-semibold text-kopi-900">{dibaca && !dibaca.has(f.id) && titik}{f.judul}</span>
+                  <span className="block whitespace-normal text-stone-600">{f.ket}</span>
+                </Link>
+              ))}
+              {baru.length > 0 && (
+                <button type="button" onClick={() => tandaiDibaca(baru.map((f) => f.id))} className="w-full rounded-lg px-2 py-1 text-right font-semibold text-red-700 hover:underline">
+                  Tandai semua sudah dibaca
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
       {groups.map((group, groupIndex) => (
         <div
           key={group.title || "menu"}
@@ -164,6 +221,7 @@ export function SideNav({
               >
                 <IkonMenu href={m.href} label={m.label} className={active ? "" : "text-matur-600"} />
                 <span className="min-w-0 flex-1">{m.label}</span>
+                {adaBaru(m.href) && <span className="shrink-0 rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">Baru</span>}
                 {m.stage > CURRENT_STAGE && (
                   <span className="ml-1 text-xs opacity-60">🔒</span>
                 )}

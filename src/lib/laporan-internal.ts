@@ -1,5 +1,6 @@
 /** Draft otomatis menyimpan selisih, bukan menggandakan transaksi POS. */
 export type IsianLaporan = {
+  reimburse?: import("./laporan-reimburse").ReimburseMitra[];
   pend: Record<string, string>;
   beban: Record<string, string>;
   stok: { awal: string; pembelian: string; akhir: string; titipan: string };
@@ -68,6 +69,7 @@ export function pulihkanIsian(
       angka(draft.isian.koreksi) -
       angka(draft.baseline.koreksi),
   );
+  hasil.reimburse = structuredClone(draft.isian.reimburse ?? []);
   return hasil;
 }
 export function keWibInput(iso: string | null) {
