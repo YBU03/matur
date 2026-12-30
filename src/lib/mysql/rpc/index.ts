@@ -10,6 +10,7 @@ import * as A from "./pos-akses";
 import * as T from "./titipan";
 import * as L from "./laporan-mitra";
 import * as S from "./pengaturan-pos";
+import * as K from "./kas";
 
 type Args = Record<string, unknown>;
 type Port = (k: Konteks, a: Args) => Promise<unknown>;
@@ -48,6 +49,14 @@ export const REGISTRI: Record<string, Port> = {
   hapus_titipan_masuk: (k, a) => T.hapusTitipanMasuk(k, a as never),
   setujui_laporan_mitra: (k, a) => L.setujuiLaporanMitra(k, a as never),
   // M2
+  ringkasan_kas_tim: (k, a) => K.ringkasanKasTim(k, a as never),
+  kas_tertinggal: (k) => K.kasTertinggal(k),
+  riwayat_kas_otomatis: (k) => K.riwayatKasOtomatis(k),
+  rekap_produk_pos: (k, a) => K.rekapProdukPos(k, a as never),
+  hak_pembayaran_laporan: (k, a) => K.hakPembayaranLaporan(k, a as never),
+  cadangkan_draft_so: (k, a) => K.cadangkanDraftSo(k, a as never),
+  buka_sesi_kas: () => K.bukaSesiKas(),
+  tutup_sesi_kas: () => K.tutupSesiKas(),
   atur_alur_shift_pos: (k, a) => S.aturAlurShiftPos(k, a as never),
   atur_modal_pos: (k, a) => S.aturModalPos(k, a as never),
   atur_posisi_jadwal: (k, a) => S.aturPosisiJadwal(k, a as never),
