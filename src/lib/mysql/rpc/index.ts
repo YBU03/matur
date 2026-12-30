@@ -13,6 +13,7 @@ import * as S from "./pengaturan-pos";
 import * as K from "./kas";
 import * as TR from "./transaksi";
 import * as RK from "./rekonsiliasi";
+import * as PN from "./pantau";
 
 type Args = Record<string, unknown>;
 type Port = (k: Konteks, a: Args) => Promise<unknown>;
@@ -51,6 +52,9 @@ export const REGISTRI: Record<string, Port> = {
   hapus_titipan_masuk: (k, a) => T.hapusTitipanMasuk(k, a as never),
   setujui_laporan_mitra: (k, a) => L.setujuiLaporanMitra(k, a as never),
   // M2
+  pantau_pos: (k, a) => PN.pantauPos(k, a as never),
+  pantau_pos_periode: (k, a) => PN.pantauPosPeriode(k, a as never),
+  rekap_setoran: (k, a) => PN.rekapSetoran(k, a as never),
   verifikasi_transaksi_harian: (k, a) => RK.verifikasiTransaksiHarian(k, a as never),
   periksa_rekonsiliasi_kas: (k, a) => RK.periksaRekonsiliasiKas(k, a as never),
   koreksi_rekonsiliasi_kas: (k, a) => RK.koreksiRekonsiliasiKas(k, a as never),
