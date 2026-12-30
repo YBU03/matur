@@ -1,0 +1,365 @@
+# Catatan konversi DDL (otomatis)
+
+Setiap butir di bawah adalah bagian PostgreSQL yang tidak bisa diterjemahkan 1:1 ke MySQL dan harus ditangani service backend atau keputusan manual. Total 361 butir.
+
+- `arsip_operasional_internal__batch`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `arsip_operasional_internal__snapshot.tabel`: teks terindeks dibatasi 255 karakter (perlu cek panjang data saat gladi)
+- `arsip_operasional_internal__snapshot`: CHECK `snapshot_check` (CHECK ((jumlah = jsonb_array_length(data)))) → dipindah ke validasi service backend
+- `arsip_operasional_internal__snapshot`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `bni_internal__batas.kunci`: teks terindeks dibatasi 255 karakter (perlu cek panjang data saat gladi)
+- `bni_internal__batas`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `bni_internal__konfigurasi.client_id`: teks terindeks dibatasi 255 karakter (perlu cek panjang data saat gladi)
+- `bni_internal__konfigurasi`: FK konfigurasi_client_secret_id_fkey → vault.secrets: rahasia pindah ke secret store server (bukan tabel DB)
+- `bni_internal__konfigurasi`: FK konfigurasi_private_secret_id_fkey → vault.secrets: rahasia pindah ke secret store server (bukan tabel DB)
+- `bni_internal__konfigurasi`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `bni_internal__notifikasi.client_id`: teks terindeks dibatasi 255 karakter (perlu cek panjang data saat gladi)
+- `bni_internal__notifikasi.event_id`: teks terindeks dibatasi 255 karakter (perlu cek panjang data saat gladi)
+- `bni_internal__notifikasi`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `bni_internal__outlet.kode`: teks terindeks dibatasi 255 karakter (perlu cek panjang data saat gladi)
+- `bni_internal__outlet`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `bni_internal__snap_client.client_id`: teks terindeks dibatasi 255 karakter (perlu cek panjang data saat gladi)
+- `bni_internal__snap_client.partner_id`: teks terindeks dibatasi 255 karakter (perlu cek panjang data saat gladi)
+- `bni_internal__snap_client`: FK snap_client_api_secret_id_fkey → vault.secrets: rahasia pindah ke secret store server (bukan tabel DB)
+- `bni_internal__snap_client`: CHECK `snap_client_check1` (CHECK (((NOT active) OR (bank_public_key ~~ '-----BEGIN PUBLIC KEY-----%'::text)))) → dipindah ke validasi service backend
+- `bni_internal__snap_client`: CHECK `snap_client_client_id_check` (CHECK ((client_id ~ '^[A-Za-z0-9_-]{3,100}$'::text))) → dipindah ke validasi service backend
+- `bni_internal__snap_client`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `bni_internal__snap_inbox.client_id`: teks terindeks dibatasi 255 karakter (perlu cek panjang data saat gladi)
+- `bni_internal__snap_inbox.external_id`: teks terindeks dibatasi 255 karakter (perlu cek panjang data saat gladi)
+- `bni_internal__snap_inbox`: CHECK `snap_inbox_body_hash_check` (CHECK ((body_hash ~ '^[a-f0-9]{64}$'::text))) → dipindah ke validasi service backend
+- `bni_internal__snap_inbox`: CHECK `snap_inbox_external_id_check` (CHECK ((external_id ~ '^[A-Za-z0-9_-]{1,36}$'::text))) → dipindah ke validasi service backend
+- `bni_internal__snap_inbox`: CHECK `snap_inbox_payload_check` (CHECK ((octet_length((payload)::text) <= 16384))) → dipindah ke validasi service backend
+- `bni_internal__snap_inbox`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `gudang_internal__hpp_kiriman.hpp`: numeric tanpa presisi → DECIMAL(38,10); gladi wajib membuktikan tidak ada nilai terpotong
+- `gudang_internal__hpp_kiriman`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `laporan_lanjut_internal__perintah`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `matur_internal__absen_request`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `matur_internal__pos_hadir_riwayat`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `matur_internal__pos_izin`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `matur_internal__pos_login_gagal.username`: teks terindeks dibatasi 255 karakter (perlu cek panjang data saat gladi)
+- `matur_internal__pos_login_gagal`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `matur_internal__pos_outlet_akses.username`: teks terindeks dibatasi 255 karakter (perlu cek panjang data saat gladi)
+- `matur_internal__pos_outlet_akses`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `matur_internal__pos_pending`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `matur_internal__pos_perangkat_rahasia.hash`: teks terindeks dibatasi 255 karakter (perlu cek panjang data saat gladi)
+- `matur_internal__pos_perangkat_rahasia`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `matur_internal__pos_pin.kode`: teks terindeks dibatasi 255 karakter (perlu cek panjang data saat gladi)
+- `matur_internal__pos_pin`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `matur_internal__pos_pin_gagal`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `matur_internal__pos_pindah`: indeks pos_pindah_sesi_id_idx (btree (sesi_id) WHERE ((selesai_at IS NULL) AND (batal_at IS NULL))) → KEUNIKAN WAJIB dijaga service backend
+- `matur_internal__pos_pindah`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `matur_internal__pos_reset`: indeks pos_reset_sesi_id_idx (btree (sesi_id) WHERE (selesai_at IS NULL)) → KEUNIKAN WAJIB dijaga service backend
+- `matur_internal__pos_reset`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `matur_internal__pos_testing.diubah_at`: default `clock_timestamp()` tidak diterjemahkan → wajib diisi oleh service backend
+- `matur_internal__pos_testing`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `penjualan_internal__permintaan`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `pos_kas_internal__aturan_shift`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `pos_kas_internal__pin_percobaan.sejak`: default `clock_timestamp()` tidak diterjemahkan → wajib diisi oleh service backend
+- `pos_kas_internal__pin_percobaan`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `pos_kas_internal__presentasi`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `pos_kas_internal__riwayat_lanjut.diizinkan_at`: default `clock_timestamp()` tidak diterjemahkan → wajib diisi oleh service backend
+- `pos_kas_internal__riwayat_lanjut`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `pos_kas_internal__shift_baru.mulai_at`: default `clock_timestamp()` tidak diterjemahkan → wajib diisi oleh service backend
+- `pos_kas_internal__shift_baru`: indeks shift_baru_aktif (btree (sesi_id) WHERE (selesai_at IS NULL)) → KEUNIKAN WAJIB dijaga service backend
+- `pos_kas_internal__shift_baru`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `pos_kas_internal__shift_unlock`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `promo_internal__pelunasan`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `promo_internal__pesanan.status`: teks terindeks dibatasi 255 karakter (perlu cek panjang data saat gladi)
+- `promo_internal__pesanan`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `promo_internal__promo.outlet_ids`: array PostgreSQL → JSON array (urutan dipertahankan)
+- `promo_internal__promo.hari`: array PostgreSQL → JSON array (urutan dipertahankan)
+- `promo_internal__promo.hari`: default `'{1,2,3,4,5,6,7}'::smallint[]` tidak diterjemahkan → wajib diisi oleh service backend
+- `promo_internal__promo.kanal_ids`: array PostgreSQL → JSON array (urutan dipertahankan)
+- `promo_internal__promo`: CHECK `promo_kanal_ids_check` (CHECK ((kanal_ids <@ ARRAY['langsung'::text, 'ruma_app'::text, 'gofood'::text, 'grabfood'::text, 'shopeefood'::text, 'tiktok'::text, 'tumbler'::text]))) → dipindah ke validasi service backend
+- `promo_internal__promo`: CHECK `promo_nama_check` (CHECK (((length(nama) >= 1) AND (length(nama) <= 120)))) → dipindah ke validasi service backend
+- `promo_internal__promo`: CHECK `promo_nama_subsidi_check` (CHECK (((length(TRIM(BOTH FROM nama_subsidi)) >= 1) AND (length(TRIM(BOTH FROM nama_subsidi)) <= 120)))) → dipindah ke validasi service backend
+- `promo_internal__promo`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `promo_internal__tagihan`: CHECK `tagihan_nama_check` (CHECK (((length(TRIM(BOTH FROM nama)) >= 1) AND (length(TRIM(BOTH FROM nama)) <= 120)))) → dipindah ke validasi service backend
+- `promo_internal__tagihan`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `proyek_internal__status_rab_otomatis`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `absensi.masuk_lat`: double (non-uang, mis. koordinat)
+- `absensi.masuk_lng`: double (non-uang, mis. koordinat)
+- `absensi.masuk_akurasi`: real (non-uang, mis. akurasi GPS)
+- `absensi.pulang_lat`: double (non-uang, mis. koordinat)
+- `absensi.pulang_lng`: double (non-uang, mis. koordinat)
+- `absensi.pulang_akurasi`: real (non-uang, mis. akurasi GPS)
+- `absensi`: indeks absensi_jadwal_unik (btree (jadwal_id) WHERE (jadwal_id IS NOT NULL)) → KEUNIKAN WAJIB dijaga service backend
+- `absensi`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `alokasi_setoran`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `area`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `bahan`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `barang_titipan.nama`: teks terindeks dibatasi 255 karakter (perlu cek panjang data saat gladi)
+- `barang_titipan`: CHECK `barang_titipan_satuan_check` (CHECK (((length(TRIM(BOTH FROM satuan)) >= 1) AND (length(TRIM(BOTH FROM satuan)) <= 20)))) → dipindah ke validasi service backend
+- `barang_titipan`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `belanja_bahan_outlet`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `belanja_proyek.updated_at`: default `clock_timestamp()` tidak diterjemahkan → wajib diisi oleh service backend
+- `belanja_proyek`: CHECK `belanja_proyek_penanggung_jawab_check` (CHECK (((length(TRIM(BOTH FROM penanggung_jawab)) >= 1) AND (length(TRIM(BOTH FROM penanggung_jawab)) <= 200)))) → dipindah ke validasi service backend
+- `belanja_proyek`: CHECK `belanja_proyek_toko_check` (CHECK (((length(TRIM(BOTH FROM toko)) >= 1) AND (length(TRIM(BOTH FROM toko)) <= 200)))) → dipindah ke validasi service backend
+- `belanja_proyek`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `belanja_proyek_bayar`: CHECK `belanja_koreksi_lengkap` (CHECK ((((batal_at IS NULL) AND (alasan_batal IS NULL) AND (dibatalkan_oleh IS NULL) AND (nama_pembatal IS NULL)) OR ((batal_at IS NOT NULL) AND (alasan_batal IS NOT NULL) AND (length(TRIM(BOTH FROM alasan_batal)) >= 5) AND (dibatalkan_oleh IS NOT NULL) AND (nama_pembatal IS NOT NULL))))) → dipindah ke validasi service backend
+- `belanja_proyek_bayar`: indeks belanja_bayar_koreksi_oleh (btree (dibatalkan_oleh) WHERE (dibatalkan_oleh IS NOT NULL)) → indeks penuh/fungsional dipertimbangkan saat uji beban
+- `belanja_proyek_bayar`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `belanja_proyek_item.jumlah`: kolom generated: (round((qty * (harga_satuan)::numeric)))::bigint → dihitung backend
+- `belanja_proyek_item`: CHECK `belanja_proyek_item_nama_check` (CHECK (((length(TRIM(BOTH FROM nama)) >= 1) AND (length(TRIM(BOTH FROM nama)) <= 200)))) → dipindah ke validasi service backend
+- `belanja_proyek_item`: indeks belanja_item_rab (btree (item_rab_id) WHERE (item_rab_id IS NOT NULL)) → indeks penuh/fungsional dipertimbangkan saat uji beban
+- `belanja_proyek_item`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `biaya_gudang`: indeks biaya_gudang_tanggal (btree (tanggal) WHERE (deleted_at IS NULL)) → indeks penuh/fungsional dipertimbangkan saat uji beban
+- `biaya_gudang`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `biaya_outlet.dibuat_oleh`: default `auth.uid()` tidak diterjemahkan → wajib diisi oleh service backend
+- `biaya_outlet`: indeks biaya_outlet_impor_idx (btree (impor_id) WHERE (impor_id IS NOT NULL)) → indeks penuh/fungsional dipertimbangkan saat uji beban
+- `biaya_outlet`: indeks biaya_sesi_harian_idx (btree (sesi_kas_id, tanggal) WHERE (deleted_at IS NULL)) → indeks penuh/fungsional dipertimbangkan saat uji beban
+- `biaya_outlet`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `brand`: CHECK `brand_nama_check` (CHECK (((length(TRIM(BOTH FROM nama)) >= 1) AND (length(TRIM(BOTH FROM nama)) <= 120)))) → dipindah ke validasi service backend
+- `brand`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `catatan_proyek`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `checklist_proyek`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `desain_proyek.diunggah_oleh`: default `auth.uid()` tidak diterjemahkan → wajib diisi oleh service backend
+- `desain_proyek`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `dokumen_kiriman_gudang.jenis`: teks terindeks dibatasi 255 karakter (perlu cek panjang data saat gladi)
+- `dokumen_kiriman_gudang`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `dokumen_kiriman_revisi.jenis`: teks terindeks dibatasi 255 karakter (perlu cek panjang data saat gladi)
+- `dokumen_kiriman_revisi`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `dokumen_proyek.diunggah_oleh`: default `auth.uid()` tidak diterjemahkan → wajib diisi oleh service backend
+- `dokumen_proyek`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `draft_opname_outlet.pengguna_id`: default `auth.uid()` tidak diterjemahkan → wajib diisi oleh service backend
+- `draft_opname_outlet.updated_at`: default `clock_timestamp()` tidak diterjemahkan → wajib diisi oleh service backend
+- `draft_opname_outlet`: CHECK `draft_opname_outlet_data_check` (CHECK (((jsonb_typeof(data) = 'object'::text) AND (octet_length((data)::text) <= 500000)))) → dipindah ke validasi service backend
+- `draft_opname_outlet`: CHECK `draft_opname_outlet_scope_check` (CHECK (((length(scope) >= 1) AND (length(scope) <= 180)))) → dipindah ke validasi service backend
+- `draft_opname_outlet`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `foto_progres.diunggah_oleh`: default `auth.uid()` tidak diterjemahkan → wajib diisi oleh service backend
+- `foto_progres`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `gaji_staf`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `hpp_menu.total_hpp`: numeric tanpa presisi → DECIMAL(38,10); gladi wajib membuktikan tidak ada nilai terpotong
+- `hpp_menu`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `invoice_penyesuaian_gudang`: CHECK `invoice_penyesuaian_gudang_check` (CHECK (((length(keterangan) <= 500) AND ((nilai = 0) OR (length(TRIM(BOTH FROM keterangan)) >= 3))))) → dipindah ke validasi service backend
+- `invoice_penyesuaian_gudang`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `isi_titipan`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `item_kiriman.konversi`: numeric tanpa presisi → DECIMAL(38,10); gladi wajib membuktikan tidak ada nilai terpotong
+- `item_kiriman.qty`: numeric tanpa presisi → DECIMAL(38,10); gladi wajib membuktikan tidak ada nilai terpotong
+- `item_kiriman.qty_diterima`: numeric tanpa presisi → DECIMAL(38,10); gladi wajib membuktikan tidak ada nilai terpotong
+- `item_kiriman`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `item_opname.qty_sistem`: numeric tanpa presisi → DECIMAL(38,10); gladi wajib membuktikan tidak ada nilai terpotong
+- `item_opname.qty_fisik`: numeric tanpa presisi → DECIMAL(38,10); gladi wajib membuktikan tidak ada nilai terpotong
+- `item_opname.harga_unit`: numeric tanpa presisi → DECIMAL(38,10); gladi wajib membuktikan tidak ada nilai terpotong
+- `item_opname`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `item_opname_gudang.sistem`: numeric tanpa presisi → DECIMAL(38,10); gladi wajib membuktikan tidak ada nilai terpotong
+- `item_opname_gudang.fisik`: numeric tanpa presisi → DECIMAL(38,10); gladi wajib membuktikan tidak ada nilai terpotong
+- `item_opname_gudang.hpp`: numeric tanpa presisi → DECIMAL(38,10); gladi wajib membuktikan tidak ada nilai terpotong
+- `item_opname_gudang`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `item_pembelian.konversi`: numeric tanpa presisi → DECIMAL(38,10); gladi wajib membuktikan tidak ada nilai terpotong
+- `item_pembelian.qty`: numeric tanpa presisi → DECIMAL(38,10); gladi wajib membuktikan tidak ada nilai terpotong
+- `item_pembelian`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `item_rab`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `item_transaksi.varian_ids`: array PostgreSQL → JSON array (urutan dipertahankan)
+- `item_transaksi`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `jadwal_proyek`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `jadwal_shift`: CHECK `jadwal_shift_posisi_cek` (CHECK (((posisi IS NULL) OR ((char_length(posisi) >= 1) AND (char_length(posisi) <= 40))))) → dipindah ke validasi service backend
+- `jadwal_shift`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `karyawan`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `kasbon_potongan`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `kasbon_staf`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `kategori_biaya.nama`: teks terindeks dibatasi 255 karakter (perlu cek panjang data saat gladi)
+- `kategori_biaya`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `kategori_menu`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `kiriman.nomor`: teks terindeks dibatasi 255 karakter (perlu cek panjang data saat gladi)
+- `kiriman.dibuat_oleh`: default `auth.uid()` tidak diterjemahkan → wajib diisi oleh service backend
+- `kiriman`: indeks kiriman_kiriman_induk_id_idx (btree (kiriman_induk_id) WHERE (kiriman_induk_id IS NOT NULL)) → indeks penuh/fungsional dipertimbangkan saat uji beban
+- `kiriman`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `komentar_proyek.pengguna_id`: default `auth.uid()` tidak diterjemahkan → wajib diisi oleh service backend
+- `komentar_proyek`: CHECK `komentar_proyek_isi_check` (CHECK (((length(isi) >= 1) AND (length(isi) <= 2000)))) → dipindah ke validasi service backend
+- `komentar_proyek`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `laporan_bayar.penerima_key`: teks terindeks dibatasi 255 karakter (perlu cek panjang data saat gladi)
+- `laporan_bayar.jumlah`: numeric tanpa presisi → DECIMAL(38,10); gladi wajib membuktikan tidak ada nilai terpotong
+- `laporan_bayar.pembulatan`: numeric tanpa presisi → DECIMAL(38,10); gladi wajib membuktikan tidak ada nilai terpotong
+- `laporan_bayar`: indeks laporan_bayar_bukti_idx (btree (bukti) WHERE (bukti IS NOT NULL)) → indeks penuh/fungsional dipertimbangkan saat uji beban
+- `laporan_bayar`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `laporan_bayar_riwayat`: indeks laporan_bayar_bukti_baru_idx (btree (((sesudah ->> 'bukti'::text)))) → indeks penuh/fungsional dipertimbangkan saat uji beban
+- `laporan_bayar_riwayat`: indeks laporan_bayar_bukti_lama_idx (btree (((sebelum ->> 'bukti'::text)))) → indeks penuh/fungsional dipertimbangkan saat uji beban
+- `laporan_bayar_riwayat`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `laporan_bulanan.karyawan`: array PostgreSQL → JSON array (urutan dipertahankan)
+- `laporan_bulanan.modal_awal`: numeric tanpa presisi → DECIMAL(38,10); gladi wajib membuktikan tidak ada nilai terpotong
+- `laporan_bulanan.persediaan_awal`: numeric tanpa presisi → DECIMAL(38,10); gladi wajib membuktikan tidak ada nilai terpotong
+- `laporan_bulanan.pembelian`: numeric tanpa presisi → DECIMAL(38,10); gladi wajib membuktikan tidak ada nilai terpotong
+- `laporan_bulanan.persediaan_akhir`: numeric tanpa presisi → DECIMAL(38,10); gladi wajib membuktikan tidak ada nilai terpotong
+- `laporan_bulanan.diskon`: numeric tanpa presisi → DECIMAL(38,10); gladi wajib membuktikan tidak ada nilai terpotong
+- `laporan_bulanan.persen_sedekah`: numeric tanpa presisi → DECIMAL(38,10); gladi wajib membuktikan tidak ada nilai terpotong
+- `laporan_bulanan.sedekah`: numeric tanpa presisi → DECIMAL(38,10); gladi wajib membuktikan tidak ada nilai terpotong
+- `laporan_bulanan.laba_bersih`: numeric tanpa presisi → DECIMAL(38,10); gladi wajib membuktikan tidak ada nilai terpotong
+- `laporan_bulanan.tagihan_titipan`: numeric tanpa presisi → DECIMAL(38,10); gladi wajib membuktikan tidak ada nilai terpotong
+- `laporan_bulanan`: CHECK `laporan_bulanan_periode_check` (CHECK ((EXTRACT(day FROM periode) = (1)::numeric))) → dipindah ke validasi service backend
+- `laporan_bulanan`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `laporan_internal`: CHECK `laporan_internal_periode_check` (CHECK ((EXTRACT(day FROM periode) = (1)::numeric))) → dipindah ke validasi service backend
+- `laporan_internal`: FK laporan_internal_updated_by_fkey → auth.users: diganti tabel akun pengganti Supabase Auth (M1)
+- `laporan_internal`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `laporan_meeting.peserta`: array PostgreSQL → JSON array (urutan dipertahankan)
+- `laporan_meeting`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `laporan_meeting_riwayat`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `lembar_bantu_harian.bulan`: teks terindeks dibatasi 255 karakter (perlu cek panjang data saat gladi)
+- `lembar_bantu_harian`: CHECK `lembar_bantu_harian_bulan_check` (CHECK ((bulan ~ '^\d{4}-\d{2}$'::text))) → dipindah ke validasi service backend
+- `lembar_bantu_harian`: CHECK `lembar_bantu_harian_isi_check` (CHECK ((jsonb_typeof(isi) = 'object'::text))) → dipindah ke validasi service backend
+- `lembar_bantu_harian`: CHECK `lembar_bantu_harian_kolom_check` (CHECK ((jsonb_typeof(kolom) = 'array'::text))) → dipindah ke validasi service backend
+- `lembar_bantu_harian`: CHECK `lembar_bantu_harian_rumus_check` (CHECK ((jsonb_typeof(rumus) = 'object'::text))) → dipindah ke validasi service backend
+- `lembar_bantu_harian`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `log_aktivitas`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `menu.outlet_ids`: array PostgreSQL → JSON array (urutan dipertahankan)
+- `menu`: CHECK `menu_jenis_kemasan_check` (CHECK (((jenis_kemasan IS NULL) OR ((length(TRIM(BOTH FROM jenis_kemasan)) >= 1) AND (length(TRIM(BOTH FROM jenis_kemasan)) <= 40))))) → dipindah ke validasi service backend
+- `menu`: CHECK `menu_kemasan_cek` (CHECK ((((induk_id IS NULL) = (kemasan IS NULL)) AND ((kemasan IS NULL) OR ((length(TRIM(BOTH FROM kemasan)) >= 1) AND (length(TRIM(BOTH FROM kemasan)) <= 40)))))) → dipindah ke validasi service backend
+- `menu`: CHECK `menu_outlet_ids_cek` (CHECK (((outlet_ids IS NULL) OR (((cardinality(outlet_ids) >= 1) AND (cardinality(outlet_ids) <= 200)) AND (outlet_id IS NULL))))) → dipindah ke validasi service backend
+- `menu`: indeks menu_kemasan_unik (btree (induk_id, lower(kemasan)) WHERE ((deleted_at IS NULL) AND (induk_id IS NOT NULL))) → KEUNIKAN WAJIB dijaga service backend
+- `menu`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `mitra`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `mutasi_stok.jumlah`: numeric tanpa presisi → DECIMAL(38,10); gladi wajib membuktikan tidak ada nilai terpotong
+- `mutasi_stok.dibuat_oleh`: default `auth.uid()` tidak diterjemahkan → wajib diisi oleh service backend
+- `mutasi_stok.hpp_gudang`: numeric tanpa presisi → DECIMAL(38,10); gladi wajib membuktikan tidak ada nilai terpotong
+- `mutasi_stok`: indeks mutasi_outlet_waktu_idx (btree (outlet_id, created_at, bahan_id) WHERE (mode = 'asli'::mode_data)) → indeks penuh/fungsional dipertimbangkan saat uji beban
+- `mutasi_stok`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `notif_stok.lokasi`: teks terindeks dibatasi 255 karakter (perlu cek panjang data saat gladi)
+- `notif_stok`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `notifikasi`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `opname.dibuat_oleh`: default `auth.uid()` tidak diterjemahkan → wajib diisi oleh service backend
+- `opname`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `opname_gudang.created_at`: default `clock_timestamp()` tidak diterjemahkan → wajib diisi oleh service backend
+- `opname_gudang`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `otorisasi.oleh`: default `auth.uid()` tidak diterjemahkan → wajib diisi oleh service backend
+- `otorisasi`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `outlet.absen_lat`: double (non-uang, mis. koordinat)
+- `outlet.absen_lng`: double (non-uang, mis. koordinat)
+- `outlet`: CHECK `kepemilikan_tidak_kosong` (CHECK (((kepemilikan IS NULL) OR ((length(TRIM(BOTH FROM kepemilikan)) >= 1) AND (length(TRIM(BOTH FROM kepemilikan)) <= 80))))) → dipindah ke validasi service backend
+- `outlet`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `pekerjaan`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `pembayaran`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `pembelian.nomor`: teks terindeks dibatasi 255 karakter (perlu cek panjang data saat gladi)
+- `pembelian.dibuat_oleh`: default `auth.uid()` tidak diterjemahkan → wajib diisi oleh service backend
+- `pembelian`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `penerimaan_kiriman`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `pengajuan_izin`: indeks izin_aktif_unik (btree (pengguna_id, tanggal) WHERE (status = ANY (ARRAY['menunggu'::text, 'disetujui'::text]))) → KEUNIKAN WAJIB dijaga service backend
+- `pengajuan_izin`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `pengaturan_dokumen_gudang.judul_ttd`: array PostgreSQL → JSON array (urutan dipertahankan)
+- `pengaturan_dokumen_gudang.judul_ttd`: default `ARRAY['Dibuat oleh'::text, 'Diperiksa oleh'::text, 'Dikirim oleh'::text, 'Diterima oleh'::text]` tidak diterjemahkan → wajib diisi oleh service backend
+- `pengaturan_dokumen_gudang`: CHECK `pengaturan_dokumen_gudang_alamat_check` (CHECK (((length(TRIM(BOTH FROM alamat)) >= 10) AND (length(TRIM(BOTH FROM alamat)) <= 600)))) → dipindah ke validasi service backend
+- `pengaturan_dokumen_gudang`: CHECK `pengaturan_dokumen_gudang_judul_ttd_check` (CHECK (((cardinality(judul_ttd) = 4) AND (array_position(judul_ttd, NULL::text) IS NULL) AND (length(array_to_string(judul_ttd, ''::text)) <= 160)))) → dipindah ke validasi service backend
+- `pengaturan_dokumen_gudang`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `pengaturan_gudang`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `penggajian.dibuat_oleh`: default `auth.uid()` tidak diterjemahkan → wajib diisi oleh service backend
+- `penggajian`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `pengguna.email`: teks terindeks dibatasi 255 karakter (perlu cek panjang data saat gladi)
+- `pengguna.no_hp`: teks terindeks dibatasi 255 karakter (perlu cek panjang data saat gladi)
+- `pengguna`: FK pengguna_id_fkey → auth.users: diganti tabel akun pengganti Supabase Auth (M1)
+- `pengguna`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `pengingat_terkirim`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `penjualan_manual.dibuat_oleh`: default `auth.uid()` tidak diterjemahkan → wajib diisi oleh service backend
+- `penjualan_manual`: indeks penjualan_manual_impor_idx (btree (impor_id) WHERE (impor_id IS NOT NULL)) → indeks penuh/fungsional dipertimbangkan saat uji beban
+- `penjualan_manual`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `penugasan`: CHECK `marketing_semua_outlet` (CHECK (((peran <> 'marketing'::peran) OR (outlet_id IS NULL)))) → dipindah ke validasi service backend
+- `penugasan`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `penutupan_bulan`: CHECK `penutupan_bulan_periode_check` (CHECK ((EXTRACT(day FROM periode) = (1)::numeric))) → dipindah ke validasi service backend
+- `penutupan_bulan`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `perangkat`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `perjanjian`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `permintaan_stok_outlet`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `perusahaan`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `pesanan_draft.status`: teks terindeks dibatasi 255 karakter (perlu cek panjang data saat gladi)
+- `pesanan_draft.dibuat_oleh`: default `auth.uid()` tidak diterjemahkan → wajib diisi oleh service backend
+- `pesanan_draft`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `pin_gagal.id`: default `nextval('pin_gagal_id_seq'::regclass)` tidak diterjemahkan → wajib diisi oleh service backend
+- `pin_gagal`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `pos_kas_keluar`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `pos_perangkat`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `pos_serah_terima`: indeks pos_satu_pic (btree (sesi_id) WHERE (selesai_at IS NULL)) → KEUNIKAN WAJIB dijaga service backend
+- `pos_serah_terima`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `pos_tim_anggota`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `produk_keluar.tanggal`: default `((now() AT TIME ZONE 'Asia/Jakarta'::text))::date` tidak diterjemahkan → wajib diisi oleh service backend
+- `produk_keluar.dibuat_oleh`: default `auth.uid()` tidak diterjemahkan → wajib diisi oleh service backend
+- `produk_keluar`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `produsen_titipan`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `profil_karyawan`: CHECK `profil_karyawan_maps_url_check` (CHECK (((maps_url IS NULL) OR (maps_url ~* '^https://(www\.)?(google\.[a-z.]+/maps|maps\.google\.[a-z.]+|maps\.app\.goo\.gl|goo\.gl/maps)'::text)))) → dipindah ke validasi service backend
+- `profil_karyawan`: CHECK `profil_karyawan_nik_check` (CHECK (((nik IS NULL) OR (nik ~ '^[0-9]{16}$'::text)))) → dipindah ke validasi service backend
+- `profil_karyawan`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `proyek`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `push_langganan.pengguna_id`: default `auth.uid()` tidak diterjemahkan → wajib diisi oleh service backend
+- `push_langganan.endpoint`: teks terindeks dibatasi 255 karakter (perlu cek panjang data saat gladi)
+- `push_langganan`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `rekonsiliasi_kas_harian`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `resep`: CHECK `resep_satuan_tampil_cek` (CHECK (((satuan_tampil IS NULL) OR ((length(TRIM(BOTH FROM satuan_tampil)) >= 1) AND (length(TRIM(BOTH FROM satuan_tampil)) <= 20))))) → dipindah ke validasi service backend
+- `resep`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `revisi_aktual_kas`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `sesi_kas`: indeks satu_pos_tim_outlet (btree (mode, outlet_id) WHERE ((ditutup_at IS NULL) AND pos_tim)) → KEUNIKAN WAJIB dijaga service backend
+- `sesi_kas`: indeks sesi_kas_terbuka (btree (outlet_id, kasir_id) WHERE (ditutup_at IS NULL)) → KEUNIKAN WAJIB dijaga service backend
+- `sesi_kas`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `setelan_stok_outlet.minimum`: numeric tanpa presisi → DECIMAL(38,10); gladi wajib membuktikan tidak ada nilai terpotong
+- `setelan_stok_outlet`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `setoran_mitra`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `setoran_omzet.status`: teks terindeks dibatasi 255 karakter (perlu cek panjang data saat gladi)
+- `setoran_omzet`: indeks satu_pengajuan_perpindahan (btree (perpindahan_id) WHERE ((perpindahan_id IS NOT NULL) AND (status = ANY (ARRAY['menunggu'::text, 'disetujui'::text])))) → KEUNIKAN WAJIB dijaga service backend
+- `setoran_omzet`: indeks setoran_omzet_diverifikasi_oleh_idx (btree (diverifikasi_oleh) WHERE (diverifikasi_oleh IS NOT NULL)) → indeks penuh/fungsional dipertimbangkan saat uji beban
+- `setoran_omzet`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `shift_outlet`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `sinyal_antrean_pos`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `sinyal_dashboard`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `skema_bagi_hasil.persen_sedekah`: numeric tanpa presisi → DECIMAL(38,10); gladi wajib membuktikan tidak ada nilai terpotong
+- `skema_bagi_hasil`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `slip_gaji`: indeks slip_gaji_jam_disetujui_oleh_idx (btree (jam_disetujui_oleh) WHERE (jam_disetujui_oleh IS NOT NULL)) → indeks penuh/fungsional dipertimbangkan saat uji beban
+- `slip_gaji`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `stok`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `struk_outlet`: CHECK `struk_outlet_alamat_check` (CHECK ((length(alamat) <= 200))) → dipindah ke validasi service backend
+- `struk_outlet`: CHECK `struk_outlet_catatan_check` (CHECK ((length(catatan) <= 300))) → dipindah ke validasi service backend
+- `struk_outlet`: CHECK `struk_outlet_hashtag_check` (CHECK ((length(hashtag) <= 60))) → dipindah ke validasi service backend
+- `struk_outlet`: CHECK `struk_outlet_instagram_check` (CHECK ((length(instagram) <= 60))) → dipindah ke validasi service backend
+- `struk_outlet`: CHECK `struk_outlet_judul_check` (CHECK ((length(judul) <= 40))) → dipindah ke validasi service backend
+- `struk_outlet`: CHECK `struk_outlet_tagline_check` (CHECK ((length(tagline) <= 80))) → dipindah ke validasi service backend
+- `struk_outlet`: CHECK `struk_outlet_telepon_check` (CHECK ((length(telepon) <= 40))) → dipindah ke validasi service backend
+- `struk_outlet`: CHECK `struk_outlet_wifi_check` (CHECK ((length(wifi) <= 60))) → dipindah ke validasi service backend
+- `struk_outlet`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `supplier`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `support_outlet.updated_at`: default `clock_timestamp()` tidak diterjemahkan → wajib diisi oleh service backend
+- `support_outlet`: CHECK `support_outlet_bagian_check` (CHECK (((length(TRIM(BOTH FROM bagian)) >= 1) AND (length(TRIM(BOTH FROM bagian)) <= 80)))) → dipindah ke validasi service backend
+- `support_outlet`: CHECK `support_outlet_nama_check` (CHECK (((length(TRIM(BOTH FROM nama)) >= 1) AND (length(TRIM(BOTH FROM nama)) <= 120)))) → dipindah ke validasi service backend
+- `support_outlet`: CHECK `support_outlet_nomor_check` (CHECK ((nomor ~ '^62[1-9][0-9]{7,12}$'::text))) → dipindah ke validasi service backend
+- `support_outlet`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `titipan_masuk.dibuat_oleh`: default `auth.uid()` tidak diterjemahkan → wajib diisi oleh service backend
+- `titipan_masuk`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `transaksi.dibuat_oleh`: default `auth.uid()` tidak diterjemahkan → wajib diisi oleh service backend
+- `transaksi`: CHECK `transaksi_sumber_penjualan_object` (CHECK (((sumber_penjualan IS NULL) OR ((jsonb_typeof(sumber_penjualan) = 'object'::text) AND (((sumber_penjualan ->> 'qty'::text))::integer > 0))))) → dipindah ke validasi service backend
+- `transaksi`: indeks transaksi_sesi_harian_idx (btree (sesi_kas_id, created_at) WHERE (status <> ALL (ARRAY['draft'::text, 'dihapus'::text]))) → indeks penuh/fungsional dipertimbangkan saat uji beban
+- `transaksi`: indeks transaksi_sumber_ref (btree (outlet_id, ((sumber_penjualan ->> 'sha256'::text)), ((sumber_penjualan ->> 'ref'::text))) WHERE (sumber_penjualan IS NOT NULL)) → KEUNIKAN WAJIB dijaga service backend
+- `transaksi`: indeks transaksi_void_waktu_idx (btree (outlet_id, void_at, id) WHERE ((mode = 'asli'::mode_data) AND (status = 'void'::text))) → indeks penuh/fungsional dipertimbangkan saat uji beban
+- `transaksi`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `transfer_stok.oleh`: default `auth.uid()` tidak diterjemahkan → wajib diisi oleh service backend
+- `transfer_stok`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `transfer_stok_terima`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `tukar_shift.status`: teks terindeks dibatasi 255 karakter (perlu cek panjang data saat gladi)
+- `tukar_shift`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `usulan_tanggal.diusulkan_oleh`: default `auth.uid()` tidak diterjemahkan → wajib diisi oleh service backend
+- `usulan_tanggal`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `varian`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `qris_demo_internal__pesanan.token`: teks terindeks dibatasi 255 karakter (perlu cek panjang data saat gladi)
+- `qris_demo_internal__pesanan.token`: default `replace(((gen_random_uuid())::text || (gen_random_uuid())::text), '-'::text, ''::text)` tidak diterjemahkan → wajib diisi oleh service backend
+- `qris_demo_internal__pesanan.expires_at`: default `(now() + '00:10:00'::interval)` tidak diterjemahkan → wajib diisi oleh service backend
+- `qris_demo_internal__pesanan`: CHECK `pesanan_outlet_id_check` (CHECK ((outlet_id = 'dc2f5309-5f4a-4bed-9cb8-3f93c8e2d146'::uuid))) → dipindah ke validasi service backend
+- `qris_demo_internal__pesanan`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `rekonsiliasi_internal__verifikasi_transaksi`: CHECK `verifikasi_transaksi_alasan_check` (CHECK ((length(TRIM(BOTH FROM alasan)) >= 3))) → dipindah ke validasi service backend
+- `rekonsiliasi_internal__verifikasi_transaksi`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `retensi_absen_internal__pengaturan`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `snap_sandbox_internal__batas.kunci`: teks terindeks dibatasi 255 karakter (perlu cek panjang data saat gladi)
+- `snap_sandbox_internal__batas`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `snap_sandbox_internal__bni_kunci`: FK bni_kunci_secret_id_fkey → vault.secrets: rahasia pindah ke secret store server (bukan tabel DB)
+- `snap_sandbox_internal__bni_kunci`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `snap_sandbox_internal__bni_notif`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `snap_sandbox_internal__bni_oauth`: FK bni_oauth_secret_id_fkey → vault.secrets: rahasia pindah ke secret store server (bukan tabel DB)
+- `snap_sandbox_internal__bni_oauth`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `snap_sandbox_internal__bni_snap_config`: FK bni_snap_config_api_secret_id_fkey → vault.secrets: rahasia pindah ke secret store server (bukan tabel DB)
+- `snap_sandbox_internal__bni_snap_config`: FK bni_snap_config_client_secret_id_fkey → vault.secrets: rahasia pindah ke secret store server (bukan tabel DB)
+- `snap_sandbox_internal__bni_snap_config`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `snap_sandbox_internal__bni_snap_history`: CHECK `bni_snap_history_result_check` (CHECK ((jsonb_typeof(result) = 'object'::text))) → dipindah ke validasi service backend
+- `snap_sandbox_internal__bni_snap_history`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `snap_sandbox_internal__config`: FK config_secrets_id_fkey → vault.secrets: rahasia pindah ke secret store server (bukan tabel DB)
+- `snap_sandbox_internal__config`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `snap_sandbox_internal__hasil`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `snap_sandbox_internal__inbox.external_id`: teks terindeks dibatasi 255 karakter (perlu cek panjang data saat gladi)
+- `snap_sandbox_internal__inbox.ref`: teks terindeks dibatasi 255 karakter (perlu cek panjang data saat gladi)
+- `snap_sandbox_internal__inbox`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `snap_sandbox_internal__intent.ref`: teks terindeks dibatasi 255 karakter (perlu cek panjang data saat gladi)
+- `snap_sandbox_internal__intent`: CHECK `intent_amount_check` (CHECK ((amount ~ '^[0-9]{1,12}\.[0-9]{2}$'::text))) → dipindah ke validasi service backend
+- `snap_sandbox_internal__intent`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `stok_outlet_internal__perintah`: indeks stok_perintah_pengaturan_idx (btree (((payload ->> 'outlet_id'::text)), created_at DESC) WHERE ((payload ->> 'aksi'::text) = 'setelan'::text)) → indeks penuh/fungsional dipertimbangkan saat uji beban
+- `stok_outlet_internal__perintah`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
+- `usaha_internal__perintah`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)

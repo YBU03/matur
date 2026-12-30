@@ -1,0 +1,38 @@
+{
+  "run_id": "7cce1f1a-1ecf-4080-9c38-fa4d33efd43b",
+  "mulai": "2026-12-30T14:06:08.147Z",
+  "tabel": [
+    {
+      "tabel": "outlet",
+      "baris_pg": 2,
+      "baris_mysql": 2,
+      "disalin": 2,
+      "beda": 0,
+      "contoh_beda": [],
+      "json_presisi_berisiko": 0,
+      "total_bigint_sama": true,
+      "kolom_bigint": 0
+    },
+    {
+      "tabel": "transaksi",
+      "baris_pg": 924,
+      "baris_mysql": 924,
+      "disalin": 924,
+      "beda": 0,
+      "contoh_beda": [],
+      "json_presisi_berisiko": 0,
+      "total_bigint_sama": true,
+      "kolom_bigint": 4
+    }
+  ],
+  "fk_yatim": [],
+  "ringkas": {
+    "tabel": 2,
+    "baris": 926,
+    "tabel_beda": 0,
+    "json_presisi_berisiko": 0,
+    "fk_yatim": 0,
+    "detik": 35,
+    "lulus": true
+  }
+}

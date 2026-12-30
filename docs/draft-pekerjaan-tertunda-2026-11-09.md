@@ -35,6 +35,7 @@ Status: **DRAFT — belum dikerjakan, menunggu "gas" pemilik per butir.** Tidak 
 ## 6. Salinan Matoer untuk database Hostinger (MySQL) — dicatat 13 Des 2026
 - Keinginan pemilik: aplikasi bisa jalan di database yang disediakan paket Hostinger (MySQL, tanpa biaya tambahan), dikerjakan sebagai **salinan di branch terpisah** agar produksi (Supabase) tidak tersentuh; pindah baru dilakukan setelah salinan teruji, lewat diskusi + "gas" terpisah.
 - Lingkup: 513 fungsi PostgreSQL (POS, kas, stok, HPP, promo, laporan, gaji) → kode aplikasi/prosedur MySQL; 188 RLS → otorisasi di server; pengganti Supabase Auth (81 akun + PIN, password tetap), Storage (±40 MB, bucket privat), Realtime, pg_cron, Vault/Edge Function BNI.
+- **Status 30 Des 2026:** M0 selesai, alat M6 lulus gladi data sintetis, contoh M2 `omzet_hari_ini` identik; M1–M5 belum, gladi data asli terblokir akses. Baca `docs/migrasi-mysql-tahap-m0-m6-2026-12-30.md` (branch `claude/migrasi-mysql-m0-m6`).
 - Syarat: uji pembanding angka (omzet, HPP, kas, bagi hasil) identik dengan versi Supabase; skrip pindah data/akun; rencana rollback; aturan sinkron fitur baru selama pengerjaan (atau bekukan fitur).
 - Titik awal: branch `codex/migrasi-hostinger-mysql` (inventaris & rencana, belum ada implementasi). Perkiraan berminggu–bulan.
 - Alternatif yang lebih ringan tetap terbuka: Supabase Free, tetap Pro, atau Supabase di VPS (kode tidak berubah). Keputusan Desember menunggu angka Egress Supabase.

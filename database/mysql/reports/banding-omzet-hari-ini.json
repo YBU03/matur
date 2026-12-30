@@ -1,0 +1,50 @@
+[
+  {
+    "outlet": null,
+    "mode": "asli",
+    "sama": true,
+    "omzet": 793374,
+    "trx": 42,
+    "kemarin_omzet": 1205132
+  },
+  {
+    "outlet": null,
+    "mode": "simulasi",
+    "sama": true,
+    "omzet": 0,
+    "trx": 0,
+    "kemarin_omzet": 0
+  },
+  {
+    "outlet": "51298699-6646-46a0-b2c8-c2fd432a5d13",
+    "mode": "asli",
+    "sama": true,
+    "omzet": 396687,
+    "trx": 21,
+    "kemarin_omzet": 602566
+  },
+  {
+    "outlet": "51298699-6646-46a0-b2c8-c2fd432a5d13",
+    "mode": "simulasi",
+    "sama": true,
+    "omzet": 0,
+    "trx": 0,
+    "kemarin_omzet": 0
+  },
+  {
+    "outlet": "fb28fcdd-1117-4c2c-9b6e-905deb986a61",
+    "mode": "asli",
+    "sama": true,
+    "omzet": 396687,
+    "trx": 21,
+    "kemarin_omzet": 602566
+  },
+  {
+    "outlet": "fb28fcdd-1117-4c2c-9b6e-905deb986a61",
+    "mode": "simulasi",
+    "sama": true,
+    "omzet": 0,
+    "trx": 0,
+    "kemarin_omzet": 0
+  }
+]
