@@ -27,7 +27,7 @@ async function panelDasar(k: Konteks): Promise<Json> {
   const pusat = await punyaPeran(k, ["owner", "hrd", "admin_gudang"]);
   const semua = pusat || (await punyaPeran(k, ["finance"]));
   if (!k.uid || !(semua || (await punyaPeran(k, ["spv"])))) throw new GalatRpc("Tidak diizinkan");
-  let staf: Json[] = [];
+  const staf: Json[] = [];
   if (pusat) {
     const rows = await q(k, `SELECT u.id, u.nama, u.email, u.status, p.kode, p.pin_hash IS NOT NULL ada_pin FROM pengguna u LEFT JOIN matur_internal__pos_pin p ON p.pengguna_id = u.id
       WHERE u.status <> 'dihapus' AND EXISTS (SELECT 1 FROM penugasan t WHERE t.pengguna_id = u.id AND t.peran IN ('kasir', 'barista', 'spv'))`);
