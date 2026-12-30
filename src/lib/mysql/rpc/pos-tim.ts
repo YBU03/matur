@@ -1,9 +1,10 @@
 // M2 batch I: POS tim — void langsung dari tablet (tanpa PIN), simpan/batal draft pesanan.
-import { GalatRpc, q, satu, type Konteks } from "./dasar";
+import { randomUUID } from "node:crypto";
+import { GalatRpc, q, satu, sekarangMysql, type Konteks } from "./dasar";
 import { bolehOutlet } from "./izin";
-import { catatLog, peranDiOutlet } from "./umum";
-import { geserStok } from "./pos-checkout";
-import { perangkatTim } from "./pos-akses";
+import { catatLog, kunci, peranDiOutlet, sha256, waktuPgJson } from "./umum";
+import { geserStok, katalogPos } from "./pos-checkout";
+import { cekPinTim, perangkatTim } from "./pos-akses";
 import { statusPosTim } from "./pos-shift";
 import { panjang, trimPg } from "./pengguna";
 import { sisip, ubah } from "./tulis";
@@ -79,4 +80,73 @@ export async function draftPosTim(k: Konteks, a: { p: Json | null }) {
   }
   const baru = await sisip(k, "pesanan_draft", { outlet_id: o, ...isi });
   return baru.id;
+}
+
+// ---------------- buka POS tim (skema PIN tim lama; outlet dengan akun POS outlet ditolak di awal) ----------------
+const jamWib = (tgl: string, jam: string, tambahHari = 0) => new Date(Date.parse(`${tgl}T${jam}+07:00`) + tambahHari * 864e5);
+
+/** buka_pos_tim(p_outlet, p_device, p_kode, p_pin, p_modal, p_anggota, p_token) */
+export async function bukaPosTim(k: Konteks, a: { p_outlet: string; p_device: string | null; p_kode: string | null; p_pin: string | null; p_modal: number | null; p_anggota: string[] | null; p_token: string | null }) {
+  const o = a.p_outlet;
+  if (await satu(k, "SELECT 1 FROM matur_internal__pos_outlet_akses WHERE outlet_id = ?", [o])) throw new GalatRpc("Gunakan akun POS outlet dan pilih PIC sesuai shift");
+  if (await satu(k, "SELECT 1 FROM sesi_kas WHERE outlet_id = ? AND kas_harian AND ditutup_at IS NULL", [o])) throw new GalatRpc("Gunakan akun POS outlet dan pilih PIC");
+  const dev0 = await perangkatTim(k, o, a.p_device);
+  const sid0 = (await satu(k, "SELECT id FROM sesi_kas WHERE outlet_id = ? AND mode = 'asli' AND ditutup_at IS NULL LIMIT 1 FOR UPDATE", [o]))?.id ?? null;
+  if (await satu(k, "SELECT 1 FROM matur_internal__pos_pindah WHERE sesi_id = ? AND asal_id = ? AND selesai_at IS NULL AND batal_at IS NULL", [sid0, dev0])) throw new GalatRpc("Sesi sedang dipindahkan admin. Tunggu proses pindah selesai");
+  // matur_internal.buka_pos_tim
+  const dev = await perangkatTim(k, o, a.p_device);
+  if (!dev) throw new GalatRpc("Tablet belum disetujui atau tidak sesuai outlet");
+  const kode = a.p_kode == null ? null : trimPg(a.p_kode).toLowerCase();
+  const uid = ((await satu(k, "SELECT p.pengguna_id FROM matur_internal__pos_pin p JOIN pengguna u ON u.id = p.pengguna_id AND u.status = 'aktif' WHERE p.kode = ?", [kode]))?.pengguna_id as string | undefined) ?? null;
+  if (!(await cekPinTim(k, uid, a.p_pin, dev))) return { error: "Kode/PIN salah atau dibatasi 15 menit setelah 5 percobaan" };
+  if (!(await satu(k, "SELECT 1 FROM penugasan WHERE pengguna_id = ? AND outlet_id = ? AND peran IN ('kasir', 'barista', 'spv')", [uid, o]))) throw new GalatRpc("Petugas tidak terdaftar di outlet ini");
+  if ([...(a.p_token ?? "")].length < 40 || a.p_modal == null || a.p_modal < 0) throw new GalatRpc("Modal/token tidak valid");
+  const j = await satu(k, `SELECT js.id, js.shift_id, CAST(js.tanggal AS CHAR) tanggal, CAST(sh.jam_mulai AS CHAR) jam_mulai, CAST(sh.jam_selesai AS CHAR) jam_selesai, sh.nama, o.pos_awal_menit, o.pos_offline_menit
+    FROM absensi ab JOIN jadwal_shift js ON js.id = ab.jadwal_id JOIN shift_outlet sh ON sh.id = js.shift_id JOIN outlet o ON o.id = js.outlet_id
+    WHERE ab.pengguna_id = ? AND ab.outlet_id = ? AND ab.pulang_at IS NULL AND ab.masuk_at > UTC_TIMESTAMP(6) - INTERVAL 20 HOUR AND js.status = 'terbit' ORDER BY ab.masuk_at DESC LIMIT 1`, [uid, o]);
+  if (!j) throw new GalatRpc("Petugas wajib memiliki jadwal terbit dan sudah Clock In, belum Clock Out");
+  const awal = jamWib(j.tanggal, j.jam_mulai);
+  let akhir = jamWib(j.tanggal, j.jam_selesai, j.jam_selesai <= j.jam_mulai ? 1 : 0);
+  await kunci(k, `pos-outlet:${o}`);
+  const kini = new Date();
+  let sid = ((await satu(k, "SELECT id FROM sesi_kas WHERE outlet_id = ? AND mode = 'asli' AND ditutup_at IS NULL LIMIT 1 FOR UPDATE", [o]))?.id as string | undefined) ?? null;
+  if (sid) {
+    if (await satu(k, "SELECT 1 FROM sesi_kas WHERE id = ? AND perangkat_id IS NULL AND shift_id = ? AND tanggal_shift = ?", [sid, j.shift_id, j.tanggal])) {
+      if (!(await satu(k, "SELECT 1 FROM pos_tim_anggota mm JOIN absensi aa ON aa.id = mm.absensi_id WHERE mm.sesi_id = ? AND mm.pengguna_id = ? AND mm.keluar_at IS NULL AND aa.pulang_at IS NULL", [sid, uid])))
+        throw new GalatRpc("Hanya anggota tim aktif boleh mengambil sesi hasil reset");
+      if (!(await satu(k, "SELECT 1 FROM matur_internal__pos_reset WHERE sesi_id = ? AND selesai_at IS NULL", [sid]))) throw new GalatRpc("Sesi belum direset admin");
+      for (const rr of await q(k, "SELECT * FROM matur_internal__pos_reset WHERE sesi_id = ? AND selesai_at IS NULL AND asal_id IS NOT NULL AND asal_id <> ?", [sid, dev]))
+        await k.c.query(`INSERT INTO matur_internal__pos_pindah (id, sesi_id, asal_id, tujuan_id, admin_id, alasan, diminta_at, aman_at, selesai_at, risiko_diakui) VALUES (UUID(), ?, ?, ?, ?, ?, ?, ?, ?, TRUE)`,
+          [sid, rr.asal_id, dev, rr.admin_id, `Pengambilan sesi setelah reset: ${rr.alasan}`, rr.diminta_at, rr.diminta_at, sekarangMysql(kini)]);
+      await k.c.query("UPDATE matur_internal__pos_reset SET tujuan_id = ?, selesai_at = ? WHERE sesi_id = ? AND selesai_at IS NULL", [dev, sekarangMysql(kini), sid]);
+      await ubah(k, "sesi_kas", "id = ?", [sid], { perangkat_id: dev });
+      await k.c.query("INSERT INTO log_aktivitas (id, pengguna_id, aksi, entitas, entitas_id, nilai_baru) VALUES (UUID(), ?, 'ambil_pos_setelah_reset', 'sesi_kas', ?, ?)", [uid, sid, JSON.stringify({ perangkat: dev })]);
+    }
+    if (!(await satu(k, "SELECT 1 FROM sesi_kas WHERE id = ? AND pos_tim AND perangkat_id = ? AND shift_id = ? AND tanggal_shift = ?", [sid, dev, j.shift_id, j.tanggal])))
+      throw new GalatRpc("POS outlet sudah dibuka pada perangkat/shift lain. Tutup atau serah terima sesi lama dahulu");
+    const b = (await satu(k, "SELECT batas_at FROM sesi_kas WHERE id = ?", [sid]))!.batas_at;
+    akhir = b == null ? (null as unknown as Date) : new Date(`${String(b).replace(" ", "T")}Z`);
+  } else {
+    if (kini.getTime() < awal.getTime() - Number(j.pos_awal_menit) * 6e4 || kini > akhir) throw new GalatRpc("Di luar jam shift. Minta SPV mengatur pengecualian");
+    if (!(await satu(k, "SELECT 1 FROM penugasan WHERE pengguna_id = ? AND outlet_id = ? AND peran IN ('kasir', 'spv')", [uid, o]))) throw new GalatRpc("Pembuka shift harus anggota dengan akses kasir (menghitung modal laci)");
+    const ang = a.p_anggota;
+    if (ang == null || !ang.some((x) => x?.toLowerCase() === uid)) throw new GalatRpc("Konfirmasi pembuka dan anggota tim");
+    if (ang.length !== new Set(ang.filter((x) => x != null).map((x) => x.toLowerCase())).size) throw new GalatRpc("Anggota berulang");
+    for (const x of ang)
+      if (!(await satu(k, "SELECT 1 FROM absensi ab JOIN jadwal_shift js ON js.id = ab.jadwal_id WHERE ab.pengguna_id = ? AND ab.outlet_id = ? AND ab.pulang_at IS NULL AND js.shift_id = ? AND js.tanggal = ? AND js.status = 'terbit'", [x, o, j.shift_id, j.tanggal])))
+        throw new GalatRpc("Anggota harus sudah absen pada shift yang sama");
+    const s = await sisip(k, "sesi_kas", { outlet_id: o, kasir_id: uid, modal_laci: a.p_modal, dibuka_oleh: k.uid, nama_kasir: `${j.nama} · Tim`, pos_tim: true, perangkat_id: dev, shift_id: j.shift_id, tanggal_shift: j.tanggal, batas_at: akhir });
+    sid = s.id as string;
+    await k.c.query(`INSERT INTO pos_tim_anggota (sesi_id, pengguna_id, absensi_id, nama) SELECT ?, ab.pengguna_id, ab.id, u.nama FROM absensi ab JOIN jadwal_shift js ON js.id = ab.jadwal_id JOIN pengguna u ON u.id = ab.pengguna_id
+      WHERE ab.pengguna_id IN (?) AND ab.outlet_id = ? AND ab.pulang_at IS NULL AND js.shift_id = ? AND js.tanggal = ?`, [sid, ang.map((x) => x.toLowerCase()), o, j.shift_id, j.tanggal]);
+  }
+  if (akhir != null && kini > akhir) throw new GalatRpc("Jam shift berakhir; POS perlu perpanjangan SPV");
+  if (!(await satu(k, "SELECT 1 FROM pos_tim_anggota m JOIN absensi ab ON ab.id = m.absensi_id WHERE m.sesi_id = ? AND m.pengguna_id = ? AND m.keluar_at IS NULL AND ab.pulang_at IS NULL", [sid, uid])))
+    throw new GalatRpc("Hanya anggota tim yang masih bertugas dapat membuka kembali POS");
+  const batasOffline = new Date(kini.getTime() + Number(j.pos_offline_menit) * 6e4);
+  const sampai = akhir == null ? batasOffline : akhir < batasOffline ? akhir : batasOffline; // least() mengabaikan NULL
+  const izin = randomUUID();
+  await k.c.query("INSERT INTO matur_internal__pos_izin (id, sesi_id, perangkat_id, diverifikasi_oleh, token_hash, sampai_at, katalog) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    [izin, sid, dev, uid, sha256(a.p_token!), sekarangMysql(sampai), JSON.stringify(await katalogPos(k, o))]);
+  return { sesi_id: sid, izin_id: izin, batas_at: akhir == null ? null : waktuPgJson(sekarangMysql(akhir)), server_at: waktuPgJson(sekarangMysql(kini)) };
 }

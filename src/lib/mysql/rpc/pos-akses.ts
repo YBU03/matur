@@ -170,7 +170,7 @@ export async function perangkatTim(k: Konteks, o: string, rahasia: string | null
 }
 
 /** matur_internal.cek_pin_tim(uid, pin, perangkat) */
-async function cekPinTim(k: Konteks, u: string | null, pin: string | null, dev: string) {
+export async function cekPinTim(k: Konteks, u: string | null, pin: string | null, dev: string) {
   if (!k.uid) return false;
   const g = await satu(k, "SELECT COUNT(*) n FROM matur_internal__pos_pin_gagal WHERE (pengguna_id = ? OR perangkat_id = ?) AND at > UTC_TIMESTAMP(6) - INTERVAL 15 MINUTE", [u, dev]);
   if (Number(g?.n) >= 5) return false;
