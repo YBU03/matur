@@ -161,7 +161,7 @@ export async function tutupShiftPin() { throw new GalatRpc("Gunakan penutupan ka
 
 // ---------------- otorisasi PIN SPV ----------------
 /** matur_internal.perangkat(o, rahasia) */
-async function perangkatTim(k: Konteks, o: string, rahasia: string | null) {
+export async function perangkatTim(k: Konteks, o: string, rahasia: string | null) {
   if (!k.uid || rahasia == null) return null;
   const d = await satu(k, `SELECT d.id FROM pos_perangkat d JOIN matur_internal__pos_perangkat_rahasia r ON r.perangkat_id = d.id
     WHERE d.outlet_id = ? AND d.status = 'aktif' AND r.hash = ?`, [o, sha256(rahasia)]);

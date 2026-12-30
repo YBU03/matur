@@ -39,6 +39,10 @@ const SEBELUM_UBAH: Record<string, (k: Konteks, lama: Baris, baru: Baris) => voi
       throw new GalatRpc("Jadwal sudah memiliki absensi. Riwayat tidak diubah; gunakan koreksi absensi melalui HRD.");
     baru.versi = Number(lama.versi) + 1;
   },
+  // public.isi_nama_draft: nama penutup saat draft selesai/dibatalkan
+  pesanan_draft: async (k, lama, baru) => {
+    if (baru.status !== "draft" && lama.status === "draft") baru.nama_penutup = k.uid ? ((await q(k, "SELECT nama FROM pengguna WHERE id = ?", [k.uid]))[0]?.nama ?? null) : null;
+  },
   // pos_kas_internal.lupakan_pin_lama: PIN alur shift tersimpan dibuang bila PIN diganti
   pos_kas_internal__aturan_shift: async (k, lama, baru) => {
     if (baru.pin_hash !== lama.pin_hash && lama.pin_secret_id != null) { await hapusRahasia(k.c, lama.pin_secret_id as string); baru.pin_secret_id = null; }
@@ -78,9 +82,19 @@ const kolom = (o: Baris) => Object.keys(o).filter((c) => o[c] !== undefined);
 const nilai = (v: unknown) => (v !== null && typeof v === "object" && !(v instanceof Date) ? JSON.stringify(v) : v);
 
 /** INSERT satu baris (id UUID dibuat bila tabel punya kolom id dan belum diisi). Kembalikan baris tersimpan. */
+/** Trigger BEFORE INSERT + default kolom `auth.uid()` (MySQL tidak punya fungsi pengguna sesi sebagai DEFAULT). */
+const SEBELUM_SISIP: Record<string, (k: Konteks, baru: Baris) => void | Promise<void>> = {
+  // public.isi_nama_draft + default dibuat_oleh = auth.uid()
+  pesanan_draft: async (k, baru) => {
+    if (baru.dibuat_oleh === undefined) baru.dibuat_oleh = k.uid;
+    baru.nama_pembuat = k.uid ? ((await q(k, "SELECT nama FROM pengguna WHERE id = ?", [k.uid]))[0]?.nama ?? null) : null;
+  },
+};
+
 export async function sisip(k: Konteks, tabel: string, baris: Baris, opsi: { tanpaId?: boolean } = {}): Promise<Baris> {
   const b = { ...baris };
   if (!opsi.tanpaId && b.id === undefined) b.id = randomUUID();
+  await SEBELUM_SISIP[tabel]?.(k, b);
   const c = kolom(b);
   await k.c.query(`INSERT INTO \`${tabel}\` (${c.map((x) => `\`${x}\``).join(", ")}) VALUES (${c.map(() => "?").join(", ")})`, c.map((x) => nilai(b[x])));
   const pk = b.id !== undefined ? ["id"] : c;
