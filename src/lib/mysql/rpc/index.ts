@@ -9,6 +9,7 @@ import * as C from "./pos-checkout";
 import * as A from "./pos-akses";
 import * as T from "./titipan";
 import * as L from "./laporan-mitra";
+import * as S from "./pengaturan-pos";
 
 type Args = Record<string, unknown>;
 type Port = (k: Konteks, a: Args) => Promise<unknown>;
@@ -47,6 +48,19 @@ export const REGISTRI: Record<string, Port> = {
   hapus_titipan_masuk: (k, a) => T.hapusTitipanMasuk(k, a as never),
   setujui_laporan_mitra: (k, a) => L.setujuiLaporanMitra(k, a as never),
   // M2
+  atur_alur_shift_pos: (k, a) => S.aturAlurShiftPos(k, a as never),
+  atur_modal_pos: (k, a) => S.aturModalPos(k, a as never),
+  atur_posisi_jadwal: (k, a) => S.aturPosisiJadwal(k, a as never),
+  atur_posisi_outlet: (k, a) => S.aturPosisiOutlet(k, a as never),
+  atur_qris_integrasi: (k, a) => S.aturQrisIntegrasi(k, a as never),
+  atur_struk_outlet: (k, a) => S.aturStrukOutlet(k, a as never),
+  atur_tampil_dashboard_pos: (k, a) => S.aturTampilDashboardPos(k, a as never),
+  atur_testing_pos: () => S.aturTestingPos(),
+  status_testing_pos: () => S.statusTestingPos(),
+  simpan_akses_pos_outlet: (k, a) => S.simpanAksesPosOutlet(k, a as never),
+  hapus_akses_pos_outlet: (k, a) => S.hapusAksesPosOutlet(k, a as never),
+  lihat_sandi_pos_outlet: (k, a) => S.lihatSandiPosOutlet(k, a as never),
+  simpan_sandi_pos_lama: (k, a) => S.simpanSandiPosLama(k, a as never),
   omzet_hari_ini: (k, a) => J.omzetHariIni(k, a as never, new Date()),
   ringkasan_penjualan: (k, a) => J.ringkasanPenjualan(k, a as never),
   buat_transaksi: (k, a) => C.buatTransaksi({ ...k, sekarang: new Date() }, a.p as Args),

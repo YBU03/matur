@@ -21,7 +21,7 @@ const T = 60000;
 const UUIDX = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
 /** id baru hasil fungsi (uuid acak) disamarkan; id data uji tetap terlihat lewat selisih tabel. */
 const samarId = (h: unknown) => JSON.parse(JSON.stringify(h ?? null).replace(UUIDX, "<UUID>"));
-type Opsi = { urutkanHasil?: boolean; pg?: string; my?: (c: PoolConnection) => Promise<unknown>; abaikan?: string[]; hasil?: (h: unknown) => unknown };
+type Opsi = { harusOk?: boolean; urutkanHasil?: boolean; pg?: string; my?: (c: PoolConnection) => Promise<unknown>; abaikan?: string[]; hasil?: (h: unknown) => unknown };
 
 d("M1 lanjutan: akun, akses POS, titipan, laporan Mitra (PG vs MySQL)", async () => {
   const db = await import("../db");
@@ -58,6 +58,10 @@ d("M1 lanjutan: akun, akses POS, titipan, laporan Mitra (PG vs MySQL)", async ()
       return my({ c, uid });
     }, { mulai, abaikanKolom, siapkan: opsi.my ? () => opsi.my!(c) : undefined }));
     expect(b.galat, `${nama}: galat`).toBe(a.galat);
+    if (opsi.harusOk) {
+      expect(a.galat, `${nama}: PG harus sukses`).toBeNull();
+      expect(JSON.stringify(a.hasil ?? null), `${nama}: hasil tanpa error`).not.toMatch(/^\{"error"/);
+    }
     const ubahH = opsi.hasil ?? ((h: unknown) => h);
     let ha = ubahH(hasilNormal(a.hasil, mulai)), hb = ubahH(hasilNormal(b.hasil, mulai));
     if (ha === "" && hb === null) hb = "";
@@ -71,10 +75,10 @@ d("M1 lanjutan: akun, akses POS, titipan, laporan Mitra (PG vs MySQL)", async ()
   it("buat_pengguna", { timeout: T }, async () => {
     const s = (email: string, peran: string, o: string | null) => `select buat_pengguna(${lit(email)}, 'rahasia123', 'Staf Baru', ${lit(peran)}, ${lit(o)})`;
     const m = (email: string, peran: string, o: string | null) => (k: Konteks) => P.buatPengguna(k, { p_email: email, p_password: "rahasia123", p_nama: "Staf Baru", p_peran: peran, p_outlet: o });
-    await banding("owner buat kasir", "owner", s("Baru.Kasir@Uji.lokal", "kasir", o1), m("Baru.Kasir@Uji.lokal", "kasir", o1), { hasil: samarId });
-    await banding("hrd buat spv", "hrd", s("spv.baru@uji.lokal", "spv", o2), m("spv.baru@uji.lokal", "spv", o2), { hasil: samarId });
+    await banding("owner buat kasir", "owner", s("Baru.Kasir@Uji.lokal", "kasir", o1), m("Baru.Kasir@Uji.lokal", "kasir", o1), { harusOk: true, hasil: samarId });
+    await banding("hrd buat spv", "hrd", s("spv.baru@uji.lokal", "spv", o2), m("spv.baru@uji.lokal", "spv", o2), { harusOk: true, hasil: samarId });
     await banding("gudang buat spv (ditolak)", "gudang", s("spv.lain@uji.lokal", "spv", o2), m("spv.lain@uji.lokal", "spv", o2));
-    await banding("gudang buat barista", "gudang", s("barista.baru@uji.lokal", "barista", o1), m("barista.baru@uji.lokal", "barista", o1), { hasil: samarId });
+    await banding("gudang buat barista", "gudang", s("barista.baru@uji.lokal", "barista", o1), m("barista.baru@uji.lokal", "barista", o1), { harusOk: true, hasil: samarId });
     await banding("email dipakai", "owner", s("KASIR2@uji.lokal", "kasir", o2), m("KASIR2@uji.lokal", "kasir", o2));
     await banding("kasir (ditolak)", "kasir1", s("x@uji.lokal", "kasir", o1), m("x@uji.lokal", "kasir", o1));
     await banding("tamu", null, s("x@uji.lokal", "kasir", o1), m("x@uji.lokal", "kasir", o1));
@@ -93,17 +97,17 @@ d("M1 lanjutan: akun, akses POS, titipan, laporan Mitra (PG vs MySQL)", async ()
       ["sudah terdaftar", "Calon", "OWNER@matur.id", null, "password-panjang", null],
     ];
     for (const [nm, ...x] of kasus) await banding(nm, null, s(...x), m(...x));
-    await banding("pengguna login juga boleh", "kasir1", s("Calon", "c4@uji.lokal", null, "password-panjang", {}), m("Calon", "c4@uji.lokal", null, "password-panjang", {}));
+    await banding("pengguna login juga boleh", "kasir1", s("Calon", "c4@uji.lokal", null, "password-panjang", {}), m("Calon", "c4@uji.lokal", null, "password-panjang", {}), { harusOk: true });
   });
 
   it("setujui_pengguna", { timeout: T }, async () => {
     const s = (u: string, peran: string, o: string | null) => `select setujui_pengguna(${lit(u)}, ${lit(peran)}, ${lit(o)})`;
     const m = (u: string, peran: string, o: string | null) => (k: Konteks) => P.setujuiPengguna(k, { p_uid: u, p_peran: peran, p_outlet: o });
-    await banding("nonaktif jadi kasir", "owner", s(id.nonaktif, "kasir", o1), m(id.nonaktif, "kasir", o1));
-    await banding("kasir outlet 2 (baru)", "adminpusat", s(id.nonaktif, "kasir", o2), m(id.nonaktif, "kasir", o2));
+    await banding("nonaktif jadi kasir", "owner", s(id.nonaktif, "kasir", o1), m(id.nonaktif, "kasir", o1), { harusOk: true });
+    await banding("kasir outlet 2 (baru)", "adminpusat", s(id.nonaktif, "kasir", o2), m(id.nonaktif, "kasir", o2), { harusOk: true });
     await banding("finance: outlet diabaikan", "owner", s(id.kasir2, "finance", o2), m(id.kasir2, "finance", o2));
     await banding("pemantau tanpa outlet", "owner", s(id.kasir2, "pemantau_pos", null), m(id.kasir2, "pemantau_pos", null));
-    await banding("mitra baru", "owner", s(id.kasir2, "mitra", o2), m(id.kasir2, "mitra", o2));
+    await banding("mitra baru", "owner", s(id.kasir2, "mitra", o2), m(id.kasir2, "mitra", o2), { harusOk: true });
     await banding("mitra sudah ada", "owner", s(id.mitra, "mitra", o1), m(id.mitra, "mitra", o1));
     await banding("wajib outlet", "owner", s(id.kasir2, "spv", null), m(id.kasir2, "spv", null));
     await banding("admin pusat beri owner", "adminpusat", s(id.kasir2, "owner", null), m(id.kasir2, "owner", null));
@@ -113,9 +117,9 @@ d("M1 lanjutan: akun, akses POS, titipan, laporan Mitra (PG vs MySQL)", async ()
 
   // ---------------- login akun outlet (tablet) ----------------
   it("masuk_pos_outlet", { timeout: T }, async () => {
-    const pgSiap = (lagi = "") => `update matur_internal.pos_outlet_akses set password_hash = ${lit(H_OUTLET)} where username = 'uji-outlet'; ${lagi}`;
+    const pgSiap = (lagi = "") => `update matur_internal.pos_outlet_akses set username = 'uji-outlet', password_hash = ${lit(H_OUTLET)} where outlet_id = '${o1}'; ${lagi}`;
     const mySiap = (lagi?: (c: PoolConnection) => Promise<unknown>) => async (c: PoolConnection) => {
-      await c.query("UPDATE matur_internal__pos_outlet_akses SET password_hash = ? WHERE username = 'uji-outlet'", [H_OUTLET]);
+      await c.query("UPDATE matur_internal__pos_outlet_akses SET username = 'uji-outlet', password_hash = ? WHERE outlet_id = ?", [H_OUTLET, o1]);
       await lagi?.(c);
     };
     const s = (u: string | null, sandi: string | null, rahasia: string, pw: string) => `select masuk_pos_outlet(${lit(u)}, ${lit(sandi)}, ${lit(rahasia)}, ${lit(pw)})`;
@@ -123,11 +127,11 @@ d("M1 lanjutan: akun, akses POS, titipan, laporan Mitra (PG vs MySQL)", async ()
     // email akun tablet baru memuat potongan UUID acak → disamarkan
     const samar = (h: unknown) => JSON.parse(JSON.stringify(h).replace(/tablet-[0-9a-f]{12}@/g, "tablet-<ACAK>@"));
     const abaikan = ["akun.email", "pengguna.email"];
-    await banding("perangkat baru", null, s(" UJI-Outlet ", "sandi-outlet-uji", "B".repeat(44), PASS_TABLET), m(" UJI-Outlet ", "sandi-outlet-uji", "B".repeat(44), PASS_TABLET), { pg: pgSiap(), my: mySiap(), abaikan, hasil: samar });
+    await banding("perangkat baru", null, s(" UJI-Outlet ", "sandi-outlet-uji", "B".repeat(44), PASS_TABLET), m(" UJI-Outlet ", "sandi-outlet-uji", "B".repeat(44), PASS_TABLET), { harusOk: true, pg: pgSiap(), my: mySiap(), abaikan, hasil: samar });
     const pgDev = (o: string) => pgSiap(`update matur_internal.pos_perangkat_rahasia set hash = '${sha(RAHASIA)}' where perangkat_id = '${dev}'; update pos_perangkat set outlet_id = '${o}' where id = '${dev}'`);
     const myDev = (o: string) => mySiap(async (c) => { await c.query("UPDATE matur_internal__pos_perangkat_rahasia SET hash = ? WHERE perangkat_id = ?", [sha(RAHASIA), dev]); await c.query("UPDATE pos_perangkat SET outlet_id = ? WHERE id = ?", [o, dev]); });
-    await banding("perangkat lama", null, s("uji-outlet", "sandi-outlet-uji", RAHASIA, PASS_TABLET), m("uji-outlet", "sandi-outlet-uji", RAHASIA, PASS_TABLET), { pg: pgDev(o1), my: myDev(o1) });
-    await banding("perangkat pindah outlet", null, s("uji-outlet", "sandi-outlet-uji", RAHASIA, PASS_TABLET), m("uji-outlet", "sandi-outlet-uji", RAHASIA, PASS_TABLET), { pg: pgDev(o2), my: myDev(o2) });
+    await banding("perangkat lama", null, s("uji-outlet", "sandi-outlet-uji", RAHASIA, PASS_TABLET), m("uji-outlet", "sandi-outlet-uji", RAHASIA, PASS_TABLET), { harusOk: true, pg: pgDev(o1), my: myDev(o1) });
+    await banding("perangkat pindah outlet", null, s("uji-outlet", "sandi-outlet-uji", RAHASIA, PASS_TABLET), m("uji-outlet", "sandi-outlet-uji", RAHASIA, PASS_TABLET), { harusOk: true, pg: pgDev(o2), my: myDev(o2) });
     await banding("perangkat dicabut", null, s("uji-outlet", "sandi-outlet-uji", RAHASIA, PASS_TABLET), m("uji-outlet", "sandi-outlet-uji", RAHASIA, PASS_TABLET),
       { pg: pgDev(o1) + `; update pos_perangkat set status = 'dicabut' where id = '${dev}'`, my: async (c) => { await myDev(o1)(c); await c.query("UPDATE pos_perangkat SET status = 'dicabut' WHERE id = ?", [dev]); } });
     await banding("sandi salah", null, s("uji-outlet", "salah", RAHASIA, PASS_TABLET), m("uji-outlet", "salah", RAHASIA, PASS_TABLET), { pg: pgSiap(), my: mySiap() });
@@ -142,7 +146,7 @@ d("M1 lanjutan: akun, akses POS, titipan, laporan Mitra (PG vs MySQL)", async ()
     const s = (r: string, ids: string) => `select lapor_perangkat_pos(${lit(r)}, ${ids}, false, ${lit("Android 14 / " + "i".repeat(400))})`;
     const m = (r: string, ids: string[] | null) => (k: Konteks) => A.laporPerangkatPos(k, { p_rahasia: r, p_ids: ids, p_beku: false, p_info: "Android 14 / " + "i".repeat(400) });
     const u = "00000000-0000-0000-0000-00000000000a";
-    await banding("valid", "tablet", s("rahasia-uji", `array['${u}','${u}']::uuid[]`), m("rahasia-uji", [u, u]));
+    await banding("valid", "tablet", s("rahasia-uji", `array['${u}','${u}']::uuid[]`), m("rahasia-uji", [u, u]), { harusOk: true });
     await banding("kosong", "tablet", s("rahasia-uji", `array[]::uuid[]`), m("rahasia-uji", []));
     await banding("null", "tablet", s("rahasia-uji", `null::uuid[]`), m("rahasia-uji", null));
     await banding("rahasia salah", "tablet", s("salah", `array[]::uuid[]`), m("salah", []));
@@ -159,18 +163,19 @@ d("M1 lanjutan: akun, akses POS, titipan, laporan Mitra (PG vs MySQL)", async ()
   it("cek_pin_alur_shift / lihat_pin_alur_shift / simpan_pin_alur_shift_lama", { timeout: T }, async () => {
     const cek = (pin: string | null) => [`select cek_pin_alur_shift('${o1}', 'rahasia-uji', ${lit(pin)})`, (k: Konteks) => A.cekPinAlurShift(k, { p_outlet: o1, p_device: "rahasia-uji", p_pin: pin })] as const;
     for (const pin of ["1234", "9999", "12a4", null]) await banding(`cek ${pin}`, "tablet", ...cek(pin), { pg: pinPg(), my: pinMy() });
+    await banding("cek benar (sukses)", "tablet", ...cek("1234"), { pg: pinPg(), my: pinMy(), harusOk: true });
     await banding("cek terkunci", "tablet", ...cek("1234"), { pg: pinPg() + `; insert into pos_kas_internal.pin_percobaan values ('${dev}', 8, now())`,
       my: async (c) => { await pinMy()(c); await c.query("INSERT INTO pos_kas_internal__pin_percobaan VALUES (?, 8, UTC_TIMESTAMP(6))", [dev]); } });
     await banding("cek bukan tablet", "kasir1", ...cek("1234"), { pg: pinPg(), my: pinMy() });
 
     const lihat = (o: string) => [`select lihat_pin_alur_shift('${o}')`, (k: Konteks) => A.lihatPinAlurShift(k, { p_outlet: o })] as const;
     await banding("lihat belum tersimpan", "owner", ...lihat(o1), { pg: pinPg(), my: pinMy() });
-    await banding("lihat tersimpan", "hrd", ...lihat(o1), { pg: pinPg(true), my: pinMy(true) });
+    await banding("lihat tersimpan", "hrd", ...lihat(o1), { harusOk: true, pg: pinPg(true), my: pinMy(true) });
     await banding("lihat belum diatur", "owner", ...lihat(o2));
     await banding("lihat kasir ditolak", "kasir1", ...lihat(o1), { pg: pinPg(true), my: pinMy(true) });
 
     const simpan = (pin: string | null) => [`select simpan_pin_alur_shift_lama('${o1}', ${lit(pin)})`, (k: Konteks) => A.simpanPinAlurShiftLama(k, { p_outlet: o1, p_pin: pin })] as const;
-    await banding("simpan benar", "owner", ...simpan("1234"), { pg: pinPg(), my: pinMy() });
+    await banding("simpan benar", "owner", ...simpan("1234"), { harusOk: true, pg: pinPg(), my: pinMy() });
     await banding("simpan benar (sudah ada)", "gudang", ...simpan("1234"), { pg: pinPg(true), my: pinMy(true) });
     await banding("simpan salah", "owner", ...simpan("4321"), { pg: pinPg(), my: pinMy() });
     await banding("simpan kasir ditolak", "kasir1", ...simpan("1234"), { pg: pinPg(), my: pinMy() });
@@ -184,7 +189,7 @@ d("M1 lanjutan: akun, akses POS, titipan, laporan Mitra (PG vs MySQL)", async ()
     const s = (kode: string, pin: string, aksi: string, nilai: number | null, tr: string | null, alasan: string | null) =>
       [`select otorisasi_pin_pos('${o1}', 'rahasia-uji', ${lit(kode)}, ${lit(pin)}, ${lit(aksi)}, ${nilai ?? "null"}, ${lit(tr)}, ${lit(alasan)})`,
         (k: Konteks) => A.otorisasiPinPos(k, { p_outlet: o1, p_device: "rahasia-uji", p_kode: kode, p_pin: pin, p_aksi: aksi, p_nilai: nilai, p_transaksi: tr, p_alasan: alasan })] as const;
-    await banding("diskon", "tablet", ...s(" SPV-Uji ", "2468", "diskon", 10, null, null), { pg, my, hasil: samarId });
+    await banding("diskon", "tablet", ...s(" SPV-Uji ", "2468", "diskon", 10, null, null), { harusOk: true, pg, my, hasil: samarId });
     await banding("pin salah", "tablet", ...s("spv-uji", "1111", "diskon", 10, null, null), { pg, my });
     await banding("persen tidak valid", "tablet", ...s("spv-uji", "2468", "diskon", 150, null, null), { pg, my });
     await banding("void alasan kosong", "tablet", ...s("spv-uji", "2468", "void", null, null, " a "), { pg, my });
@@ -202,7 +207,7 @@ d("M1 lanjutan: akun, akses POS, titipan, laporan Mitra (PG vs MySQL)", async ()
       await c.query("UPDATE transaksi SET sesi_kas_id = ? WHERE id = ?", [sesi.id, tr.id]);
       for (const [b2, j] of mut) await c.query("INSERT INTO mutasi_stok (id, mode, outlet_id, bahan_id, jumlah, jenis, ref_id, keterangan) VALUES (UUID(), 'asli', ?, ?, ?, 'pemakaian', ?, 'uji')", [o1, b2, j, tr.id]);
     };
-    await banding("void sukses", "tablet", ...s("spv-uji", "2468", "void", null, tr.id, "salah input menu"), { pg: pgVoid, my: myVoid });
+    await banding("void sukses", "tablet", ...s("spv-uji", "2468", "void", null, tr.id, "salah input menu"), { harusOk: true, pg: pgVoid, my: myVoid });
     await banding("aksi lain", "tablet", ...s("spv-uji", "2468", "hapus", null, null, null), { pg, my });
     await banding("kasir di perangkat outlet", "kasir1", ...s("spv-uji", "2468", "diskon", 10, null, null), { pg, my, hasil: samarId });
     await banding("barista outlet lain", "kasir2", ...s("spv-uji", "2468", "diskon", 10, null, null), { pg, my });
@@ -214,18 +219,18 @@ d("M1 lanjutan: akun, akses POS, titipan, laporan Mitra (PG vs MySQL)", async ()
     const t1 = rows[0].id as string, t2 = rows[1].id as string; // Kopiaksa 1000 masuk, Outlet 2 2000 retur
     const ub = (tid: string, qty: number | null, tgl: string | null, jenis: string | null, cat: string | null) =>
       [`select ubah_titipan_masuk('${tid}', ${qty ?? "null"}, ${lit(tgl)}, ${lit(jenis)}, ${lit(cat)})`, (k: Konteks) => Ti.ubahTitipanMasuk(k, { p_id: tid, p_qty: qty, p_tanggal: tgl, p_jenis: jenis, p_catatan: cat })] as const;
-    await banding("ubah masuk", "kasir1", ...ub(t1, 12, "2026-12-01", " ", "  catatan  "));
-    await banding("ubah jadi retur", "owner", ...ub(t1, 3, "2026-12-01", "retur", "rusak kemasan"));
+    await banding("ubah masuk", "kasir1", ...ub(t1, 12, "2026-12-01", " ", "  catatan  "), { harusOk: true });
+    await banding("ubah jadi retur (terjual > sisa → galat sama)", "owner", ...ub(t1, 3, "2026-12-01", "retur", "rusak kemasan"));
     await banding("retur melebihi sisa", "owner", ...ub(t1, 999999, "2026-12-01", "rusak", "pecah semua"));
     await banding("masuk negatif → koreksi tanpa catatan", "owner", ...ub(t1, -2, "2026-12-01", "masuk", null));
     await banding("jenis salah", "owner", ...ub(t1, 2, "2026-12-01", "hilang", "x"));
     await banding("qty nol", "owner", ...ub(t1, 0, "2026-12-01", null, null));
     await banding("tanggal masa depan", "owner", ...ub(t1, 2, "2099-01-01", null, null));
     await banding("kasir outlet lain", "kasir1", ...ub(t2, 2, "2026-12-01", null, null));
-    await banding("hrd", "hrd", ...ub(t2, 5, "2026-12-02", "koreksi", "hitung ulang"));
+    await banding("hrd", "hrd", ...ub(t2, 5, "2026-12-02", "koreksi", "hitung ulang"), { harusOk: true });
     await banding("tidak ada", "owner", ...ub("00000000-0000-0000-0000-000000000001", 1, "2026-12-01", null, null));
     const hp = (tid: string, al: string | null) => [`select hapus_titipan_masuk('${tid}', ${lit(al)})`, (k: Konteks) => Ti.hapusTitipanMasuk(k, { p_id: tid, p_alasan: al })] as const;
-    await banding("hapus", "finance", ...hp(t1, "  dobel input  "));
+    await banding("hapus", "finance", ...hp(t1, "  dobel input  "), { harusOk: true });
     await banding("hapus tanpa alasan", "gudang", ...hp(t2, null));
     await banding("hapus barista ditolak", "barista1", ...hp(t1, "x"));
   });
@@ -247,14 +252,14 @@ d("M1 lanjutan: akun, akses POS, titipan, laporan Mitra (PG vs MySQL)", async ()
     const s = (periode: string, versi: string, ganti: boolean) => [`select setujui_laporan_mitra('${o1}', '${periode}', ${lit(versi)}, ${ganti})`,
       (k: Konteks) => L.setujuiLaporanMitra(k, { p_outlet: o1, p_periode: periode, p_versi: versi, p_ganti: ganti })] as const;
     const v7 = "2026-12-20T17:00:00.123456+07:00";
-    await banding("terbit baru", "owner", ...s("2026-12-01", v7, false), { ...siap("2026-12-01"), hasil: samarId });
+    await banding("terbit baru", "owner", ...s("2026-12-01", v7, false), { harusOk: true, ...siap("2026-12-01"), hasil: samarId });
     await banding("rincian_titipan null (galat NOT NULL)", "owner", ...s("2026-12-01", v7, false), siap("2026-12-01", [], true));
-    await banding("terbit baru + reimburse", "finance", ...s("2026-12-01", v7, false), { ...siap("2026-12-01", [REIM]), hasil: samarId });
+    await banding("terbit baru + reimburse", "finance", ...s("2026-12-01", v7, false), { harusOk: true, ...siap("2026-12-01", [REIM]), hasil: samarId });
     await banding("reimburse melebihi beban", "owner", ...s("2026-12-01", v7, false), siap("2026-12-01", [{ ...REIM, jumlah: 200000 }]));
     await banding("reimburse penerima salah", "owner", ...s("2026-12-01", v7, false), siap("2026-12-01", [{ ...REIM, penerima_nama: "Andi" }]));
     await banding("versi berubah", "owner", ...s("2026-12-01", "2026-12-20T10:00:00.123+00:00", false), siap("2026-12-01"));
     await banding("sudah ada tanpa konfirmasi", "owner", ...s("2026-11-01", v7, false), siap("2026-11-01"));
-    await banding("revisi (ganti)", "adminpusat", ...s("2026-11-01", v7, true), siap("2026-11-01", [{ ...REIM, tanggal: "2026-11-10" }]));
+    await banding("revisi (ganti)", "adminpusat", ...s("2026-11-01", v7, true), { ...siap("2026-11-01", [{ ...REIM, tanggal: "2026-11-10" }]), harusOk: true });
     await banding("belum ada draft", "owner", ...s("2026-10-01", v7, false));
     await banding("kasir ditolak", "kasir1", ...s("2026-12-01", v7, false), siap("2026-12-01"));
   });

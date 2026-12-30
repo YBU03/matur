@@ -5,8 +5,8 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { q, type Konteks } from "./dasar";
-import { catatLog, keJsonPg } from "./umum";
+import { GalatRpc, q, type Konteks } from "./dasar";
+import { catatLog, keJsonPg, kunci } from "./umum";
 import { hapusRahasia } from "../rahasia";
 
 type Baris = Record<string, unknown>;
@@ -25,6 +25,14 @@ const SEBELUM_UBAH: Record<string, (k: Konteks, lama: Baris, baru: Baris) => voi
   // matur_internal.bersihkan_sandi_pos: sandi outlet tersimpan dibuang bila password diganti/akses dihapus
   matur_internal__pos_outlet_akses: async (k, lama, baru) => {
     if (baru.password_hash !== lama.password_hash || baru.deleted_at != null) { await hapusRahasia(k.c, lama.password_secret_id as string | null); baru.password_secret_id = null; }
+  },
+  // jadwal_internal.jaga_riwayat: jadwal yang sudah dipakai absensi tidak boleh dipindah; versi selalu naik
+  jadwal_shift: async (k, lama, baru) => {
+    await kunci(k, `sdm:${lama.outlet_id}`);
+    if (["shift_id", "pengguna_id", "tanggal", "outlet_id"].some((c) => String(baru[c]) !== String(lama[c]))
+      && (await q(k, "SELECT 1 FROM absensi WHERE jadwal_id = ? OR (outlet_id = ? AND pengguna_id = ? AND tanggal = ?) LIMIT 1", [lama.id, lama.outlet_id, lama.pengguna_id, lama.tanggal])).length)
+      throw new GalatRpc("Jadwal sudah memiliki absensi. Riwayat tidak diubah; gunakan koreksi absensi melalui HRD.");
+    baru.versi = Number(lama.versi) + 1;
   },
   // pos_kas_internal.lupakan_pin_lama: PIN alur shift tersimpan dibuang bila PIN diganti
   pos_kas_internal__aturan_shift: async (k, lama, baru) => {

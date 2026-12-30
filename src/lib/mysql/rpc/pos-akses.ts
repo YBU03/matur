@@ -22,7 +22,7 @@ export async function adminPosOutlet(k: Konteks, o: string | null) {
 }
 
 /** matur_internal.simpan_sandi_pos(o, sandi) */
-async function simpanSandiPos(k: Konteks, o: string, sandi: string) {
+export async function simpanSandiPos(k: Konteks, o: string, sandi: string) {
   const r = await satu(k, "SELECT password_secret_id FROM matur_internal__pos_outlet_akses WHERE outlet_id = ? FOR UPDATE", [o]);
   const sid = r?.password_secret_id as string | null | undefined;
   if (sid == null) {
