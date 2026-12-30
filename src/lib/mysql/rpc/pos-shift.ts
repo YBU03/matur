@@ -98,8 +98,14 @@ const UUID = /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$
 /** tutup_kas_outlet(...) → tutup_shift_aman → tutup_langsung: tutup kas harian outlet dari tablet. */
 export async function tutupKasOutlet(k: Konteks, a: { p_sesi: string; p_device: string | null; p_kode?: string | null; p_pin?: string | null; p_aktual: number | null; p_catatan: string | null; p_pending: string[] | null }) {
   if (await satu(k, "SELECT 1 FROM pos_kas_internal__shift_baru WHERE sesi_id = ? AND selesai_at IS NULL", [a.p_sesi])) throw new GalatRpc("Gunakan Selesai & Serah Terima Shift atau Tutup Operasional");
-  const s = await satu(k, "SELECT * FROM sesi_kas WHERE id = ? FOR UPDATE", [a.p_sesi]);
-  if (!s || !(await perangkatLangsung(k, s.outlet_id as string, a.p_device ?? undefined))) throw new GalatRpc("Kas bukan milik outlet akun ini");
+  return tutupLangsung(k, a.p_sesi, a.p_device, a.p_aktual, a.p_catatan, a.p_pending);
+}
+
+/** pos_kas_internal.tutup_langsung(p_sesi, p_device, p_aktual, p_catatan, p_pending) */
+export async function tutupLangsung(k: Konteks, sesi: string, device: string | null, aktual0: number | null, catatan: string | null, pending: string[] | null) {
+  const a = { p_aktual: aktual0, p_catatan: catatan, p_pending: pending };
+  const s = await satu(k, "SELECT * FROM sesi_kas WHERE id = ? FOR UPDATE", [sesi]);
+  if (!s || !(await perangkatLangsung(k, s.outlet_id as string, device ?? undefined))) throw new GalatRpc("Kas bukan milik outlet akun ini");
   if (s.ditutup_at != null) return { ...(await kasRingkas(k, s.id as string)), aktual: nn(s.fisik_akhir), selisih: nn(s.selisih), pending: nn(s.pending_offline) };
   if (a.p_aktual == null || a.p_aktual < 0) throw new GalatRpc("Isi uang fisik termasuk modal");
   const pend = (a.p_pending ?? []).map((x) => { if (!UUID.test(x)) throw new GalatRpc(`invalid input syntax for type uuid: "${x}"`); return x.toLowerCase(); });

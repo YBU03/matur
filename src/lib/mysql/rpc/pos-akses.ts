@@ -11,7 +11,7 @@ import { bacaRahasia, buatRahasia, ubahRahasia } from "../rahasia";
 import { sisip, ubah } from "./tulis";
 
 type Json = Record<string, unknown>;
-const cocokBf = (x: string, h: unknown) => typeof h === "string" && h.length === 60 && bcrypt.compareSync(x, h);
+export const cocokBf = (x: string, h: unknown) => typeof h === "string" && h.length === 60 && bcrypt.compareSync(x, h);
 const PIN = /^[0-9]{4,6}$/;
 
 /** matur_internal.admin_pos_outlet(o) */
