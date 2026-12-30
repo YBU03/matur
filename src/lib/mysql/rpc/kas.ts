@@ -2,11 +2,15 @@
 // hak pembayaran laporan, cadangan draft SO, jalur buka/tutup sesi lama).
 import { aman, GalatRpc, keUtcMikro, q, satu, waktuPg, type Konteks } from "./dasar";
 import { bolehOutlet, punyaPeran } from "./izin";
-import { peranDiOutlet, urutNama } from "./umum";
+import { catatLog, peranDiOutlet, urutNama } from "./umum";
+import { panjang, trimPg } from "./pengguna";
+import { ubah } from "./tulis";
 import { adminPosOutlet } from "./pos-akses";
 
 type Json = Record<string, unknown>;
 const nn = (v: unknown) => (v == null ? null : Number(v));
+/** time → teks PG (pecahan detik nol dibuang). */
+const jamPg = (v: unknown) => (v == null ? null : String(v).replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, ""));
 const tsJson = (v: unknown) => (v == null ? null : waktuPg(String(v)));
 
 /** matur_internal.kas_ringkas(p_sesi) */
@@ -158,3 +162,67 @@ export async function cadangkanDraftSo(k: Konteks, a: { p: Json | null }) {
 /** buka_sesi_kas / tutup_sesi_kas: jalur lama yang sudah dimatikan di produksi. */
 export async function bukaSesiKas() { throw new GalatRpc("Buka sesi tim dengan kode staf/PIN pada tablet yang disetujui"); }
 export async function tutupSesiKas() { throw new GalatRpc("Gunakan penutupan kas tim"); }
+
+// ---------------- batch D: tutup/hitung kas tertinggal, kasbon, tim karyawan ----------------
+/** tutup_kas_tertinggal(p_sesi, p_aktual, p_alasan) — admin menutup kas tim yang tersangkut. */
+export async function tutupKasTertinggal(k: Konteks, a: { p_sesi: string; p_aktual: number | null; p_alasan: string | null }) {
+  const s = await satu(k, "SELECT * FROM sesi_kas WHERE id = ? FOR UPDATE", [a.p_sesi]);
+  if (!s || s.ditutup_at != null || !Number(s.pos_tim)) throw new GalatRpc("Kas tidak ditemukan atau sudah ditutup");
+  if (!(await bolehTutupTertinggal(k, s.outlet_id as string))) throw new GalatRpc("Hanya Owner, SPV outlet ini, atau Admin Gudang");
+  const aktifIzin = await satu(k, "SELECT UTC_TIMESTAMP(6) > ? lewat, EXISTS (SELECT 1 FROM matur_internal__pos_izin i WHERE i.sesi_id = ? AND i.ditarik_at IS NULL AND i.sampai_at > UTC_TIMESTAMP(6)) izin", [s.batas_at, s.id]);
+  const tersangkut = Number(aktifIzin!.lewat) === 1 || Number(aktifIzin!.izin) === 0;
+  if (!tersangkut) throw new GalatRpc("Kas masih aktif di tablet. Tutup lewat tablet (Tutup Shift) atau kunci tablet dahulu");
+  if (a.p_aktual == null || a.p_aktual < 0) throw new GalatRpc("Isi uang fisik di laci (termasuk modal)");
+  if (panjang(trimPg(a.p_alasan)) < 5) throw new GalatRpc("Alasan minimal 5 karakter");
+  const h = (await kasRingkas(k, s.id as string))!;
+  const harus = Number(h.seharusnya), modal = Number(s.modal_laci), aktual = Number(a.p_aktual);
+  const kini = new Date();
+  await ubah(k, "sesi_kas", "id = ?", [s.id], { ditutup_at: kini, ditutup_oleh: k.uid, fisik_akhir: aktual, kas_seharusnya: harus, setoran: aktual - modal,
+    seharusnya: harus - modal, selisih: aktual - harus, rekap_status: "final", catatan_tutup: [...`Ditutup admin (kas tertinggal): ${trimPg(a.p_alasan)}`].slice(0, 1000).join("") });
+  await ubah(k, "matur_internal__pos_izin", "sesi_id = ?", [s.id], (l) => ({ ditarik_at: l.ditarik_at ?? kini }));
+  await ubah(k, "pos_serah_terima", "sesi_id = ? AND selesai_at IS NULL", [s.id], { selesai_at: kini });
+  await catatLog(k, "tutup_kas_tertinggal", "sesi_kas", String(s.id), null, { ...h, aktual, alasan: a.p_alasan });
+  return { ...h, aktual, selisih: aktual - harus };
+}
+
+/** hitung_kas_otomatis(p_sesi, p_aktual, p_catatan) — hitung fisik kas yang ditutup otomatis. */
+export async function hitungKasOtomatis(k: Konteks, a: { p_sesi: string; p_aktual: number | null; p_catatan: string | null }) {
+  const s = await satu(k, "SELECT * FROM sesi_kas WHERE id = ? FOR UPDATE", [a.p_sesi]);
+  if (!s || !Number(s.tutup_otomatis)) throw new GalatRpc("Kas tidak ditemukan");
+  if (s.dihitung_at != null) throw new GalatRpc("Kas ini sudah dihitung");
+  if (!(await bolehTutupTertinggal(k, s.outlet_id as string))) throw new GalatRpc("Hanya Owner, SPV outlet ini, atau Admin Gudang");
+  if (a.p_aktual == null || a.p_aktual < 0) throw new GalatRpc("Isi uang fisik di laci (termasuk modal)");
+  const harus = s.kas_seharusnya == null ? null : Number(s.kas_seharusnya), aktual = Number(a.p_aktual);
+  if (harus != null && aktual !== harus && panjang(trimPg(a.p_catatan)) < 3) throw new GalatRpc("Catatan wajib bila ada selisih");
+  const cat = s.catatan_tutup == null ? null : [...`${s.catatan_tutup} Dihitung: ${trimPg(a.p_catatan) || "sesuai"}`].slice(0, 1000).join("");
+  await ubah(k, "sesi_kas", "id = ?", [s.id], { fisik_akhir: aktual, setoran: s.modal_laci == null ? null : aktual - Number(s.modal_laci), selisih: harus == null ? null : aktual - harus,
+    dihitung_at: new Date(), dihitung_oleh: k.uid, catatan_tutup: cat });
+  await catatLog(k, "hitung_kas_otomatis", "sesi_kas", String(s.id), null, { aktual, seharusnya: harus, catatan: a.p_catatan });
+  return { selisih: harus == null ? null : aktual - harus };
+}
+
+/** ringkasan_kasbon(p_outlet) — HRD/Owner/Finance. */
+export async function ringkasanKasbon(k: Konteks, a: { p_outlet: string }) {
+  if (!k.uid || !(await punyaPeran(k, ["owner", "hrd", "finance"]))) throw new GalatRpc("Hanya HRD/Owner/Akunting");
+  if (!(await satu(k, "SELECT 1 FROM outlet WHERE id = ? AND mode = 'asli' AND deleted_at IS NULL", [a.p_outlet]))) throw new GalatRpc("Outlet tidak ditemukan");
+  const staf = (await q(k, `SELECT u.id, u.nama FROM pengguna u WHERE u.status = 'aktif' AND EXISTS (SELECT 1 FROM penugasan p WHERE p.pengguna_id = u.id AND p.outlet_id = ? AND p.peran IN ('kasir', 'barista', 'spv'))`, [a.p_outlet]))
+    .sort((x, y) => urutNama(x.nama, y.nama)).map((r) => ({ id: r.id, nama: r.nama }));
+  const rows = await q(k, `SELECT k.id, u.nama, k.tanggal, k.jumlah, k.cicilan, k.catatan, k.created_at,
+      (SELECT SUM(IF(g.status = 'final', x.jumlah, NULL)) FROM kasbon_potongan x JOIN slip_gaji s ON s.id = x.slip_id JOIN penggajian g ON g.id = s.penggajian_id WHERE x.kasbon_id = k.id) terbayar,
+      (SELECT SUM(IF(g.status = 'draft', x.jumlah, NULL)) FROM kasbon_potongan x JOIN slip_gaji s ON s.id = x.slip_id JOIN penggajian g ON g.id = s.penggajian_id WHERE x.kasbon_id = k.id) draft
+    FROM kasbon_staf k JOIN pengguna u ON u.id = k.pengguna_id WHERE k.outlet_id = ? ORDER BY k.tanggal DESC, k.created_at DESC`, [a.p_outlet]);
+  return { staf, rows: rows.map((r) => ({ id: r.id, nama: r.nama, tanggal: r.tanggal, jumlah: nn(r.jumlah), cicilan: nn(r.cicilan), catatan: r.catatan ?? null, terbayar: Number(r.terbayar ?? 0), draft: Number(r.draft ?? 0) })) };
+}
+
+/** ringkasan_tim_karyawan(p_outlet) — jadwal hari ini + sesi tim terbuka, untuk staf outlet. */
+export async function ringkasanTimKaryawan(k: Konteks, a: { p_outlet: string }) {
+  if (!k.uid || !(await peranDiOutlet(k, a.p_outlet, ["kasir", "barista", "spv"]))) throw new GalatRpc("Tidak diizinkan");
+  const jadwal = (await q(k, `SELECT u.id, u.nama, sh.nama shift, CAST(sh.jam_mulai AS CHAR) mulai, CAST(sh.jam_selesai AS CHAR) selesai, a.id IS NOT NULL hadir, a.pulang_at IS NOT NULL pulang
+    FROM jadwal_shift j JOIN shift_outlet sh ON sh.id = j.shift_id JOIN pengguna u ON u.id = j.pengguna_id LEFT JOIN absensi a ON a.jadwal_id = j.id
+    WHERE j.outlet_id = ? AND j.status = 'terbit' AND (j.tanggal = DATE(UTC_TIMESTAMP(6) + INTERVAL 7 HOUR) OR (a.pulang_at IS NULL AND a.masuk_at > UTC_TIMESTAMP(6) - INTERVAL 20 HOUR))`, [a.p_outlet]))
+    .sort((x, y) => (String(x.mulai) < String(y.mulai) ? -1 : String(x.mulai) > String(y.mulai) ? 1 : urutNama(x.nama, y.nama)))
+    .map((r) => ({ id: r.id, nama: r.nama, shift: r.shift, mulai: jamPg(r.mulai), selesai: jamPg(r.selesai), hadir: Number(r.hadir) === 1, pulang: Number(r.pulang) === 1 }));
+  const s = await satu(k, `SELECT s.id, s.nama_kasir, u.nama FROM sesi_kas s JOIN pengguna u ON u.id = s.kasir_id WHERE s.outlet_id = ? AND s.mode = 'asli' AND s.ditutup_at IS NULL ORDER BY s.dibuka_at DESC LIMIT 1`, [a.p_outlet]);
+  const sesi = s ? { id: s.id, nama: s.nama_kasir ?? null, pembuka: s.nama, anggota: (await q(k, "SELECT pengguna_id FROM pos_tim_anggota WHERE sesi_id = ?", [s.id])).map((m) => m.pengguna_id) } : null;
+  return { jadwal, sesi };
+}
