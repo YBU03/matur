@@ -259,7 +259,8 @@ d("M1 lanjutan: akun, akses POS, titipan, laporan Mitra (PG vs MySQL)", async ()
     await banding("reimburse penerima salah", "owner", ...s("2026-12-01", v7, false), siap("2026-12-01", [{ ...REIM, penerima_nama: "Andi" }]));
     await banding("versi berubah", "owner", ...s("2026-12-01", "2026-12-20T10:00:00.123+00:00", false), siap("2026-12-01"));
     await banding("sudah ada tanpa konfirmasi", "owner", ...s("2026-11-01", v7, false), siap("2026-11-01"));
-    await banding("revisi (ganti)", "adminpusat", ...s("2026-11-01", v7, true), { ...siap("2026-11-01", [{ ...REIM, tanggal: "2026-11-10" }]), harusOk: true });
+    await banding("revisi (ganti)", "adminpusat", ...s("2026-11-01", v7, true), { ...siap("2026-11-01"), harusOk: true });
+    await banding("revisi reimburse saat sudah ada pembayaran", "adminpusat", ...s("2026-11-01", v7, true), siap("2026-11-01", [{ ...REIM, tanggal: "2026-11-10" }]));
     await banding("belum ada draft", "owner", ...s("2026-10-01", v7, false));
     await banding("kasir ditolak", "kasir1", ...s("2026-12-01", v7, false), siap("2026-12-01"));
   });
