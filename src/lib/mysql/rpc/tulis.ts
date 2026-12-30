@@ -12,8 +12,13 @@ import { hapusRahasia } from "../rahasia";
 type Baris = Record<string, unknown>;
 type Pemicu = { fn: string; ins: boolean; del: boolean; upd: boolean };
 let LOG: Record<string, Pemicu> | null = null;
+/** Trigger log khusus di luar catat_log/catat_log_sdm (aksi create/update/purge, nilai lama/baru penuh). */
+const LOG_KHUSUS: Record<string, Pemicu> = {
+  belanja_proyek: { fn: "proyek_internal.log_belanja", ins: true, del: true, upd: true },
+  belanja_proyek_bayar: { fn: "proyek_internal.log_belanja", ins: true, del: true, upd: true },
+};
 const pemicu = (t: string) => {
-  LOG ??= JSON.parse(readFileSync(path.join(process.cwd(), "database/mysql/akses/trigger-log.json"), "utf8"));
+  LOG ??= { ...JSON.parse(readFileSync(path.join(process.cwd(), "database/mysql/akses/trigger-log.json"), "utf8")), ...LOG_KHUSUS };
   return LOG![t];
 };
 

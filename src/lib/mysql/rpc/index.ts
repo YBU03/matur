@@ -15,6 +15,7 @@ import * as TR from "./transaksi";
 import * as RK from "./rekonsiliasi";
 import * as PN from "./pantau";
 import * as SH from "./pos-shift";
+import * as PY from "./proyek";
 
 type Args = Record<string, unknown>;
 type Port = (k: Konteks, a: Args) => Promise<unknown>;
@@ -53,6 +54,8 @@ export const REGISTRI: Record<string, Port> = {
   hapus_titipan_masuk: (k, a) => T.hapusTitipanMasuk(k, a as never),
   setujui_laporan_mitra: (k, a) => L.setujuiLaporanMitra(k, a as never),
   // M2
+  bayar_belanja_proyek: (k, a) => PY.bayarBelanjaProyek(k, a as never),
+  koreksi_bayar_belanja_proyek: (k, a) => PY.koreksiBayarBelanjaProyek(k, a as never),
   panel_alur_shift_pos: (k) => SH.panelAlurShiftPos(k),
   status_pos_tim: (k, a) => SH.statusPosTim(k, a as never),
   riwayat_alur_shift_pos: (k, a) => SH.riwayatAlurShiftPos(k, a as never),
