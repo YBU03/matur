@@ -58,7 +58,7 @@ export function petaTipe(col, terindeks) {
 export function petaDefault(def, mysqlType) {
   if (def == null) return [null, null];
   const d = def.trim();
-  if (/^now\(\)$|^CURRENT_TIMESTAMP$/i.test(d)) return [mysqlType.startsWith("DATETIME") ? "CURRENT_TIMESTAMP(6)" : null, mysqlType.startsWith("DATETIME") ? null : `default ${d} diisi aplikasi`];
+  if (/^now\(\)$|^clock_timestamp\(\)$|^CURRENT_TIMESTAMP$/i.test(d)) return [mysqlType.startsWith("DATETIME") ? "CURRENT_TIMESTAMP(6)" : null, mysqlType.startsWith("DATETIME") ? null : `default ${d} diisi aplikasi`];
   if (/^gen_random_uuid\(\)$|^extensions\.uuid_generate_v4\(\)$/.test(d)) return ["(uuid())", null];
   if (/^(true|false)$/.test(d)) return [d.toUpperCase(), null];
   if (/^-?\d+(\.\d+)?$/.test(d)) return [d, null];

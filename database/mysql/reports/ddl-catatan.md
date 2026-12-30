@@ -1,6 +1,6 @@
 # Catatan konversi DDL (otomatis)
 
-Setiap butir di bawah adalah bagian PostgreSQL yang tidak bisa diterjemahkan 1:1 ke MySQL dan harus ditangani service backend atau keputusan manual. Total 307 butir.
+Setiap butir di bawah adalah bagian PostgreSQL yang tidak bisa diterjemahkan 1:1 ke MySQL dan harus ditangani service backend atau keputusan manual. Total 299 butir.
 
 - `arsip_operasional_internal__batch`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
 - `arsip_operasional_internal__snapshot.tabel`: teks terindeks dibatasi 255 karakter (perlu cek panjang data saat gladi)
@@ -43,16 +43,12 @@ Setiap butir di bawah adalah bagian PostgreSQL yang tidak bisa diterjemahkan 1:1
 - `matur_internal__pos_pindah`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
 - `matur_internal__pos_reset`: indeks pos_reset_sesi_id_idx (btree (sesi_id) WHERE (selesai_at IS NULL)) → KEUNIKAN WAJIB dijaga service backend
 - `matur_internal__pos_reset`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
-- `matur_internal__pos_testing.diubah_at`: default `clock_timestamp()` tidak diterjemahkan → wajib diisi oleh service backend
 - `matur_internal__pos_testing`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
 - `penjualan_internal__permintaan`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
 - `pos_kas_internal__aturan_shift`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
-- `pos_kas_internal__pin_percobaan.sejak`: default `clock_timestamp()` tidak diterjemahkan → wajib diisi oleh service backend
 - `pos_kas_internal__pin_percobaan`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
 - `pos_kas_internal__presentasi`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
-- `pos_kas_internal__riwayat_lanjut.diizinkan_at`: default `clock_timestamp()` tidak diterjemahkan → wajib diisi oleh service backend
 - `pos_kas_internal__riwayat_lanjut`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
-- `pos_kas_internal__shift_baru.mulai_at`: default `clock_timestamp()` tidak diterjemahkan → wajib diisi oleh service backend
 - `pos_kas_internal__shift_baru`: indeks shift_baru_aktif (btree (sesi_id) WHERE (selesai_at IS NULL)) → KEUNIKAN WAJIB dijaga service backend
 - `pos_kas_internal__shift_baru`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
 - `pos_kas_internal__shift_unlock`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
@@ -80,7 +76,6 @@ Setiap butir di bawah adalah bagian PostgreSQL yang tidak bisa diterjemahkan 1:1
 - `barang_titipan.nama`: teks terindeks dibatasi 255 karakter (perlu cek panjang data saat gladi)
 - `barang_titipan`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
 - `belanja_bahan_outlet`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
-- `belanja_proyek.updated_at`: default `clock_timestamp()` tidak diterjemahkan → wajib diisi oleh service backend
 - `belanja_proyek`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
 - `belanja_proyek_bayar`: indeks belanja_bayar_koreksi_oleh (btree (dibatalkan_oleh) WHERE (dibatalkan_oleh IS NOT NULL)) → indeks penuh/fungsional dipertimbangkan saat uji beban
 - `belanja_proyek_bayar`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
@@ -105,7 +100,6 @@ Setiap butir di bawah adalah bagian PostgreSQL yang tidak bisa diterjemahkan 1:1
 - `dokumen_proyek.diunggah_oleh`: default `auth.uid()` tidak diterjemahkan → wajib diisi oleh service backend
 - `dokumen_proyek`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
 - `draft_opname_outlet.pengguna_id`: default `auth.uid()` tidak diterjemahkan → wajib diisi oleh service backend
-- `draft_opname_outlet.updated_at`: default `clock_timestamp()` tidak diterjemahkan → wajib diisi oleh service backend
 - `draft_opname_outlet`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
 - `foto_progres.diunggah_oleh`: default `auth.uid()` tidak diterjemahkan → wajib diisi oleh service backend
 - `foto_progres`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
@@ -187,7 +181,6 @@ Setiap butir di bawah adalah bagian PostgreSQL yang tidak bisa diterjemahkan 1:1
 - `notifikasi`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
 - `opname.dibuat_oleh`: default `auth.uid()` tidak diterjemahkan → wajib diisi oleh service backend
 - `opname`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
-- `opname_gudang.created_at`: default `clock_timestamp()` tidak diterjemahkan → wajib diisi oleh service backend
 - `opname_gudang`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
 - `otorisasi.oleh`: default `auth.uid()` tidak diterjemahkan → wajib diisi oleh service backend
 - `otorisasi`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
@@ -264,7 +257,6 @@ Setiap butir di bawah adalah bagian PostgreSQL yang tidak bisa diterjemahkan 1:1
 - `stok`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
 - `struk_outlet`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
 - `supplier`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
-- `support_outlet.updated_at`: default `clock_timestamp()` tidak diterjemahkan → wajib diisi oleh service backend
 - `support_outlet`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)
 - `titipan_masuk.dibuat_oleh`: default `auth.uid()` tidak diterjemahkan → wajib diisi oleh service backend
 - `titipan_masuk`: RLS aktif → otorisasi pindah ke service backend (M1, uji negatif lintas outlet)

@@ -240,7 +240,7 @@ CREATE TABLE IF NOT EXISTS `matur_internal__pos_reset` (
 CREATE TABLE IF NOT EXISTS `matur_internal__pos_testing` (
   `outlet_id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   `aktif` BOOLEAN NOT NULL DEFAULT FALSE,
-  `diubah_at` DATETIME(6) NOT NULL,
+  `diubah_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   `diubah_oleh` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin,
   PRIMARY KEY (`outlet_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
@@ -266,7 +266,7 @@ CREATE TABLE IF NOT EXISTS `pos_kas_internal__aturan_shift` (
 CREATE TABLE IF NOT EXISTS `pos_kas_internal__pin_percobaan` (
   `perangkat_id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   `jumlah` INT NOT NULL DEFAULT 0,
-  `sejak` DATETIME(6) NOT NULL,
+  `sejak` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   PRIMARY KEY (`perangkat_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
@@ -286,7 +286,7 @@ CREATE TABLE IF NOT EXISTS `pos_kas_internal__riwayat_lanjut` (
   `id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT (uuid()),
   `sesi_id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   `ditutup_at` DATETIME(6) NOT NULL,
-  `diizinkan_at` DATETIME(6) NOT NULL,
+  `diizinkan_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   `admin_id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   `nama_admin` LONGTEXT NOT NULL,
   `alasan` LONGTEXT NOT NULL,
@@ -302,7 +302,7 @@ CREATE TABLE IF NOT EXISTS `pos_kas_internal__shift_baru` (
   `pic_id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   `nama` LONGTEXT NOT NULL,
   `label` LONGTEXT NOT NULL,
-  `mulai_at` DATETIME(6) NOT NULL,
+  `mulai_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   `selesai_at` DATETIME(6),
   `awal` BIGINT NOT NULL,
   `aktual` BIGINT,
@@ -563,7 +563,7 @@ CREATE TABLE IF NOT EXISTS `belanja_proyek` (
   `dibuat_oleh` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   `nama_pencatat` LONGTEXT NOT NULL,
   `created_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  `updated_at` DATETIME(6) NOT NULL,
+  `updated_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   `batal_at` DATETIME(6),
   `alasan_batal` LONGTEXT,
   `permintaan_awal` JSON NOT NULL,
@@ -743,7 +743,7 @@ CREATE TABLE IF NOT EXISTS `draft_opname_outlet` (
   `scope` LONGTEXT NOT NULL,
   `versi` BIGINT NOT NULL,
   `data` JSON NOT NULL,
-  `updated_at` DATETIME(6) NOT NULL,
+  `updated_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   CONSTRAINT `draft_opname_outlet_draft_opname_outlet_data_check` CHECK ((JSON_TYPE(`data`) = 'OBJECT') AND (LENGTH(CAST(`data` AS CHAR)) <= 500000)),
   PRIMARY KEY (`id`),
   CONSTRAINT `draft_opname_outlet_draft_opname_outlet_scope_check` CHECK ((CHAR_LENGTH(`scope`) >= 1) AND (CHAR_LENGTH(`scope`) <= 180)),
@@ -1317,7 +1317,7 @@ CREATE TABLE IF NOT EXISTS `opname_gudang` (
   `versi` INT NOT NULL DEFAULT 0,
   `dibuat_oleh` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   `nama_petugas` LONGTEXT NOT NULL,
-  `created_at` DATETIME(6) NOT NULL,
+  `created_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   `final_at` DATETIME(6),
   PRIMARY KEY (`id`),
   UNIQUE KEY `opname_gudang_request_id_key` (`request_id`),
@@ -2098,7 +2098,7 @@ CREATE TABLE IF NOT EXISTS `support_outlet` (
   `aktif` BOOLEAN NOT NULL DEFAULT TRUE,
   `urutan` INT NOT NULL DEFAULT 0,
   `created_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  `updated_at` DATETIME(6) NOT NULL,
+  `updated_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   `deleted_at` DATETIME(6),
   CONSTRAINT `support_outlet_support_outlet_bagian_check` CHECK ((CHAR_LENGTH(TRIM(`bagian`)) >= 1) AND (CHAR_LENGTH(TRIM(`bagian`)) <= 80)),
   CONSTRAINT `support_outlet_support_outlet_nama_check` CHECK ((CHAR_LENGTH(TRIM(`nama`)) >= 1) AND (CHAR_LENGTH(TRIM(`nama`)) <= 120)),
