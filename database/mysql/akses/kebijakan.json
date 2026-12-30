@@ -1,0 +1,2502 @@
+{
+  "arsip_operasional_internal__batch": {
+    "rls": true,
+    "kebijakan": []
+  },
+  "arsip_operasional_internal__snapshot": {
+    "rls": true,
+    "kebijakan": []
+  },
+  "bni_internal__batas": {
+    "rls": true,
+    "kebijakan": []
+  },
+  "bni_internal__konfigurasi": {
+    "rls": true,
+    "kebijakan": []
+  },
+  "bni_internal__notifikasi": {
+    "rls": true,
+    "kebijakan": []
+  },
+  "bni_internal__outlet": {
+    "rls": true,
+    "kebijakan": []
+  },
+  "bni_internal__snap_client": {
+    "rls": true,
+    "kebijakan": []
+  },
+  "bni_internal__snap_inbox": {
+    "rls": true,
+    "kebijakan": []
+  },
+  "gudang_internal__hpp_kiriman": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "snapshot_privat",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "false",
+        "check": "false",
+        "asli_using": "false",
+        "asli_check": "false"
+      }
+    ]
+  },
+  "laporan_lanjut_internal__perintah": {
+    "rls": true,
+    "kebijakan": []
+  },
+  "matur_internal__absen_request": {
+    "rls": true,
+    "kebijakan": []
+  },
+  "matur_internal__pos_hadir_riwayat": {
+    "rls": true,
+    "kebijakan": []
+  },
+  "matur_internal__pos_izin": {
+    "rls": true,
+    "kebijakan": []
+  },
+  "matur_internal__pos_login_gagal": {
+    "rls": true,
+    "kebijakan": []
+  },
+  "matur_internal__pos_outlet_akses": {
+    "rls": true,
+    "kebijakan": []
+  },
+  "matur_internal__pos_pending": {
+    "rls": true,
+    "kebijakan": []
+  },
+  "matur_internal__pos_perangkat_rahasia": {
+    "rls": true,
+    "kebijakan": []
+  },
+  "matur_internal__pos_pin": {
+    "rls": true,
+    "kebijakan": []
+  },
+  "matur_internal__pos_pin_gagal": {
+    "rls": true,
+    "kebijakan": []
+  },
+  "matur_internal__pos_pindah": {
+    "rls": true,
+    "kebijakan": []
+  },
+  "matur_internal__pos_reset": {
+    "rls": true,
+    "kebijakan": []
+  },
+  "matur_internal__pos_testing": {
+    "rls": true,
+    "kebijakan": []
+  },
+  "penjualan_internal__permintaan": {
+    "rls": true,
+    "kebijakan": []
+  },
+  "pos_kas_internal__aturan_shift": {
+    "rls": true,
+    "kebijakan": []
+  },
+  "pos_kas_internal__pin_percobaan": {
+    "rls": true,
+    "kebijakan": []
+  },
+  "pos_kas_internal__presentasi": {
+    "rls": true,
+    "kebijakan": []
+  },
+  "pos_kas_internal__riwayat_lanjut": {
+    "rls": true,
+    "kebijakan": []
+  },
+  "pos_kas_internal__shift_baru": {
+    "rls": true,
+    "kebijakan": []
+  },
+  "pos_kas_internal__shift_unlock": {
+    "rls": true,
+    "kebijakan": []
+  },
+  "promo_internal__pelunasan": {
+    "rls": true,
+    "kebijakan": []
+  },
+  "promo_internal__pesanan": {
+    "rls": true,
+    "kebijakan": []
+  },
+  "promo_internal__promo": {
+    "rls": true,
+    "kebijakan": []
+  },
+  "promo_internal__tagihan": {
+    "rls": true,
+    "kebijakan": []
+  },
+  "proyek_internal__status_rab_otomatis": {
+    "rls": true,
+    "kebijakan": []
+  },
+  "absensi": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "((pengguna_id = @uid) OR (EXISTS (SELECT 1 FROM penugasan t_1 JOIN pengguna u_1 ON u_1.id = t_1.pengguna_id AND u_1.status = 'aktif' WHERE t_1.pengguna_id = @uid AND t_1.peran IN ('owner','hrd')) OR EXISTS (SELECT 1 FROM penugasan t_1 JOIN pengguna u_1 ON u_1.id = t_1.pengguna_id AND u_1.status = 'aktif' WHERE t_1.pengguna_id = @uid AND t_1.outlet_id = (absensi.outlet_id) AND (t_1.peran IN ('spv')))))",
+        "check": null,
+        "asli_using": "((pengguna_id = auth.uid()) OR kelola_sdm(outlet_id))",
+        "asli_check": null
+      }
+    ]
+  },
+  "alokasi_setoran": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS ( SELECT 1\n   FROM setoran_omzet s\n  WHERE (s.id = alokasi_setoran.setoran_id)))",
+        "check": null,
+        "asli_using": "(EXISTS ( SELECT 1\n   FROM setoran_omzet s\n  WHERE (s.id = alokasi_setoran.setoran_id)))",
+        "asli_check": null
+      }
+    ]
+  },
+  "area": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca_area",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "true",
+        "check": null,
+        "asli_using": "true",
+        "asli_check": null
+      }
+    ]
+  },
+  "bahan": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "true",
+        "check": null,
+        "asli_using": "true",
+        "asli_check": null
+      },
+      {
+        "nama": "kelola",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_2 JOIN pengguna u_2 ON u_2.id = t_2.pengguna_id AND u_2.status = 'aktif' WHERE t_2.pengguna_id = @uid AND t_2.peran IN ('owner','admin_pusat','admin_gudang'))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_3 JOIN pengguna u_3 ON u_3.id = t_3.pengguna_id AND u_3.status = 'aktif' WHERE t_3.pengguna_id = @uid AND t_3.peran IN ('owner','admin_pusat','admin_gudang'))",
+        "asli_using": "punya_peran('{owner,admin_pusat,admin_gudang}'::peran[])",
+        "asli_check": "punya_peran('{owner,admin_pusat,admin_gudang}'::peran[])"
+      },
+      {
+        "nama": "marketing_batas_master",
+        "cmd": "SELECT",
+        "permissive": false,
+        "using": "(NOT EXISTS (SELECT 1 FROM penugasan t_4 JOIN pengguna u_4 ON u_4.id = t_4.pengguna_id AND u_4.status = 'aktif' WHERE t_4.pengguna_id = @uid AND t_4.peran IN ('marketing')) OR EXISTS (SELECT 1 FROM penugasan t_4 JOIN pengguna u_4 ON u_4.id = t_4.pengguna_id AND u_4.status = 'aktif' WHERE t_4.pengguna_id = @uid AND t_4.peran IN ('owner','admin_pusat','finance','hrd','admin_gudang','manajer_area','spv','kasir','barista','tablet','mitra','pic')))",
+        "check": null,
+        "asli_using": "marketing_internal.boleh_master_biaya()",
+        "asli_check": null
+      }
+    ]
+  },
+  "barang_titipan": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "true",
+        "check": null,
+        "asli_using": "true",
+        "asli_check": null
+      },
+      {
+        "nama": "marketing_batas_master",
+        "cmd": "SELECT",
+        "permissive": false,
+        "using": "(NOT EXISTS (SELECT 1 FROM penugasan t_5 JOIN pengguna u_5 ON u_5.id = t_5.pengguna_id AND u_5.status = 'aktif' WHERE t_5.pengguna_id = @uid AND t_5.peran IN ('marketing')) OR EXISTS (SELECT 1 FROM penugasan t_5 JOIN pengguna u_5 ON u_5.id = t_5.pengguna_id AND u_5.status = 'aktif' WHERE t_5.pengguna_id = @uid AND t_5.peran IN ('owner','admin_pusat','finance','hrd','admin_gudang','manajer_area','spv','kasir','barista','tablet','mitra','pic')))",
+        "check": null,
+        "asli_using": "marketing_internal.boleh_master_biaya()",
+        "asli_check": null
+      }
+    ]
+  },
+  "belanja_bahan_outlet": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS (SELECT 1 FROM penugasan t_6 JOIN pengguna u_6 ON u_6.id = t_6.pengguna_id AND u_6.status = 'aktif' WHERE t_6.pengguna_id = @uid AND t_6.peran IN ('owner','admin_pusat','finance','admin_gudang')) OR EXISTS (SELECT 1 FROM penugasan t_7 JOIN pengguna u_7 ON u_7.id = t_7.pengguna_id AND u_7.status = 'aktif' WHERE t_7.pengguna_id = @uid AND t_7.outlet_id = (belanja_bahan_outlet.outlet_id) AND (t_7.peran IN ('kasir','barista','spv') OR t_7.peran = 'tablet')))",
+        "check": null,
+        "asli_using": "(punya_peran('{owner,admin_pusat,finance,admin_gudang}'::peran[]) OR peran_di_outlet(outlet_id, '{kasir,barista,spv}'::peran[]))",
+        "asli_check": null
+      }
+    ]
+  },
+  "belanja_proyek": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS (SELECT 1 FROM penugasan t_8 JOIN pengguna u_8 ON u_8.id = t_8.pengguna_id AND u_8.status = 'aktif' WHERE t_8.pengguna_id = @uid AND t_8.peran IN ('owner','admin_pusat')) OR EXISTS (SELECT 1 FROM penugasan t_8 JOIN pengguna u_8 ON u_8.id = t_8.pengguna_id AND u_8.status = 'aktif' LEFT JOIN outlet x_8 ON x_8.id = ((SELECT outlet_id FROM proyek WHERE id = (belanja_proyek.proyek_id))) WHERE t_8.pengguna_id = @uid AND (t_8.outlet_id = ((SELECT outlet_id FROM proyek WHERE id = (belanja_proyek.proyek_id))) OR (t_8.outlet_id IS NULL AND t_8.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_8.peran = 'manajer_area' AND t_8.area_id = x_8.area_id))))",
+        "check": null,
+        "asli_using": "boleh_proyek(proyek_id)",
+        "asli_check": null
+      }
+    ]
+  },
+  "belanja_proyek_bayar": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS ( SELECT 1\n   FROM belanja_proyek b\n  WHERE (b.id = belanja_proyek_bayar.belanja_id)))",
+        "check": null,
+        "asli_using": "(EXISTS ( SELECT 1\n   FROM belanja_proyek b\n  WHERE (b.id = belanja_proyek_bayar.belanja_id)))",
+        "asli_check": null
+      }
+    ]
+  },
+  "belanja_proyek_item": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS ( SELECT 1\n   FROM belanja_proyek b\n  WHERE (b.id = belanja_proyek_item.belanja_id)))",
+        "check": null,
+        "asli_using": "(EXISTS ( SELECT 1\n   FROM belanja_proyek b\n  WHERE (b.id = belanja_proyek_item.belanja_id)))",
+        "asli_check": null
+      }
+    ]
+  },
+  "biaya_gudang": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "( SELECT EXISTS (SELECT 1 FROM penugasan t_9 JOIN pengguna u_9 ON u_9.id = t_9.pengguna_id AND u_9.status = 'aktif' WHERE t_9.pengguna_id = @uid AND (t_9.peran IN ('owner','admin_pusat','admin_gudang') OR t_9.peran = 'finance')) AS boleh)",
+        "check": null,
+        "asli_using": "( SELECT gudang_internal.boleh() AS boleh)",
+        "asli_check": null
+      }
+    ]
+  },
+  "biaya_outlet": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS (SELECT 1 FROM penugasan t_10 JOIN pengguna u_10 ON u_10.id = t_10.pengguna_id AND u_10.status = 'aktif' WHERE t_10.pengguna_id = @uid AND t_10.peran IN ('owner','admin_pusat','finance')) OR EXISTS (SELECT 1 FROM penugasan t_11 JOIN pengguna u_11 ON u_11.id = t_11.pengguna_id AND u_11.status = 'aktif' LEFT JOIN outlet x_11 ON x_11.id = (biaya_outlet.outlet_id) WHERE t_11.pengguna_id = @uid AND (t_11.outlet_id = (biaya_outlet.outlet_id) OR (t_11.outlet_id IS NULL AND t_11.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_11.peran = 'manajer_area' AND t_11.area_id = x_11.area_id))))",
+        "check": null,
+        "asli_using": "(punya_peran('{owner,admin_pusat,finance}'::peran[]) OR boleh_outlet(outlet_id))",
+        "asli_check": null
+      },
+      {
+        "nama": "catat_kasir",
+        "cmd": "INSERT",
+        "permissive": true,
+        "using": null,
+        "check": "(EXISTS (SELECT 1 FROM penugasan t_12 JOIN pengguna u_12 ON u_12.id = t_12.pengguna_id AND u_12.status = 'aktif' WHERE t_12.pengguna_id = @uid AND t_12.outlet_id = (biaya_outlet.outlet_id) AND (t_12.peran IN ('kasir','barista','spv') OR t_12.peran = 'tablet')) AND (dibuat_oleh = @uid))",
+        "asli_using": null,
+        "asli_check": "(peran_di_outlet(outlet_id, '{kasir,barista,spv}'::peran[]) AND (dibuat_oleh = auth.uid()))"
+      },
+      {
+        "nama": "kelola_pusat",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_13 JOIN pengguna u_13 ON u_13.id = t_13.pengguna_id AND u_13.status = 'aktif' WHERE t_13.pengguna_id = @uid AND t_13.peran IN ('owner','admin_pusat','finance'))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_14 JOIN pengguna u_14 ON u_14.id = t_14.pengguna_id AND u_14.status = 'aktif' WHERE t_14.pengguna_id = @uid AND t_14.peran IN ('owner','admin_pusat','finance'))",
+        "asli_using": "punya_peran('{owner,admin_pusat,finance}'::peran[])",
+        "asli_check": "punya_peran('{owner,admin_pusat,finance}'::peran[])"
+      },
+      {
+        "nama": "kelola_spv",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_15 JOIN pengguna u_15 ON u_15.id = t_15.pengguna_id AND u_15.status = 'aktif' WHERE t_15.pengguna_id = @uid AND t_15.outlet_id = (biaya_outlet.outlet_id) AND (t_15.peran IN ('spv')))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_16 JOIN pengguna u_16 ON u_16.id = t_16.pengguna_id AND u_16.status = 'aktif' WHERE t_16.pengguna_id = @uid AND t_16.outlet_id = (biaya_outlet.outlet_id) AND (t_16.peran IN ('spv')))",
+        "asli_using": "peran_di_outlet(outlet_id, '{spv}'::peran[])",
+        "asli_check": "peran_di_outlet(outlet_id, '{spv}'::peran[])"
+      },
+      {
+        "nama": "ubah_kasir",
+        "cmd": "UPDATE",
+        "permissive": true,
+        "using": "((dibuat_oleh = @uid) AND (created_at > (UTC_TIMESTAMP(6) - INTERVAL 2 DAY)))",
+        "check": "((dibuat_oleh = @uid) AND EXISTS (SELECT 1 FROM penugasan t_18 JOIN pengguna u_18 ON u_18.id = t_18.pengguna_id AND u_18.status = 'aktif' WHERE t_18.pengguna_id = @uid AND t_18.outlet_id = (biaya_outlet.outlet_id) AND (t_18.peran IN ('kasir','barista','spv') OR t_18.peran = 'tablet')))",
+        "asli_using": "((dibuat_oleh = auth.uid()) AND (created_at > (now() - '2 days'::interval)))",
+        "asli_check": "((dibuat_oleh = auth.uid()) AND peran_di_outlet(outlet_id, '{kasir,barista,spv}'::peran[]))"
+      }
+    ]
+  },
+  "brand": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "brand_add",
+        "cmd": "INSERT",
+        "permissive": true,
+        "using": null,
+        "check": "( SELECT EXISTS (SELECT 1 FROM penugasan t_19 JOIN pengguna u_19 ON u_19.id = t_19.pengguna_id AND u_19.status = 'aktif' WHERE t_19.pengguna_id = @uid AND t_19.peran IN ('owner','admin_pusat')) AS punya_peran)",
+        "asli_using": null,
+        "asli_check": "( SELECT punya_peran('{owner,admin_pusat}'::peran[]) AS punya_peran)"
+      },
+      {
+        "nama": "brand_edit",
+        "cmd": "UPDATE",
+        "permissive": true,
+        "using": "( SELECT EXISTS (SELECT 1 FROM penugasan t_20 JOIN pengguna u_20 ON u_20.id = t_20.pengguna_id AND u_20.status = 'aktif' WHERE t_20.pengguna_id = @uid AND t_20.peran IN ('owner','admin_pusat')) AS punya_peran)",
+        "check": "( SELECT EXISTS (SELECT 1 FROM penugasan t_21 JOIN pengguna u_21 ON u_21.id = t_21.pengguna_id AND u_21.status = 'aktif' WHERE t_21.pengguna_id = @uid AND t_21.peran IN ('owner','admin_pusat')) AS punya_peran)",
+        "asli_using": "( SELECT punya_peran('{owner,admin_pusat}'::peran[]) AS punya_peran)",
+        "asli_check": "( SELECT punya_peran('{owner,admin_pusat}'::peran[]) AS punya_peran)"
+      },
+      {
+        "nama": "brand_read",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(@uid IS NOT NULL)",
+        "check": null,
+        "asli_using": "(( SELECT auth.uid() AS uid) IS NOT NULL)",
+        "asli_check": null
+      }
+    ]
+  },
+  "catatan_proyek": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS (SELECT 1 FROM penugasan t_22 JOIN pengguna u_22 ON u_22.id = t_22.pengguna_id AND u_22.status = 'aktif' WHERE t_22.pengguna_id = @uid AND t_22.peran IN ('owner','admin_pusat')) OR EXISTS (SELECT 1 FROM penugasan t_22 JOIN pengguna u_22 ON u_22.id = t_22.pengguna_id AND u_22.status = 'aktif' LEFT JOIN outlet x_22 ON x_22.id = ((SELECT outlet_id FROM proyek WHERE id = (catatan_proyek.proyek_id))) WHERE t_22.pengguna_id = @uid AND (t_22.outlet_id = ((SELECT outlet_id FROM proyek WHERE id = (catatan_proyek.proyek_id))) OR (t_22.outlet_id IS NULL AND t_22.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_22.peran = 'manajer_area' AND t_22.area_id = x_22.area_id))))",
+        "check": null,
+        "asli_using": "boleh_proyek(proyek_id)",
+        "asli_check": null
+      },
+      {
+        "nama": "kelola",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_23 JOIN pengguna u_23 ON u_23.id = t_23.pengguna_id AND u_23.status = 'aktif' WHERE t_23.pengguna_id = @uid AND t_23.peran IN ('owner','admin_pusat'))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_24 JOIN pengguna u_24 ON u_24.id = t_24.pengguna_id AND u_24.status = 'aktif' WHERE t_24.pengguna_id = @uid AND t_24.peran IN ('owner','admin_pusat'))",
+        "asli_using": "admin_proyek()",
+        "asli_check": "admin_proyek()"
+      }
+    ]
+  },
+  "checklist_proyek": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS (SELECT 1 FROM penugasan t_25 JOIN pengguna u_25 ON u_25.id = t_25.pengguna_id AND u_25.status = 'aktif' WHERE t_25.pengguna_id = @uid AND t_25.peran IN ('owner','admin_pusat')) OR EXISTS (SELECT 1 FROM penugasan t_25 JOIN pengguna u_25 ON u_25.id = t_25.pengguna_id AND u_25.status = 'aktif' LEFT JOIN outlet x_25 ON x_25.id = ((SELECT outlet_id FROM proyek WHERE id = (checklist_proyek.proyek_id))) WHERE t_25.pengguna_id = @uid AND (t_25.outlet_id = ((SELECT outlet_id FROM proyek WHERE id = (checklist_proyek.proyek_id))) OR (t_25.outlet_id IS NULL AND t_25.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_25.peran = 'manajer_area' AND t_25.area_id = x_25.area_id))))",
+        "check": null,
+        "asli_using": "boleh_proyek(proyek_id)",
+        "asli_check": null
+      },
+      {
+        "nama": "kelola",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_26 JOIN pengguna u_26 ON u_26.id = t_26.pengguna_id AND u_26.status = 'aktif' WHERE t_26.pengguna_id = @uid AND t_26.peran IN ('owner','admin_pusat'))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_27 JOIN pengguna u_27 ON u_27.id = t_27.pengguna_id AND u_27.status = 'aktif' WHERE t_27.pengguna_id = @uid AND t_27.peran IN ('owner','admin_pusat'))",
+        "asli_using": "admin_proyek()",
+        "asli_check": "admin_proyek()"
+      }
+    ]
+  },
+  "desain_proyek": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS (SELECT 1 FROM penugasan t_28 JOIN pengguna u_28 ON u_28.id = t_28.pengguna_id AND u_28.status = 'aktif' WHERE t_28.pengguna_id = @uid AND t_28.peran IN ('owner','admin_pusat')) OR EXISTS (SELECT 1 FROM penugasan t_30 JOIN pengguna u_30 ON u_30.id = t_30.pengguna_id AND u_30.status = 'aktif' LEFT JOIN outlet x_30 ON x_30.id = ((SELECT outlet_id FROM proyek WHERE desain_proyek.id = (desain_proyek.proyek_id))) WHERE t_30.pengguna_id = @uid AND (t_30.outlet_id = ((SELECT outlet_id FROM proyek WHERE desain_proyek.id = (desain_proyek.proyek_id))) OR (t_30.outlet_id IS NULL AND t_30.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_30.peran = 'manajer_area' AND t_30.area_id = x_30.area_id))))",
+        "check": null,
+        "asli_using": "(admin_proyek() OR boleh_outlet(proyek_outlet(proyek_id)))",
+        "asli_check": null
+      },
+      {
+        "nama": "kelola",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_31 JOIN pengguna u_31 ON u_31.id = t_31.pengguna_id AND u_31.status = 'aktif' WHERE t_31.pengguna_id = @uid AND t_31.peran IN ('owner','admin_pusat'))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_32 JOIN pengguna u_32 ON u_32.id = t_32.pengguna_id AND u_32.status = 'aktif' WHERE t_32.pengguna_id = @uid AND t_32.peran IN ('owner','admin_pusat'))",
+        "asli_using": "admin_proyek()",
+        "asli_check": "admin_proyek()"
+      }
+    ]
+  },
+  "dokumen_kiriman_gudang": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS ( SELECT 1\n   FROM kiriman k\n  WHERE (k.id = dokumen_kiriman_gudang.kiriman_id)))",
+        "check": null,
+        "asli_using": "(EXISTS ( SELECT 1\n   FROM kiriman k\n  WHERE (k.id = dokumen_kiriman_gudang.kiriman_id)))",
+        "asli_check": null
+      }
+    ]
+  },
+  "dokumen_kiriman_revisi": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "( SELECT EXISTS (SELECT 1 FROM penugasan t_33 JOIN pengguna u_33 ON u_33.id = t_33.pengguna_id AND u_33.status = 'aktif' WHERE t_33.pengguna_id = @uid AND (t_33.peran IN ('owner','admin_pusat','admin_gudang'))) AS boleh)",
+        "check": null,
+        "asli_using": "( SELECT gudang_internal.boleh(true) AS boleh)",
+        "asli_check": null
+      }
+    ]
+  },
+  "dokumen_proyek": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS (SELECT 1 FROM penugasan t_34 JOIN pengguna u_34 ON u_34.id = t_34.pengguna_id AND u_34.status = 'aktif' WHERE t_34.pengguna_id = @uid AND t_34.peran IN ('owner','admin_pusat')) OR EXISTS (SELECT 1 FROM penugasan t_34 JOIN pengguna u_34 ON u_34.id = t_34.pengguna_id AND u_34.status = 'aktif' LEFT JOIN outlet x_34 ON x_34.id = ((SELECT outlet_id FROM proyek WHERE id = (dokumen_proyek.proyek_id))) WHERE t_34.pengguna_id = @uid AND (t_34.outlet_id = ((SELECT outlet_id FROM proyek WHERE id = (dokumen_proyek.proyek_id))) OR (t_34.outlet_id IS NULL AND t_34.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_34.peran = 'manajer_area' AND t_34.area_id = x_34.area_id))))",
+        "check": null,
+        "asli_using": "boleh_proyek(proyek_id)",
+        "asli_check": null
+      },
+      {
+        "nama": "kelola",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_35 JOIN pengguna u_35 ON u_35.id = t_35.pengguna_id AND u_35.status = 'aktif' WHERE t_35.pengguna_id = @uid AND t_35.peran IN ('owner','admin_pusat'))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_36 JOIN pengguna u_36 ON u_36.id = t_36.pengguna_id AND u_36.status = 'aktif' WHERE t_36.pengguna_id = @uid AND t_36.peran IN ('owner','admin_pusat'))",
+        "asli_using": "admin_proyek()",
+        "asli_check": "admin_proyek()"
+      }
+    ]
+  },
+  "draft_opname_outlet": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "draft_so_baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "((pengguna_id = @uid) AND (EXISTS (SELECT 1 FROM penugasan t_37 JOIN pengguna u_37 ON u_37.id = t_37.pengguna_id AND u_37.status = 'aktif' WHERE t_37.pengguna_id = @uid AND t_37.peran IN ('owner','admin_pusat','admin_gudang')) OR EXISTS (SELECT 1 FROM penugasan t_38 JOIN pengguna u_38 ON u_38.id = t_38.pengguna_id AND u_38.status = 'aktif' WHERE t_38.pengguna_id = @uid AND t_38.peran IN ('hrd','finance')) OR EXISTS (SELECT 1 FROM penugasan t_39 JOIN pengguna u_39 ON u_39.id = t_39.pengguna_id AND u_39.status = 'aktif' WHERE t_39.pengguna_id = @uid AND t_39.outlet_id = (draft_opname_outlet.outlet_id) AND (t_39.peran IN ('kasir','barista','spv') OR t_39.peran = 'tablet'))))",
+        "check": null,
+        "asli_using": "((pengguna_id = ( SELECT auth.uid() AS uid)) AND (gudang_pusat() OR punya_peran('{hrd,finance}'::peran[]) OR peran_di_outlet(outlet_id, '{kasir,barista,spv}'::peran[])))",
+        "asli_check": null
+      },
+      {
+        "nama": "draft_so_tambah",
+        "cmd": "INSERT",
+        "permissive": true,
+        "using": null,
+        "check": "((pengguna_id = @uid) AND (EXISTS (SELECT 1 FROM penugasan t_40 JOIN pengguna u_40 ON u_40.id = t_40.pengguna_id AND u_40.status = 'aktif' WHERE t_40.pengguna_id = @uid AND t_40.peran IN ('owner','admin_pusat','admin_gudang')) OR EXISTS (SELECT 1 FROM penugasan t_41 JOIN pengguna u_41 ON u_41.id = t_41.pengguna_id AND u_41.status = 'aktif' WHERE t_41.pengguna_id = @uid AND t_41.peran IN ('hrd','finance')) OR EXISTS (SELECT 1 FROM penugasan t_42 JOIN pengguna u_42 ON u_42.id = t_42.pengguna_id AND u_42.status = 'aktif' WHERE t_42.pengguna_id = @uid AND t_42.outlet_id = (draft_opname_outlet.outlet_id) AND (t_42.peran IN ('kasir','barista','spv') OR t_42.peran = 'tablet'))))",
+        "asli_using": null,
+        "asli_check": "((pengguna_id = ( SELECT auth.uid() AS uid)) AND (gudang_pusat() OR punya_peran('{hrd,finance}'::peran[]) OR peran_di_outlet(outlet_id, '{kasir,barista,spv}'::peran[])))"
+      },
+      {
+        "nama": "draft_so_ubah",
+        "cmd": "UPDATE",
+        "permissive": true,
+        "using": "((pengguna_id = @uid) AND (EXISTS (SELECT 1 FROM penugasan t_43 JOIN pengguna u_43 ON u_43.id = t_43.pengguna_id AND u_43.status = 'aktif' WHERE t_43.pengguna_id = @uid AND t_43.peran IN ('owner','admin_pusat','admin_gudang')) OR EXISTS (SELECT 1 FROM penugasan t_44 JOIN pengguna u_44 ON u_44.id = t_44.pengguna_id AND u_44.status = 'aktif' WHERE t_44.pengguna_id = @uid AND t_44.peran IN ('hrd','finance')) OR EXISTS (SELECT 1 FROM penugasan t_45 JOIN pengguna u_45 ON u_45.id = t_45.pengguna_id AND u_45.status = 'aktif' WHERE t_45.pengguna_id = @uid AND t_45.outlet_id = (draft_opname_outlet.outlet_id) AND (t_45.peran IN ('kasir','barista','spv') OR t_45.peran = 'tablet'))))",
+        "check": "((pengguna_id = @uid) AND (EXISTS (SELECT 1 FROM penugasan t_46 JOIN pengguna u_46 ON u_46.id = t_46.pengguna_id AND u_46.status = 'aktif' WHERE t_46.pengguna_id = @uid AND t_46.peran IN ('owner','admin_pusat','admin_gudang')) OR EXISTS (SELECT 1 FROM penugasan t_47 JOIN pengguna u_47 ON u_47.id = t_47.pengguna_id AND u_47.status = 'aktif' WHERE t_47.pengguna_id = @uid AND t_47.peran IN ('hrd','finance')) OR EXISTS (SELECT 1 FROM penugasan t_48 JOIN pengguna u_48 ON u_48.id = t_48.pengguna_id AND u_48.status = 'aktif' WHERE t_48.pengguna_id = @uid AND t_48.outlet_id = (draft_opname_outlet.outlet_id) AND (t_48.peran IN ('kasir','barista','spv') OR t_48.peran = 'tablet'))))",
+        "asli_using": "((pengguna_id = ( SELECT auth.uid() AS uid)) AND (gudang_pusat() OR punya_peran('{hrd,finance}'::peran[]) OR peran_di_outlet(outlet_id, '{kasir,barista,spv}'::peran[])))",
+        "asli_check": "((pengguna_id = ( SELECT auth.uid() AS uid)) AND (gudang_pusat() OR punya_peran('{hrd,finance}'::peran[]) OR peran_di_outlet(outlet_id, '{kasir,barista,spv}'::peran[])))"
+      }
+    ]
+  },
+  "foto_progres": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS (SELECT 1 FROM penugasan t_49 JOIN pengguna u_49 ON u_49.id = t_49.pengguna_id AND u_49.status = 'aktif' WHERE t_49.pengguna_id = @uid AND t_49.peran IN ('owner','admin_pusat')) OR (diunggah_oleh = @uid) OR ((status = 'disetujui') AND (EXISTS ( SELECT 1\n   FROM pekerjaan k\n  WHERE ((k.id = foto_progres.pekerjaan_id) AND EXISTS (SELECT 1 FROM penugasan t_51 JOIN pengguna u_51 ON u_51.id = t_51.pengguna_id AND u_51.status = 'aktif' LEFT JOIN outlet x_51 ON x_51.id = ((SELECT outlet_id FROM proyek WHERE foto_progres.id = (k.proyek_id))) WHERE t_51.pengguna_id = @uid AND (t_51.outlet_id = ((SELECT outlet_id FROM proyek WHERE foto_progres.id = (k.proyek_id))) OR (t_51.outlet_id IS NULL AND t_51.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_51.peran = 'manajer_area' AND t_51.area_id = x_51.area_id))))))))",
+        "check": null,
+        "asli_using": "(admin_proyek() OR (diunggah_oleh = auth.uid()) OR ((status = 'disetujui'::text) AND (EXISTS ( SELECT 1\n   FROM pekerjaan k\n  WHERE ((k.id = foto_progres.pekerjaan_id) AND boleh_outlet(proyek_outlet(k.proyek_id)))))))",
+        "asli_check": null
+      }
+    ]
+  },
+  "gaji_staf": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS (SELECT 1 FROM penugasan t_52 JOIN pengguna u_52 ON u_52.id = t_52.pengguna_id AND u_52.status = 'aktif' WHERE t_52.pengguna_id = @uid AND t_52.peran IN ('owner','hrd')) OR EXISTS (SELECT 1 FROM penugasan t_53 JOIN pengguna u_53 ON u_53.id = t_53.pengguna_id AND u_53.status = 'aktif' WHERE t_53.pengguna_id = @uid AND t_53.peran IN ('finance')) OR (pengguna_id = @uid))",
+        "check": null,
+        "asli_using": "(kelola_gaji() OR punya_peran('{finance}'::peran[]) OR (pengguna_id = auth.uid()))",
+        "asli_check": null
+      },
+      {
+        "nama": "kelola",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_54 JOIN pengguna u_54 ON u_54.id = t_54.pengguna_id AND u_54.status = 'aktif' WHERE t_54.pengguna_id = @uid AND t_54.peran IN ('owner','hrd'))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_55 JOIN pengguna u_55 ON u_55.id = t_55.pengguna_id AND u_55.status = 'aktif' WHERE t_55.pengguna_id = @uid AND t_55.peran IN ('owner','hrd'))",
+        "asli_using": "kelola_gaji()",
+        "asli_check": "kelola_gaji()"
+      }
+    ]
+  },
+  "hpp_menu": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_56 JOIN pengguna u_56 ON u_56.id = t_56.pengguna_id AND u_56.status = 'aktif' WHERE t_56.pengguna_id = @uid AND t_56.peran IN ('owner','admin_pusat','admin_gudang','finance'))",
+        "check": null,
+        "asli_using": "punya_peran('{owner,admin_pusat,admin_gudang,finance}'::peran[])",
+        "asli_check": null
+      },
+      {
+        "nama": "kelola",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_57 JOIN pengguna u_57 ON u_57.id = t_57.pengguna_id AND u_57.status = 'aktif' WHERE t_57.pengguna_id = @uid AND t_57.peran IN ('owner','admin_pusat','admin_gudang'))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_58 JOIN pengguna u_58 ON u_58.id = t_58.pengguna_id AND u_58.status = 'aktif' WHERE t_58.pengguna_id = @uid AND t_58.peran IN ('owner','admin_pusat','admin_gudang'))",
+        "asli_using": "punya_peran('{owner,admin_pusat,admin_gudang}'::peran[])",
+        "asli_check": "punya_peran('{owner,admin_pusat,admin_gudang}'::peran[])"
+      },
+      {
+        "nama": "kelola_hrd",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_59 JOIN pengguna u_59 ON u_59.id = t_59.pengguna_id AND u_59.status = 'aktif' WHERE t_59.pengguna_id = @uid AND t_59.peran IN ('hrd'))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_60 JOIN pengguna u_60 ON u_60.id = t_60.pengguna_id AND u_60.status = 'aktif' WHERE t_60.pengguna_id = @uid AND t_60.peran IN ('hrd'))",
+        "asli_using": "punya_peran('{hrd}'::peran[])",
+        "asli_check": "punya_peran('{hrd}'::peran[])"
+      }
+    ]
+  },
+  "invoice_penyesuaian_gudang": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS ( SELECT 1\n   FROM kiriman k\n  WHERE (k.id = invoice_penyesuaian_gudang.kiriman_id)))",
+        "check": null,
+        "asli_using": "(EXISTS ( SELECT 1\n   FROM kiriman k\n  WHERE (k.id = invoice_penyesuaian_gudang.kiriman_id)))",
+        "asli_check": null
+      }
+    ]
+  },
+  "isi_titipan": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "true",
+        "check": null,
+        "asli_using": "true",
+        "asli_check": null
+      },
+      {
+        "nama": "marketing_batas_master",
+        "cmd": "SELECT",
+        "permissive": false,
+        "using": "(NOT EXISTS (SELECT 1 FROM penugasan t_61 JOIN pengguna u_61 ON u_61.id = t_61.pengguna_id AND u_61.status = 'aktif' WHERE t_61.pengguna_id = @uid AND t_61.peran IN ('marketing')) OR EXISTS (SELECT 1 FROM penugasan t_61 JOIN pengguna u_61 ON u_61.id = t_61.pengguna_id AND u_61.status = 'aktif' WHERE t_61.pengguna_id = @uid AND t_61.peran IN ('owner','admin_pusat','finance','hrd','admin_gudang','manajer_area','spv','kasir','barista','tablet','mitra','pic')))",
+        "check": null,
+        "asli_using": "marketing_internal.boleh_master_biaya()",
+        "asli_check": null
+      }
+    ]
+  },
+  "item_kiriman": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS ( SELECT 1\n   FROM kiriman k\n  WHERE (k.id = item_kiriman.kiriman_id)))",
+        "check": null,
+        "asli_using": "(EXISTS ( SELECT 1\n   FROM kiriman k\n  WHERE (k.id = item_kiriman.kiriman_id)))",
+        "asli_check": null
+      },
+      {
+        "nama": "kelola_draft",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "(EXISTS (SELECT 1 FROM penugasan t_62 JOIN pengguna u_62 ON u_62.id = t_62.pengguna_id AND u_62.status = 'aktif' WHERE t_62.pengguna_id = @uid AND t_62.peran IN ('owner','admin_pusat','admin_gudang')) AND (EXISTS ( SELECT 1\n   FROM kiriman k\n  WHERE ((k.id = item_kiriman.kiriman_id) AND (k.status = 'draft')))))",
+        "check": "(EXISTS (SELECT 1 FROM penugasan t_63 JOIN pengguna u_63 ON u_63.id = t_63.pengguna_id AND u_63.status = 'aktif' WHERE t_63.pengguna_id = @uid AND t_63.peran IN ('owner','admin_pusat','admin_gudang')) AND (EXISTS ( SELECT 1\n   FROM kiriman k\n  WHERE ((k.id = item_kiriman.kiriman_id) AND (k.status = 'draft')))))",
+        "asli_using": "(gudang_pusat() AND (EXISTS ( SELECT 1\n   FROM kiriman k\n  WHERE ((k.id = item_kiriman.kiriman_id) AND (k.status = 'draft'::text)))))",
+        "asli_check": "(gudang_pusat() AND (EXISTS ( SELECT 1\n   FROM kiriman k\n  WHERE ((k.id = item_kiriman.kiriman_id) AND (k.status = 'draft'::text)))))"
+      }
+    ]
+  },
+  "item_opname": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS ( SELECT 1\n   FROM opname o\n  WHERE (o.id = item_opname.opname_id)))",
+        "check": null,
+        "asli_using": "(EXISTS ( SELECT 1\n   FROM opname o\n  WHERE (o.id = item_opname.opname_id)))",
+        "asli_check": null
+      }
+    ]
+  },
+  "item_opname_gudang": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "( SELECT EXISTS (SELECT 1 FROM penugasan t_64 JOIN pengguna u_64 ON u_64.id = t_64.pengguna_id AND u_64.status = 'aktif' WHERE t_64.pengguna_id = @uid AND (t_64.peran IN ('owner','admin_pusat','admin_gudang') OR t_64.peran = 'finance')) AS boleh)",
+        "check": null,
+        "asli_using": "( SELECT gudang_internal.boleh() AS boleh)",
+        "asli_check": null
+      }
+    ]
+  },
+  "item_pembelian": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS (SELECT 1 FROM penugasan t_65 JOIN pengguna u_65 ON u_65.id = t_65.pengguna_id AND u_65.status = 'aktif' WHERE t_65.pengguna_id = @uid AND t_65.peran IN ('owner','admin_pusat','admin_gudang')) OR EXISTS (SELECT 1 FROM penugasan t_66 JOIN pengguna u_66 ON u_66.id = t_66.pengguna_id AND u_66.status = 'aktif' WHERE t_66.pengguna_id = @uid AND t_66.peran IN ('finance')))",
+        "check": null,
+        "asli_using": "(gudang_pusat() OR punya_peran('{finance}'::peran[]))",
+        "asli_check": null
+      },
+      {
+        "nama": "kelola",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_67 JOIN pengguna u_67 ON u_67.id = t_67.pengguna_id AND u_67.status = 'aktif' WHERE t_67.pengguna_id = @uid AND t_67.peran IN ('owner','admin_pusat','admin_gudang'))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_68 JOIN pengguna u_68 ON u_68.id = t_68.pengguna_id AND u_68.status = 'aktif' WHERE t_68.pengguna_id = @uid AND t_68.peran IN ('owner','admin_pusat','admin_gudang'))",
+        "asli_using": "gudang_pusat()",
+        "asli_check": "gudang_pusat()"
+      }
+    ]
+  },
+  "item_rab": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS (SELECT 1 FROM penugasan t_69 JOIN pengguna u_69 ON u_69.id = t_69.pengguna_id AND u_69.status = 'aktif' WHERE t_69.pengguna_id = @uid AND t_69.peran IN ('owner','admin_pusat')) OR EXISTS (SELECT 1 FROM penugasan t_71 JOIN pengguna u_71 ON u_71.id = t_71.pengguna_id AND u_71.status = 'aktif' LEFT JOIN outlet x_71 ON x_71.id = ((SELECT outlet_id FROM proyek WHERE item_rab.id = (item_rab.proyek_id))) WHERE t_71.pengguna_id = @uid AND (t_71.outlet_id = ((SELECT outlet_id FROM proyek WHERE item_rab.id = (item_rab.proyek_id))) OR (t_71.outlet_id IS NULL AND t_71.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_71.peran = 'manajer_area' AND t_71.area_id = x_71.area_id))))",
+        "check": null,
+        "asli_using": "(admin_proyek() OR boleh_outlet(proyek_outlet(proyek_id)))",
+        "asli_check": null
+      },
+      {
+        "nama": "kelola",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_72 JOIN pengguna u_72 ON u_72.id = t_72.pengguna_id AND u_72.status = 'aktif' WHERE t_72.pengguna_id = @uid AND t_72.peran IN ('owner','admin_pusat'))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_73 JOIN pengguna u_73 ON u_73.id = t_73.pengguna_id AND u_73.status = 'aktif' WHERE t_73.pengguna_id = @uid AND t_73.peran IN ('owner','admin_pusat'))",
+        "asli_using": "admin_proyek()",
+        "asli_check": "admin_proyek()"
+      }
+    ]
+  },
+  "item_transaksi": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS ( SELECT 1\n   FROM transaksi t\n  WHERE ((t.id = item_transaksi.transaksi_id) AND EXISTS (SELECT 1 FROM penugasan t_74 JOIN pengguna u_74 ON u_74.id = t_74.pengguna_id AND u_74.status = 'aktif' LEFT JOIN outlet x_74 ON x_74.id = (t.outlet_id) WHERE t_74.pengguna_id = @uid AND (t_74.outlet_id = (t.outlet_id) OR (t_74.outlet_id IS NULL AND t_74.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_74.peran = 'manajer_area' AND t_74.area_id = x_74.area_id))))))",
+        "check": null,
+        "asli_using": "(EXISTS ( SELECT 1\n   FROM transaksi t\n  WHERE ((t.id = item_transaksi.transaksi_id) AND boleh_outlet(t.outlet_id))))",
+        "asli_check": null
+      }
+    ]
+  },
+  "jadwal_proyek": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS (SELECT 1 FROM penugasan t_75 JOIN pengguna u_75 ON u_75.id = t_75.pengguna_id AND u_75.status = 'aktif' WHERE t_75.pengguna_id = @uid AND t_75.peran IN ('owner','admin_pusat')) OR EXISTS (SELECT 1 FROM penugasan t_75 JOIN pengguna u_75 ON u_75.id = t_75.pengguna_id AND u_75.status = 'aktif' LEFT JOIN outlet x_75 ON x_75.id = ((SELECT outlet_id FROM proyek WHERE id = (jadwal_proyek.proyek_id))) WHERE t_75.pengguna_id = @uid AND (t_75.outlet_id = ((SELECT outlet_id FROM proyek WHERE id = (jadwal_proyek.proyek_id))) OR (t_75.outlet_id IS NULL AND t_75.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_75.peran = 'manajer_area' AND t_75.area_id = x_75.area_id))))",
+        "check": null,
+        "asli_using": "boleh_proyek(proyek_id)",
+        "asli_check": null
+      },
+      {
+        "nama": "kelola",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_76 JOIN pengguna u_76 ON u_76.id = t_76.pengguna_id AND u_76.status = 'aktif' WHERE t_76.pengguna_id = @uid AND t_76.peran IN ('owner','admin_pusat'))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_77 JOIN pengguna u_77 ON u_77.id = t_77.pengguna_id AND u_77.status = 'aktif' WHERE t_77.pengguna_id = @uid AND t_77.peran IN ('owner','admin_pusat'))",
+        "asli_using": "admin_proyek()",
+        "asli_check": "admin_proyek()"
+      }
+    ]
+  },
+  "jadwal_shift": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "((EXISTS (SELECT 1 FROM penugasan t_78 JOIN pengguna u_78 ON u_78.id = t_78.pengguna_id AND u_78.status = 'aktif' WHERE t_78.pengguna_id = @uid AND t_78.peran IN ('owner','hrd')) OR EXISTS (SELECT 1 FROM penugasan t_78 JOIN pengguna u_78 ON u_78.id = t_78.pengguna_id AND u_78.status = 'aktif' WHERE t_78.pengguna_id = @uid AND t_78.outlet_id = (jadwal_shift.outlet_id) AND (t_78.peran IN ('spv')))) OR ((status = 'terbit') AND EXISTS (SELECT 1 FROM penugasan t_79 JOIN pengguna u_79 ON u_79.id = t_79.pengguna_id AND u_79.status = 'aktif' LEFT JOIN outlet x_79 ON x_79.id = (jadwal_shift.outlet_id) WHERE t_79.pengguna_id = @uid AND (t_79.outlet_id = (jadwal_shift.outlet_id) OR (t_79.outlet_id IS NULL AND t_79.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_79.peran = 'manajer_area' AND t_79.area_id = x_79.area_id)))))",
+        "check": null,
+        "asli_using": "(kelola_sdm(outlet_id) OR ((status = 'terbit'::text) AND boleh_outlet(outlet_id)))",
+        "asli_check": null
+      },
+      {
+        "nama": "kelola",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "(EXISTS (SELECT 1 FROM penugasan t_80 JOIN pengguna u_80 ON u_80.id = t_80.pengguna_id AND u_80.status = 'aktif' WHERE t_80.pengguna_id = @uid AND t_80.peran IN ('owner','hrd')) OR EXISTS (SELECT 1 FROM penugasan t_80 JOIN pengguna u_80 ON u_80.id = t_80.pengguna_id AND u_80.status = 'aktif' WHERE t_80.pengguna_id = @uid AND t_80.outlet_id = (jadwal_shift.outlet_id) AND (t_80.peran IN ('spv'))))",
+        "check": "(EXISTS (SELECT 1 FROM penugasan t_81 JOIN pengguna u_81 ON u_81.id = t_81.pengguna_id AND u_81.status = 'aktif' WHERE t_81.pengguna_id = @uid AND t_81.peran IN ('owner','hrd')) OR EXISTS (SELECT 1 FROM penugasan t_81 JOIN pengguna u_81 ON u_81.id = t_81.pengguna_id AND u_81.status = 'aktif' WHERE t_81.pengguna_id = @uid AND t_81.outlet_id = (jadwal_shift.outlet_id) AND (t_81.peran IN ('spv'))))",
+        "asli_using": "kelola_sdm(outlet_id)",
+        "asli_check": "kelola_sdm(outlet_id)"
+      }
+    ]
+  },
+  "karyawan": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS (SELECT 1 FROM penugasan t_82 JOIN pengguna u_82 ON u_82.id = t_82.pengguna_id AND u_82.status = 'aktif' WHERE t_82.pengguna_id = @uid AND t_82.peran IN ('owner','hrd','admin_pusat','finance')) OR EXISTS (SELECT 1 FROM penugasan t_83 JOIN pengguna u_83 ON u_83.id = t_83.pengguna_id AND u_83.status = 'aktif' LEFT JOIN outlet x_83 ON x_83.id = (karyawan.outlet_id) WHERE t_83.pengguna_id = @uid AND (t_83.outlet_id = (karyawan.outlet_id) OR (t_83.outlet_id IS NULL AND t_83.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_83.peran = 'manajer_area' AND t_83.area_id = x_83.area_id))) OR (pengguna_id = @uid))",
+        "check": null,
+        "asli_using": "(punya_peran('{owner,hrd,admin_pusat,finance}'::peran[]) OR boleh_outlet(outlet_id) OR (pengguna_id = auth.uid()))",
+        "asli_check": null
+      },
+      {
+        "nama": "kelola",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_84 JOIN pengguna u_84 ON u_84.id = t_84.pengguna_id AND u_84.status = 'aktif' WHERE t_84.pengguna_id = @uid AND t_84.peran IN ('owner','hrd'))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_85 JOIN pengguna u_85 ON u_85.id = t_85.pengguna_id AND u_85.status = 'aktif' WHERE t_85.pengguna_id = @uid AND t_85.peran IN ('owner','hrd'))",
+        "asli_using": "punya_peran('{owner,hrd}'::peran[])",
+        "asli_check": "punya_peran('{owner,hrd}'::peran[])"
+      }
+    ]
+  },
+  "kasbon_potongan": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS ( SELECT 1\n   FROM kasbon_staf k\n  WHERE (k.id = kasbon_potongan.kasbon_id)))",
+        "check": null,
+        "asli_using": "(EXISTS ( SELECT 1\n   FROM kasbon_staf k\n  WHERE (k.id = kasbon_potongan.kasbon_id)))",
+        "asli_check": null
+      }
+    ]
+  },
+  "kasbon_staf": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS (SELECT 1 FROM penugasan t_86 JOIN pengguna u_86 ON u_86.id = t_86.pengguna_id AND u_86.status = 'aktif' WHERE t_86.pengguna_id = @uid AND t_86.peran IN ('owner','hrd','finance')) OR (pengguna_id = @uid))",
+        "check": null,
+        "asli_using": "(punya_peran('{owner,hrd,finance}'::peran[]) OR (pengguna_id = ( SELECT auth.uid() AS uid)))",
+        "asli_check": null
+      }
+    ]
+  },
+  "kategori_biaya": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "true",
+        "check": null,
+        "asli_using": "true",
+        "asli_check": null
+      }
+    ]
+  },
+  "kategori_menu": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "true",
+        "check": null,
+        "asli_using": "true",
+        "asli_check": null
+      },
+      {
+        "nama": "kelola",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_87 JOIN pengguna u_87 ON u_87.id = t_87.pengguna_id AND u_87.status = 'aktif' WHERE t_87.pengguna_id = @uid AND t_87.peran IN ('owner','admin_pusat'))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_88 JOIN pengguna u_88 ON u_88.id = t_88.pengguna_id AND u_88.status = 'aktif' WHERE t_88.pengguna_id = @uid AND t_88.peran IN ('owner','admin_pusat'))",
+        "asli_using": "punya_peran('{owner,admin_pusat}'::peran[])",
+        "asli_check": "punya_peran('{owner,admin_pusat}'::peran[])"
+      },
+      {
+        "nama": "kelola_gudang",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_89 JOIN pengguna u_89 ON u_89.id = t_89.pengguna_id AND u_89.status = 'aktif' WHERE t_89.pengguna_id = @uid AND t_89.peran IN ('admin_gudang'))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_90 JOIN pengguna u_90 ON u_90.id = t_90.pengguna_id AND u_90.status = 'aktif' WHERE t_90.pengguna_id = @uid AND t_90.peran IN ('admin_gudang'))",
+        "asli_using": "punya_peran('{admin_gudang}'::peran[])",
+        "asli_check": "punya_peran('{admin_gudang}'::peran[])"
+      },
+      {
+        "nama": "kelola_hrd",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_91 JOIN pengguna u_91 ON u_91.id = t_91.pengguna_id AND u_91.status = 'aktif' WHERE t_91.pengguna_id = @uid AND t_91.peran IN ('hrd'))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_92 JOIN pengguna u_92 ON u_92.id = t_92.pengguna_id AND u_92.status = 'aktif' WHERE t_92.pengguna_id = @uid AND t_92.peran IN ('hrd'))",
+        "asli_using": "punya_peran('{hrd}'::peran[])",
+        "asli_check": "punya_peran('{hrd}'::peran[])"
+      }
+    ]
+  },
+  "kiriman": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS (SELECT 1 FROM penugasan t_93 JOIN pengguna u_93 ON u_93.id = t_93.pengguna_id AND u_93.status = 'aktif' WHERE t_93.pengguna_id = @uid AND t_93.peran IN ('owner','admin_pusat','admin_gudang','finance')) OR EXISTS (SELECT 1 FROM penugasan t_94 JOIN pengguna u_94 ON u_94.id = t_94.pengguna_id AND u_94.status = 'aktif' LEFT JOIN outlet x_94 ON x_94.id = (kiriman.outlet_id) WHERE t_94.pengguna_id = @uid AND (t_94.outlet_id = (kiriman.outlet_id) OR (t_94.outlet_id IS NULL AND t_94.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_94.peran = 'manajer_area' AND t_94.area_id = x_94.area_id))))",
+        "check": null,
+        "asli_using": "(punya_peran('{owner,admin_pusat,admin_gudang,finance}'::peran[]) OR boleh_outlet(outlet_id))",
+        "asli_check": null
+      },
+      {
+        "nama": "tambah",
+        "cmd": "INSERT",
+        "permissive": true,
+        "using": null,
+        "check": "(EXISTS (SELECT 1 FROM penugasan t_95 JOIN pengguna u_95 ON u_95.id = t_95.pengguna_id AND u_95.status = 'aktif' WHERE t_95.pengguna_id = @uid AND t_95.peran IN ('owner','admin_pusat','admin_gudang')) AND (status = 'draft'))",
+        "asli_using": null,
+        "asli_check": "(gudang_pusat() AND (status = 'draft'::text))"
+      },
+      {
+        "nama": "ubah_draft",
+        "cmd": "UPDATE",
+        "permissive": true,
+        "using": "(EXISTS (SELECT 1 FROM penugasan t_96 JOIN pengguna u_96 ON u_96.id = t_96.pengguna_id AND u_96.status = 'aktif' WHERE t_96.pengguna_id = @uid AND t_96.peran IN ('owner','admin_pusat','admin_gudang')) AND (status = 'draft'))",
+        "check": "(EXISTS (SELECT 1 FROM penugasan t_97 JOIN pengguna u_97 ON u_97.id = t_97.pengguna_id AND u_97.status = 'aktif' WHERE t_97.pengguna_id = @uid AND t_97.peran IN ('owner','admin_pusat','admin_gudang')) AND (status IN ('draft', 'batal')))",
+        "asli_using": "(gudang_pusat() AND (status = 'draft'::text))",
+        "asli_check": "(gudang_pusat() AND (status = ANY (ARRAY['draft'::text, 'batal'::text])))"
+      }
+    ]
+  },
+  "komentar_proyek": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS (SELECT 1 FROM penugasan t_98 JOIN pengguna u_98 ON u_98.id = t_98.pengguna_id AND u_98.status = 'aktif' WHERE t_98.pengguna_id = @uid AND t_98.peran IN ('owner','admin_pusat')) OR EXISTS (SELECT 1 FROM penugasan t_98 JOIN pengguna u_98 ON u_98.id = t_98.pengguna_id AND u_98.status = 'aktif' LEFT JOIN outlet x_98 ON x_98.id = ((SELECT outlet_id FROM proyek WHERE id = (komentar_proyek.proyek_id))) WHERE t_98.pengguna_id = @uid AND (t_98.outlet_id = ((SELECT outlet_id FROM proyek WHERE id = (komentar_proyek.proyek_id))) OR (t_98.outlet_id IS NULL AND t_98.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_98.peran = 'manajer_area' AND t_98.area_id = x_98.area_id))))",
+        "check": null,
+        "asli_using": "boleh_proyek(proyek_id)",
+        "asli_check": null
+      },
+      {
+        "nama": "hapus",
+        "cmd": "DELETE",
+        "permissive": true,
+        "using": "((pengguna_id = @uid) OR EXISTS (SELECT 1 FROM penugasan t_99 JOIN pengguna u_99 ON u_99.id = t_99.pengguna_id AND u_99.status = 'aktif' WHERE t_99.pengguna_id = @uid AND t_99.peran IN ('owner','admin_pusat')))",
+        "check": null,
+        "asli_using": "((pengguna_id = auth.uid()) OR admin_proyek())",
+        "asli_check": null
+      },
+      {
+        "nama": "tambah",
+        "cmd": "INSERT",
+        "permissive": true,
+        "using": null,
+        "check": "((EXISTS (SELECT 1 FROM penugasan t_100 JOIN pengguna u_100 ON u_100.id = t_100.pengguna_id AND u_100.status = 'aktif' WHERE t_100.pengguna_id = @uid AND t_100.peran IN ('owner','admin_pusat')) OR EXISTS (SELECT 1 FROM penugasan t_100 JOIN pengguna u_100 ON u_100.id = t_100.pengguna_id AND u_100.status = 'aktif' LEFT JOIN outlet x_100 ON x_100.id = ((SELECT outlet_id FROM proyek WHERE id = (komentar_proyek.proyek_id))) WHERE t_100.pengguna_id = @uid AND (t_100.outlet_id = ((SELECT outlet_id FROM proyek WHERE id = (komentar_proyek.proyek_id))) OR (t_100.outlet_id IS NULL AND t_100.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_100.peran = 'manajer_area' AND t_100.area_id = x_100.area_id)))) AND (pengguna_id = @uid))",
+        "asli_using": null,
+        "asli_check": "(boleh_proyek(proyek_id) AND (pengguna_id = auth.uid()))"
+      }
+    ]
+  },
+  "laporan_bayar": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "bayar_read",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(@uid IS NOT NULL AND EXISTS (SELECT 1 FROM laporan_bulanan lb_101 WHERE lb_101.id = (laporan_bayar.laporan_id) AND lb_101.mode = 'asli' AND lb_101.deleted_at IS NULL AND ((@uid IS NOT NULL AND EXISTS (SELECT 1 FROM penugasan t_101 JOIN pengguna u_101 ON u_101.id = t_101.pengguna_id AND u_101.status = 'aktif' WHERE t_101.pengguna_id = @uid AND t_101.peran IN ('owner','admin_pusat','finance'))) OR (EXISTS (SELECT 1 FROM penugasan t_101 JOIN pengguna u_101 ON u_101.id = t_101.pengguna_id AND u_101.status = 'aktif' WHERE t_101.pengguna_id = @uid AND t_101.outlet_id = (lb_101.outlet_id) AND (t_101.peran IN ('mitra'))) AND lb_101.mitra_disetujui AND lb_101.mitra_buka_at <= UTC_TIMESTAMP(6)) OR (EXISTS (SELECT 1 FROM penugasan t_101 JOIN pengguna u_101 ON u_101.id = t_101.pengguna_id AND u_101.status = 'aktif' WHERE t_101.pengguna_id = @uid AND t_101.peran IN ('manajer_area')) AND EXISTS (SELECT 1 FROM penugasan t_101 JOIN pengguna u_101 ON u_101.id = t_101.pengguna_id AND u_101.status = 'aktif' LEFT JOIN outlet x_101 ON x_101.id = (lb_101.outlet_id) WHERE t_101.pengguna_id = @uid AND (t_101.outlet_id = (lb_101.outlet_id) OR (t_101.outlet_id IS NULL AND t_101.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_101.peran = 'manajer_area' AND t_101.area_id = x_101.area_id)))))))",
+        "check": null,
+        "asli_using": "laporan_lanjut_internal.boleh(laporan_id)",
+        "asli_check": null
+      }
+    ]
+  },
+  "laporan_bayar_riwayat": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "bayar_riwayat_read",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(@uid IS NOT NULL AND EXISTS (SELECT 1 FROM laporan_bulanan lb_102 WHERE lb_102.id = (laporan_bayar_riwayat.laporan_id) AND lb_102.mode = 'asli' AND lb_102.deleted_at IS NULL AND ((@uid IS NOT NULL AND EXISTS (SELECT 1 FROM penugasan t_102 JOIN pengguna u_102 ON u_102.id = t_102.pengguna_id AND u_102.status = 'aktif' WHERE t_102.pengguna_id = @uid AND t_102.peran IN ('owner','admin_pusat','finance'))) OR (EXISTS (SELECT 1 FROM penugasan t_102 JOIN pengguna u_102 ON u_102.id = t_102.pengguna_id AND u_102.status = 'aktif' WHERE t_102.pengguna_id = @uid AND t_102.outlet_id = (lb_102.outlet_id) AND (t_102.peran IN ('mitra'))) AND lb_102.mitra_disetujui AND lb_102.mitra_buka_at <= UTC_TIMESTAMP(6)) OR (EXISTS (SELECT 1 FROM penugasan t_102 JOIN pengguna u_102 ON u_102.id = t_102.pengguna_id AND u_102.status = 'aktif' WHERE t_102.pengguna_id = @uid AND t_102.peran IN ('manajer_area')) AND EXISTS (SELECT 1 FROM penugasan t_102 JOIN pengguna u_102 ON u_102.id = t_102.pengguna_id AND u_102.status = 'aktif' LEFT JOIN outlet x_102 ON x_102.id = (lb_102.outlet_id) WHERE t_102.pengguna_id = @uid AND (t_102.outlet_id = (lb_102.outlet_id) OR (t_102.outlet_id IS NULL AND t_102.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_102.peran = 'manajer_area' AND t_102.area_id = x_102.area_id)))))))",
+        "check": null,
+        "asli_using": "laporan_lanjut_internal.boleh(laporan_id)",
+        "asli_check": null
+      }
+    ]
+  },
+  "laporan_bulanan": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS (SELECT 1 FROM penugasan t_103 JOIN pengguna u_103 ON u_103.id = t_103.pengguna_id AND u_103.status = 'aktif' WHERE t_103.pengguna_id = @uid AND t_103.peran IN ('owner','admin_pusat','finance')) OR (EXISTS (SELECT 1 FROM penugasan t_104 JOIN pengguna u_104 ON u_104.id = t_104.pengguna_id AND u_104.status = 'aktif' WHERE t_104.pengguna_id = @uid AND t_104.outlet_id = (laporan_bulanan.outlet_id) AND (t_104.peran IN ('mitra'))) AND mitra_disetujui AND (mitra_buka_at <= UTC_TIMESTAMP(6))) OR (EXISTS (SELECT 1 FROM penugasan t_106 JOIN pengguna u_106 ON u_106.id = t_106.pengguna_id AND u_106.status = 'aktif' WHERE t_106.pengguna_id = @uid AND t_106.peran IN ('manajer_area')) AND EXISTS (SELECT 1 FROM penugasan t_107 JOIN pengguna u_107 ON u_107.id = t_107.pengguna_id AND u_107.status = 'aktif' LEFT JOIN outlet x_107 ON x_107.id = (laporan_bulanan.outlet_id) WHERE t_107.pengguna_id = @uid AND (t_107.outlet_id = (laporan_bulanan.outlet_id) OR (t_107.outlet_id IS NULL AND t_107.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_107.peran = 'manajer_area' AND t_107.area_id = x_107.area_id)))))",
+        "check": null,
+        "asli_using": "(punya_peran('{owner,admin_pusat,finance}'::peran[]) OR (peran_di_outlet(outlet_id, '{mitra}'::peran[]) AND mitra_disetujui AND (mitra_buka_at <= now())) OR (punya_peran('{manajer_area}'::peran[]) AND boleh_outlet(outlet_id)))",
+        "asli_check": null
+      },
+      {
+        "nama": "kelola",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_108 JOIN pengguna u_108 ON u_108.id = t_108.pengguna_id AND u_108.status = 'aktif' WHERE t_108.pengguna_id = @uid AND t_108.peran IN ('owner','admin_pusat','finance'))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_109 JOIN pengguna u_109 ON u_109.id = t_109.pengguna_id AND u_109.status = 'aktif' WHERE t_109.pengguna_id = @uid AND t_109.peran IN ('owner','admin_pusat','finance'))",
+        "asli_using": "punya_peran('{owner,admin_pusat,finance}'::peran[])",
+        "asli_check": "punya_peran('{owner,admin_pusat,finance}'::peran[])"
+      }
+    ]
+  },
+  "laporan_internal": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "kelola",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_110 JOIN pengguna u_110 ON u_110.id = t_110.pengguna_id AND u_110.status = 'aktif' WHERE t_110.pengguna_id = @uid AND t_110.peran IN ('owner','admin_pusat','finance'))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_111 JOIN pengguna u_111 ON u_111.id = t_111.pengguna_id AND u_111.status = 'aktif' WHERE t_111.pengguna_id = @uid AND t_111.peran IN ('owner','admin_pusat','finance'))",
+        "asli_using": "punya_peran('{owner,admin_pusat,finance}'::peran[])",
+        "asli_check": "punya_peran('{owner,admin_pusat,finance}'::peran[])"
+      }
+    ]
+  },
+  "laporan_meeting": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "meeting_read",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "((@uid IS NOT NULL AND EXISTS (SELECT 1 FROM laporan_bulanan lb_112 WHERE lb_112.id = (laporan_meeting.laporan_id) AND lb_112.mode = 'asli' AND lb_112.deleted_at IS NULL AND ((@uid IS NOT NULL AND EXISTS (SELECT 1 FROM penugasan t_112 JOIN pengguna u_112 ON u_112.id = t_112.pengguna_id AND u_112.status = 'aktif' WHERE t_112.pengguna_id = @uid AND t_112.peran IN ('owner','admin_pusat','finance'))) OR (EXISTS (SELECT 1 FROM penugasan t_112 JOIN pengguna u_112 ON u_112.id = t_112.pengguna_id AND u_112.status = 'aktif' WHERE t_112.pengguna_id = @uid AND t_112.outlet_id = (lb_112.outlet_id) AND (t_112.peran IN ('mitra'))) AND lb_112.mitra_disetujui AND lb_112.mitra_buka_at <= UTC_TIMESTAMP(6)) OR (EXISTS (SELECT 1 FROM penugasan t_112 JOIN pengguna u_112 ON u_112.id = t_112.pengguna_id AND u_112.status = 'aktif' WHERE t_112.pengguna_id = @uid AND t_112.peran IN ('manajer_area')) AND EXISTS (SELECT 1 FROM penugasan t_112 JOIN pengguna u_112 ON u_112.id = t_112.pengguna_id AND u_112.status = 'aktif' LEFT JOIN outlet x_112 ON x_112.id = (lb_112.outlet_id) WHERE t_112.pengguna_id = @uid AND (t_112.outlet_id = (lb_112.outlet_id) OR (t_112.outlet_id IS NULL AND t_112.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_112.peran = 'manajer_area' AND t_112.area_id = x_112.area_id))))))) AND (( SELECT (@uid IS NOT NULL AND EXISTS (SELECT 1 FROM penugasan t_113 JOIN pengguna u_113 ON u_113.id = t_113.pengguna_id AND u_113.status = 'aktif' WHERE t_113.pengguna_id = @uid AND t_113.peran IN ('owner','admin_pusat','finance'))) AS pusat) OR JSON_CONTAINS(peserta, JSON_QUOTE(@uid))))",
+        "check": null,
+        "asli_using": "(laporan_lanjut_internal.boleh(laporan_id) AND (( SELECT laporan_lanjut_internal.pusat() AS pusat) OR (( SELECT auth.uid() AS uid) = ANY (peserta))))",
+        "asli_check": null
+      }
+    ]
+  },
+  "laporan_meeting_riwayat": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "meeting_history_read",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS ( SELECT 1\n   FROM laporan_meeting m\n  WHERE (m.id = laporan_meeting_riwayat.meeting_id)))",
+        "check": null,
+        "asli_using": "(EXISTS ( SELECT 1\n   FROM laporan_meeting m\n  WHERE (m.id = laporan_meeting_riwayat.meeting_id)))",
+        "asli_check": null
+      }
+    ]
+  },
+  "lembar_bantu_harian": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "lembar_bantu_baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_114 JOIN pengguna u_114 ON u_114.id = t_114.pengguna_id AND u_114.status = 'aktif' LEFT JOIN outlet x_114 ON x_114.id = (lembar_bantu_harian.outlet_id) WHERE t_114.pengguna_id = @uid AND (t_114.outlet_id = (lembar_bantu_harian.outlet_id) OR (t_114.outlet_id IS NULL AND t_114.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_114.peran = 'manajer_area' AND t_114.area_id = x_114.area_id)))",
+        "check": null,
+        "asli_using": "boleh_outlet(outlet_id)",
+        "asli_check": null
+      }
+    ]
+  },
+  "log_aktivitas": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca_log",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_115 JOIN pengguna u_115 ON u_115.id = t_115.pengguna_id AND u_115.status = 'aktif' WHERE t_115.pengguna_id = @uid AND t_115.peran IN ('owner'))",
+        "check": null,
+        "asli_using": "punya_peran('{owner}'::peran[])",
+        "asli_check": null
+      }
+    ]
+  },
+  "menu": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "true",
+        "check": null,
+        "asli_using": "true",
+        "asli_check": null
+      },
+      {
+        "nama": "kelola",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_116 JOIN pengguna u_116 ON u_116.id = t_116.pengguna_id AND u_116.status = 'aktif' WHERE t_116.pengguna_id = @uid AND t_116.peran IN ('owner','admin_pusat'))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_117 JOIN pengguna u_117 ON u_117.id = t_117.pengguna_id AND u_117.status = 'aktif' WHERE t_117.pengguna_id = @uid AND t_117.peran IN ('owner','admin_pusat'))",
+        "asli_using": "punya_peran('{owner,admin_pusat}'::peran[])",
+        "asli_check": "punya_peran('{owner,admin_pusat}'::peran[])"
+      },
+      {
+        "nama": "kelola_gudang",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_118 JOIN pengguna u_118 ON u_118.id = t_118.pengguna_id AND u_118.status = 'aktif' WHERE t_118.pengguna_id = @uid AND t_118.peran IN ('admin_gudang'))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_119 JOIN pengguna u_119 ON u_119.id = t_119.pengguna_id AND u_119.status = 'aktif' WHERE t_119.pengguna_id = @uid AND t_119.peran IN ('admin_gudang'))",
+        "asli_using": "punya_peran('{admin_gudang}'::peran[])",
+        "asli_check": "punya_peran('{admin_gudang}'::peran[])"
+      },
+      {
+        "nama": "kelola_hrd",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_120 JOIN pengguna u_120 ON u_120.id = t_120.pengguna_id AND u_120.status = 'aktif' WHERE t_120.pengguna_id = @uid AND t_120.peran IN ('hrd'))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_121 JOIN pengguna u_121 ON u_121.id = t_121.pengguna_id AND u_121.status = 'aktif' WHERE t_121.pengguna_id = @uid AND t_121.peran IN ('hrd'))",
+        "asli_using": "punya_peran('{hrd}'::peran[])",
+        "asli_check": "punya_peran('{hrd}'::peran[])"
+      },
+      {
+        "nama": "marketing_batas_master",
+        "cmd": "SELECT",
+        "permissive": false,
+        "using": "(NOT EXISTS (SELECT 1 FROM penugasan t_122 JOIN pengguna u_122 ON u_122.id = t_122.pengguna_id AND u_122.status = 'aktif' WHERE t_122.pengguna_id = @uid AND t_122.peran IN ('marketing')) OR EXISTS (SELECT 1 FROM penugasan t_122 JOIN pengguna u_122 ON u_122.id = t_122.pengguna_id AND u_122.status = 'aktif' WHERE t_122.pengguna_id = @uid AND t_122.peran IN ('owner','admin_pusat','finance','hrd','admin_gudang','manajer_area','spv','kasir','barista','tablet','mitra','pic')))",
+        "check": null,
+        "asli_using": "marketing_internal.boleh_master_biaya()",
+        "asli_check": null
+      }
+    ]
+  },
+  "mitra": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca_mitra",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "((pengguna_id = @uid) OR EXISTS (SELECT 1 FROM penugasan t_123 JOIN pengguna u_123 ON u_123.id = t_123.pengguna_id AND u_123.status = 'aktif' WHERE t_123.pengguna_id = @uid AND t_123.peran IN ('owner','finance','admin_pusat')))",
+        "check": null,
+        "asli_using": "((pengguna_id = auth.uid()) OR punya_peran('{owner,finance,admin_pusat}'::peran[]))",
+        "asli_check": null
+      },
+      {
+        "nama": "kelola_mitra",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_124 JOIN pengguna u_124 ON u_124.id = t_124.pengguna_id AND u_124.status = 'aktif' WHERE t_124.pengguna_id = @uid AND t_124.peran IN ('owner','admin_pusat'))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_125 JOIN pengguna u_125 ON u_125.id = t_125.pengguna_id AND u_125.status = 'aktif' WHERE t_125.pengguna_id = @uid AND t_125.peran IN ('owner','admin_pusat'))",
+        "asli_using": "punya_peran('{owner,admin_pusat}'::peran[])",
+        "asli_check": "punya_peran('{owner,admin_pusat}'::peran[])"
+      }
+    ]
+  },
+  "mutasi_stok": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS (SELECT 1 FROM penugasan t_126 JOIN pengguna u_126 ON u_126.id = t_126.pengguna_id AND u_126.status = 'aktif' WHERE t_126.pengguna_id = @uid AND t_126.peran IN ('owner','admin_pusat','admin_gudang','finance')) OR ((outlet_id IS NOT NULL) AND EXISTS (SELECT 1 FROM penugasan t_127 JOIN pengguna u_127 ON u_127.id = t_127.pengguna_id AND u_127.status = 'aktif' LEFT JOIN outlet x_127 ON x_127.id = (mutasi_stok.outlet_id) WHERE t_127.pengguna_id = @uid AND (t_127.outlet_id = (mutasi_stok.outlet_id) OR (t_127.outlet_id IS NULL AND t_127.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_127.peran = 'manajer_area' AND t_127.area_id = x_127.area_id)))))",
+        "check": null,
+        "asli_using": "(punya_peran('{owner,admin_pusat,admin_gudang,finance}'::peran[]) OR ((outlet_id IS NOT NULL) AND boleh_outlet(outlet_id)))",
+        "asli_check": null
+      }
+    ]
+  },
+  "notif_stok": {
+    "rls": true,
+    "kebijakan": []
+  },
+  "notifikasi": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(pengguna_id = @uid)",
+        "check": null,
+        "asli_using": "(pengguna_id = auth.uid())",
+        "asli_check": null
+      },
+      {
+        "nama": "tandai",
+        "cmd": "UPDATE",
+        "permissive": true,
+        "using": "(pengguna_id = @uid)",
+        "check": "(pengguna_id = @uid)",
+        "asli_using": "(pengguna_id = auth.uid())",
+        "asli_check": "(pengguna_id = auth.uid())"
+      }
+    ]
+  },
+  "opname": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS (SELECT 1 FROM penugasan t_128 JOIN pengguna u_128 ON u_128.id = t_128.pengguna_id AND u_128.status = 'aktif' WHERE t_128.pengguna_id = @uid AND t_128.peran IN ('owner','admin_pusat','admin_gudang','finance')) OR EXISTS (SELECT 1 FROM penugasan t_129 JOIN pengguna u_129 ON u_129.id = t_129.pengguna_id AND u_129.status = 'aktif' LEFT JOIN outlet x_129 ON x_129.id = (opname.outlet_id) WHERE t_129.pengguna_id = @uid AND (t_129.outlet_id = (opname.outlet_id) OR (t_129.outlet_id IS NULL AND t_129.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_129.peran = 'manajer_area' AND t_129.area_id = x_129.area_id))))",
+        "check": null,
+        "asli_using": "(punya_peran('{owner,admin_pusat,admin_gudang,finance}'::peran[]) OR boleh_outlet(outlet_id))",
+        "asli_check": null
+      },
+      {
+        "nama": "baca_hrd",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_130 JOIN pengguna u_130 ON u_130.id = t_130.pengguna_id AND u_130.status = 'aktif' WHERE t_130.pengguna_id = @uid AND t_130.peran IN ('hrd'))",
+        "check": null,
+        "asli_using": "punya_peran('{hrd}'::peran[])",
+        "asli_check": null
+      }
+    ]
+  },
+  "opname_gudang": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "( SELECT EXISTS (SELECT 1 FROM penugasan t_131 JOIN pengguna u_131 ON u_131.id = t_131.pengguna_id AND u_131.status = 'aktif' WHERE t_131.pengguna_id = @uid AND (t_131.peran IN ('owner','admin_pusat','admin_gudang') OR t_131.peran = 'finance')) AS boleh)",
+        "check": null,
+        "asli_using": "( SELECT gudang_internal.boleh() AS boleh)",
+        "asli_check": null
+      }
+    ]
+  },
+  "otorisasi": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_132 JOIN pengguna u_132 ON u_132.id = t_132.pengguna_id AND u_132.status = 'aktif' LEFT JOIN outlet x_132 ON x_132.id = (otorisasi.outlet_id) WHERE t_132.pengguna_id = @uid AND (t_132.outlet_id = (otorisasi.outlet_id) OR (t_132.outlet_id IS NULL AND t_132.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_132.peran = 'manajer_area' AND t_132.area_id = x_132.area_id)))",
+        "check": null,
+        "asli_using": "boleh_outlet(outlet_id)",
+        "asli_check": null
+      }
+    ]
+  },
+  "outlet": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca_outlet",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_133 JOIN pengguna u_133 ON u_133.id = t_133.pengguna_id AND u_133.status = 'aktif' LEFT JOIN outlet x_133 ON x_133.id = (outlet.id) WHERE t_133.pengguna_id = @uid AND (t_133.outlet_id = (outlet.id) OR (t_133.outlet_id IS NULL AND t_133.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_133.peran = 'manajer_area' AND t_133.area_id = x_133.area_id)))",
+        "check": null,
+        "asli_using": "boleh_outlet(id)",
+        "asli_check": null
+      },
+      {
+        "nama": "kelola_outlet",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_134 JOIN pengguna u_134 ON u_134.id = t_134.pengguna_id AND u_134.status = 'aktif' WHERE t_134.pengguna_id = @uid AND t_134.peran IN ('owner','admin_pusat'))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_135 JOIN pengguna u_135 ON u_135.id = t_135.pengguna_id AND u_135.status = 'aktif' WHERE t_135.pengguna_id = @uid AND t_135.peran IN ('owner','admin_pusat'))",
+        "asli_using": "punya_peran('{owner,admin_pusat}'::peran[])",
+        "asli_check": "punya_peran('{owner,admin_pusat}'::peran[])"
+      }
+    ]
+  },
+  "pekerjaan": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS (SELECT 1 FROM penugasan t_136 JOIN pengguna u_136 ON u_136.id = t_136.pengguna_id AND u_136.status = 'aktif' WHERE t_136.pengguna_id = @uid AND t_136.peran IN ('owner','admin_pusat')) OR EXISTS (SELECT 1 FROM penugasan t_138 JOIN pengguna u_138 ON u_138.id = t_138.pengguna_id AND u_138.status = 'aktif' LEFT JOIN outlet x_138 ON x_138.id = ((SELECT outlet_id FROM proyek WHERE pekerjaan.id = (pekerjaan.proyek_id))) WHERE t_138.pengguna_id = @uid AND (t_138.outlet_id = ((SELECT outlet_id FROM proyek WHERE pekerjaan.id = (pekerjaan.proyek_id))) OR (t_138.outlet_id IS NULL AND t_138.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_138.peran = 'manajer_area' AND t_138.area_id = x_138.area_id))))",
+        "check": null,
+        "asli_using": "(admin_proyek() OR boleh_outlet(proyek_outlet(proyek_id)))",
+        "asli_check": null
+      },
+      {
+        "nama": "kelola",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_139 JOIN pengguna u_139 ON u_139.id = t_139.pengguna_id AND u_139.status = 'aktif' WHERE t_139.pengguna_id = @uid AND t_139.peran IN ('owner','admin_pusat'))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_140 JOIN pengguna u_140 ON u_140.id = t_140.pengguna_id AND u_140.status = 'aktif' WHERE t_140.pengguna_id = @uid AND t_140.peran IN ('owner','admin_pusat'))",
+        "asli_using": "admin_proyek()",
+        "asli_check": "admin_proyek()"
+      }
+    ]
+  },
+  "pembayaran": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS ( SELECT 1\n   FROM transaksi t\n  WHERE ((t.id = pembayaran.transaksi_id) AND EXISTS (SELECT 1 FROM penugasan t_141 JOIN pengguna u_141 ON u_141.id = t_141.pengguna_id AND u_141.status = 'aktif' LEFT JOIN outlet x_141 ON x_141.id = (t.outlet_id) WHERE t_141.pengguna_id = @uid AND (t_141.outlet_id = (t.outlet_id) OR (t_141.outlet_id IS NULL AND t_141.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_141.peran = 'manajer_area' AND t_141.area_id = x_141.area_id))))))",
+        "check": null,
+        "asli_using": "(EXISTS ( SELECT 1\n   FROM transaksi t\n  WHERE ((t.id = pembayaran.transaksi_id) AND boleh_outlet(t.outlet_id))))",
+        "asli_check": null
+      }
+    ]
+  },
+  "pembelian": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS (SELECT 1 FROM penugasan t_142 JOIN pengguna u_142 ON u_142.id = t_142.pengguna_id AND u_142.status = 'aktif' WHERE t_142.pengguna_id = @uid AND t_142.peran IN ('owner','admin_pusat','admin_gudang')) OR EXISTS (SELECT 1 FROM penugasan t_143 JOIN pengguna u_143 ON u_143.id = t_143.pengguna_id AND u_143.status = 'aktif' WHERE t_143.pengguna_id = @uid AND t_143.peran IN ('finance')))",
+        "check": null,
+        "asli_using": "(gudang_pusat() OR punya_peran('{finance}'::peran[]))",
+        "asli_check": null
+      },
+      {
+        "nama": "kelola",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_144 JOIN pengguna u_144 ON u_144.id = t_144.pengguna_id AND u_144.status = 'aktif' WHERE t_144.pengguna_id = @uid AND t_144.peran IN ('owner','admin_pusat','admin_gudang'))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_145 JOIN pengguna u_145 ON u_145.id = t_145.pengguna_id AND u_145.status = 'aktif' WHERE t_145.pengguna_id = @uid AND t_145.peran IN ('owner','admin_pusat','admin_gudang'))",
+        "asli_using": "gudang_pusat()",
+        "asli_check": "gudang_pusat()"
+      }
+    ]
+  },
+  "penerimaan_kiriman": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(@uid IS NOT NULL AND (EXISTS (SELECT 1 FROM penugasan t_146 JOIN pengguna u_146 ON u_146.id = t_146.pengguna_id AND u_146.status = 'aktif' WHERE t_146.pengguna_id = @uid AND t_146.peran IN ('owner','admin_pusat','admin_gudang','finance')) OR EXISTS (SELECT 1 FROM penugasan t_146 JOIN pengguna u_146 ON u_146.id = t_146.pengguna_id AND u_146.status = 'aktif' WHERE t_146.pengguna_id = @uid AND t_146.outlet_id = (penerimaan_kiriman.outlet_id) AND (t_146.peran IN ('kasir','barista','spv') OR t_146.peran = 'tablet'))))",
+        "check": null,
+        "asli_using": "operasional_boleh(outlet_id, 'kiriman'::text)",
+        "asli_check": null
+      }
+    ]
+  },
+  "pengajuan_izin": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "((pengguna_id = @uid) OR (EXISTS (SELECT 1 FROM penugasan t_147 JOIN pengguna u_147 ON u_147.id = t_147.pengguna_id AND u_147.status = 'aktif' WHERE t_147.pengguna_id = @uid AND t_147.peran IN ('owner','hrd')) OR EXISTS (SELECT 1 FROM penugasan t_147 JOIN pengguna u_147 ON u_147.id = t_147.pengguna_id AND u_147.status = 'aktif' WHERE t_147.pengguna_id = @uid AND t_147.outlet_id = (pengajuan_izin.outlet_id) AND (t_147.peran IN ('spv')))))",
+        "check": null,
+        "asli_using": "((pengguna_id = auth.uid()) OR kelola_sdm(outlet_id))",
+        "asli_check": null
+      }
+    ]
+  },
+  "pengaturan_dokumen_gudang": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS ( SELECT 1\n   FROM pengguna\n  WHERE ((pengguna.id = @uid) AND (pengguna.status = 'aktif'))))",
+        "check": null,
+        "asli_using": "(EXISTS ( SELECT 1\n   FROM pengguna\n  WHERE ((pengguna.id = ( SELECT auth.uid() AS uid)) AND (pengguna.status = 'aktif'::text))))",
+        "asli_check": null
+      }
+    ]
+  },
+  "pengaturan_gudang": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS ( SELECT 1\n   FROM pengguna\n  WHERE ((pengguna.id = @uid) AND (pengguna.status = 'aktif'))))",
+        "check": null,
+        "asli_using": "(EXISTS ( SELECT 1\n   FROM pengguna\n  WHERE ((pengguna.id = ( SELECT auth.uid() AS uid)) AND (pengguna.status = 'aktif'::text))))",
+        "asli_check": null
+      }
+    ]
+  },
+  "penggajian": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS (SELECT 1 FROM penugasan t_148 JOIN pengguna u_148 ON u_148.id = t_148.pengguna_id AND u_148.status = 'aktif' WHERE t_148.pengguna_id = @uid AND t_148.peran IN ('owner','hrd')) OR EXISTS (SELECT 1 FROM penugasan t_149 JOIN pengguna u_149 ON u_149.id = t_149.pengguna_id AND u_149.status = 'aktif' WHERE t_149.pengguna_id = @uid AND t_149.peran IN ('finance')) OR ((status = 'final') AND EXISTS (SELECT 1 FROM slip_gaji s_150 WHERE s_150.penggajian_id = (penggajian.id) AND s_150.pengguna_id = @uid)))",
+        "check": null,
+        "asli_using": "(kelola_gaji() OR punya_peran('{finance}'::peran[]) OR ((status = 'final'::text) AND punya_slip(id)))",
+        "asli_check": null
+      },
+      {
+        "nama": "kelola",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_151 JOIN pengguna u_151 ON u_151.id = t_151.pengguna_id AND u_151.status = 'aktif' WHERE t_151.pengguna_id = @uid AND t_151.peran IN ('owner','hrd'))",
+        "check": "(EXISTS (SELECT 1 FROM penugasan t_152 JOIN pengguna u_152 ON u_152.id = t_152.pengguna_id AND u_152.status = 'aktif' WHERE t_152.pengguna_id = @uid AND t_152.peran IN ('owner','hrd')) AND (status = 'draft'))",
+        "asli_using": "kelola_gaji()",
+        "asli_check": "(kelola_gaji() AND (status = 'draft'::text))"
+      }
+    ]
+  },
+  "pengguna": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca_diri",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "((id = @uid) OR EXISTS (SELECT 1 FROM penugasan t_153 JOIN pengguna u_153 ON u_153.id = t_153.pengguna_id AND u_153.status = 'aktif' WHERE t_153.pengguna_id = @uid AND t_153.peran IN ('owner','hrd','admin_pusat')))",
+        "check": null,
+        "asli_using": "((id = auth.uid()) OR punya_peran('{owner,hrd,admin_pusat}'::peran[]))",
+        "asli_check": null
+      },
+      {
+        "nama": "baca_pic",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS ( SELECT 1\n   FROM pekerjaan k\n  WHERE ((k.pic_id = pengguna.id) AND (k.deleted_at IS NULL) AND (EXISTS (SELECT 1 FROM penugasan t_154 JOIN pengguna u_154 ON u_154.id = t_154.pengguna_id AND u_154.status = 'aktif' WHERE t_154.pengguna_id = @uid AND t_154.peran IN ('owner','admin_pusat')) OR EXISTS (SELECT 1 FROM penugasan t_156 JOIN pengguna u_156 ON u_156.id = t_156.pengguna_id AND u_156.status = 'aktif' LEFT JOIN outlet x_156 ON x_156.id = ((SELECT outlet_id FROM proyek WHERE pengguna.id = (k.proyek_id))) WHERE t_156.pengguna_id = @uid AND (t_156.outlet_id = ((SELECT outlet_id FROM proyek WHERE pengguna.id = (k.proyek_id))) OR (t_156.outlet_id IS NULL AND t_156.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_156.peran = 'manajer_area' AND t_156.area_id = x_156.area_id)))))))",
+        "check": null,
+        "asli_using": "(EXISTS ( SELECT 1\n   FROM pekerjaan k\n  WHERE ((k.pic_id = pengguna.id) AND (k.deleted_at IS NULL) AND (admin_proyek() OR boleh_outlet(proyek_outlet(k.proyek_id))))))",
+        "asli_check": null
+      },
+      {
+        "nama": "baca_staf",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS (SELECT 1 FROM penugasan t_157 JOIN pengguna u_157 ON u_157.id = t_157.pengguna_id AND u_157.status = 'aktif' WHERE t_157.pengguna_id = @uid AND t_157.peran IN ('hrd','admin_gudang')) AND ((EXISTS (SELECT 1 FROM penugasan s_158 WHERE s_158.pengguna_id = (pengguna.id) AND s_158.peran IN ('kasir','barista')) AND NOT EXISTS (SELECT 1 FROM penugasan s_158 WHERE s_158.pengguna_id = (pengguna.id) AND s_158.peran NOT IN ('kasir','barista'))) OR ((status = 'menunggu') AND (JSON_UNQUOTE(JSON_EXTRACT(permintaan, '$.jenis')) = 'staf_outlet'))))",
+        "check": null,
+        "asli_using": "(pengelola_staf() AND (staf_outlet(id) OR ((status = 'menunggu'::text) AND ((permintaan ->> 'jenis'::text) = 'staf_outlet'::text))))",
+        "asli_check": null
+      },
+      {
+        "nama": "kelola_pengguna",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_159 JOIN pengguna u_159 ON u_159.id = t_159.pengguna_id AND u_159.status = 'aktif' WHERE t_159.pengguna_id = @uid AND t_159.peran IN ('owner'))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_160 JOIN pengguna u_160 ON u_160.id = t_160.pengguna_id AND u_160.status = 'aktif' WHERE t_160.pengguna_id = @uid AND t_160.peran IN ('owner'))",
+        "asli_using": "punya_peran('{owner}'::peran[])",
+        "asli_check": "punya_peran('{owner}'::peran[])"
+      },
+      {
+        "nama": "ubah_status_pengguna",
+        "cmd": "UPDATE",
+        "permissive": true,
+        "using": "(EXISTS (SELECT 1 FROM penugasan t_161 JOIN pengguna u_161 ON u_161.id = t_161.pengguna_id AND u_161.status = 'aktif' WHERE t_161.pengguna_id = @uid AND t_161.peran IN ('admin_pusat')) AND (NOT (EXISTS ( SELECT 1\n   FROM penugasan t\n  WHERE ((t.pengguna_id = pengguna.id) AND (t.peran = 'owner'))))))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_162 JOIN pengguna u_162 ON u_162.id = t_162.pengguna_id AND u_162.status = 'aktif' WHERE t_162.pengguna_id = @uid AND t_162.peran IN ('admin_pusat'))",
+        "asli_using": "(punya_peran('{admin_pusat}'::peran[]) AND (NOT (EXISTS ( SELECT 1\n   FROM penugasan t\n  WHERE ((t.pengguna_id = pengguna.id) AND (t.peran = 'owner'::peran))))))",
+        "asli_check": "punya_peran('{admin_pusat}'::peran[])"
+      }
+    ]
+  },
+  "pengingat_terkirim": {
+    "rls": true,
+    "kebijakan": []
+  },
+  "penjualan_manual": {
+    "rls": true,
+    "kebijakan": []
+  },
+  "penugasan": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca_penugasan",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "((pengguna_id = @uid) OR EXISTS (SELECT 1 FROM penugasan t_163 JOIN pengguna u_163 ON u_163.id = t_163.pengguna_id AND u_163.status = 'aktif' WHERE t_163.pengguna_id = @uid AND t_163.peran IN ('owner')))",
+        "check": null,
+        "asli_using": "((pengguna_id = auth.uid()) OR punya_peran('{owner}'::peran[]))",
+        "asli_check": null
+      },
+      {
+        "nama": "baca_penugasan_admin",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_164 JOIN pengguna u_164 ON u_164.id = t_164.pengguna_id AND u_164.status = 'aktif' WHERE t_164.pengguna_id = @uid AND t_164.peran IN ('admin_pusat'))",
+        "check": null,
+        "asli_using": "punya_peran('{admin_pusat}'::peran[])",
+        "asli_check": null
+      },
+      {
+        "nama": "baca_staf",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS (SELECT 1 FROM penugasan t_165 JOIN pengguna u_165 ON u_165.id = t_165.pengguna_id AND u_165.status = 'aktif' WHERE t_165.pengguna_id = @uid AND t_165.peran IN ('hrd','admin_gudang')) AND (peran IN ('kasir', 'barista')))",
+        "check": null,
+        "asli_using": "(pengelola_staf() AND (peran = ANY (ARRAY['kasir'::peran, 'barista'::peran])))",
+        "asli_check": null
+      },
+      {
+        "nama": "cabut_staf",
+        "cmd": "DELETE",
+        "permissive": true,
+        "using": "(EXISTS (SELECT 1 FROM penugasan t_166 JOIN pengguna u_166 ON u_166.id = t_166.pengguna_id AND u_166.status = 'aktif' WHERE t_166.pengguna_id = @uid AND t_166.peran IN ('hrd','admin_gudang')) AND (peran IN ('kasir', 'barista')) AND (EXISTS (SELECT 1 FROM penugasan s_167 WHERE s_167.pengguna_id = (penugasan.pengguna_id) AND s_167.peran IN ('kasir','barista')) AND NOT EXISTS (SELECT 1 FROM penugasan s_167 WHERE s_167.pengguna_id = (penugasan.pengguna_id) AND s_167.peran NOT IN ('kasir','barista'))))",
+        "check": null,
+        "asli_using": "(pengelola_staf() AND (peran = ANY (ARRAY['kasir'::peran, 'barista'::peran])) AND staf_outlet(pengguna_id))",
+        "asli_check": null
+      },
+      {
+        "nama": "kelola_penugasan",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_168 JOIN pengguna u_168 ON u_168.id = t_168.pengguna_id AND u_168.status = 'aktif' WHERE t_168.pengguna_id = @uid AND t_168.peran IN ('owner'))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_169 JOIN pengguna u_169 ON u_169.id = t_169.pengguna_id AND u_169.status = 'aktif' WHERE t_169.pengguna_id = @uid AND t_169.peran IN ('owner'))",
+        "asli_using": "punya_peran('{owner}'::peran[])",
+        "asli_check": "punya_peran('{owner}'::peran[])"
+      },
+      {
+        "nama": "marketing_cabut_admin",
+        "cmd": "DELETE",
+        "permissive": true,
+        "using": "(EXISTS (SELECT 1 FROM penugasan t_170 JOIN pengguna u_170 ON u_170.id = t_170.pengguna_id AND u_170.status = 'aktif' WHERE t_170.pengguna_id = @uid AND t_170.peran IN ('admin_pusat')) AND (peran = 'marketing') AND (pengguna_id <> @uid) AND (NOT (EXISTS ( SELECT 1\n   FROM penugasan t\n  WHERE ((t.pengguna_id = penugasan.pengguna_id) AND (t.peran = 'owner'))))))",
+        "check": null,
+        "asli_using": "(punya_peran('{admin_pusat}'::peran[]) AND (peran = 'marketing'::peran) AND (pengguna_id <> auth.uid()) AND (NOT (EXISTS ( SELECT 1\n   FROM penugasan t\n  WHERE ((t.pengguna_id = penugasan.pengguna_id) AND (t.peran = 'owner'::peran))))))",
+        "asli_check": null
+      },
+      {
+        "nama": "marketing_tambah_admin",
+        "cmd": "INSERT",
+        "permissive": true,
+        "using": null,
+        "check": "(EXISTS (SELECT 1 FROM penugasan t_171 JOIN pengguna u_171 ON u_171.id = t_171.pengguna_id AND u_171.status = 'aktif' WHERE t_171.pengguna_id = @uid AND t_171.peran IN ('admin_pusat')) AND (peran = 'marketing') AND (outlet_id IS NULL) AND (pengguna_id <> @uid) AND (NOT (EXISTS ( SELECT 1\n   FROM penugasan t\n  WHERE ((t.pengguna_id = penugasan.pengguna_id) AND (t.peran = 'owner'))))))",
+        "asli_using": null,
+        "asli_check": "(punya_peran('{admin_pusat}'::peran[]) AND (peran = 'marketing'::peran) AND (outlet_id IS NULL) AND (pengguna_id <> auth.uid()) AND (NOT (EXISTS ( SELECT 1\n   FROM penugasan t\n  WHERE ((t.pengguna_id = penugasan.pengguna_id) AND (t.peran = 'owner'::peran))))))"
+      },
+      {
+        "nama": "tambah_staf",
+        "cmd": "INSERT",
+        "permissive": true,
+        "using": null,
+        "check": "(EXISTS (SELECT 1 FROM penugasan t_172 JOIN pengguna u_172 ON u_172.id = t_172.pengguna_id AND u_172.status = 'aktif' WHERE t_172.pengguna_id = @uid AND t_172.peran IN ('hrd','admin_gudang')) AND (peran IN ('kasir', 'barista')) AND (EXISTS (SELECT 1 FROM penugasan s_173 WHERE s_173.pengguna_id = (penugasan.pengguna_id) AND s_173.peran IN ('kasir','barista')) AND NOT EXISTS (SELECT 1 FROM penugasan s_173 WHERE s_173.pengguna_id = (penugasan.pengguna_id) AND s_173.peran NOT IN ('kasir','barista'))))",
+        "asli_using": null,
+        "asli_check": "(pengelola_staf() AND (peran = ANY (ARRAY['kasir'::peran, 'barista'::peran])) AND staf_outlet(pengguna_id))"
+      }
+    ]
+  },
+  "penutupan_bulan": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_174 JOIN pengguna u_174 ON u_174.id = t_174.pengguna_id AND u_174.status = 'aktif' WHERE t_174.pengguna_id = @uid AND t_174.peran IN ('owner','admin_pusat','finance'))",
+        "check": null,
+        "asli_using": "punya_peran('{owner,admin_pusat,finance}'::peran[])",
+        "asli_check": null
+      },
+      {
+        "nama": "kelola",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_175 JOIN pengguna u_175 ON u_175.id = t_175.pengguna_id AND u_175.status = 'aktif' WHERE t_175.pengguna_id = @uid AND t_175.peran IN ('owner','admin_pusat','finance'))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_176 JOIN pengguna u_176 ON u_176.id = t_176.pengguna_id AND u_176.status = 'aktif' WHERE t_176.pengguna_id = @uid AND t_176.peran IN ('owner','admin_pusat','finance'))",
+        "asli_using": "punya_peran('{owner,admin_pusat,finance}'::peran[])",
+        "asli_check": "punya_peran('{owner,admin_pusat,finance}'::peran[])"
+      }
+    ]
+  },
+  "perangkat": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "kelola_perangkat",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_177 JOIN pengguna u_177 ON u_177.id = t_177.pengguna_id AND u_177.status = 'aktif' WHERE t_177.pengguna_id = @uid AND t_177.peran IN ('owner','admin_pusat'))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_178 JOIN pengguna u_178 ON u_178.id = t_178.pengguna_id AND u_178.status = 'aktif' WHERE t_178.pengguna_id = @uid AND t_178.peran IN ('owner','admin_pusat'))",
+        "asli_using": "punya_peran('{owner,admin_pusat}'::peran[])",
+        "asli_check": "punya_peran('{owner,admin_pusat}'::peran[])"
+      }
+    ]
+  },
+  "perjanjian": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca_perjanjian",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS (SELECT 1 FROM penugasan t_179 JOIN pengguna u_179 ON u_179.id = t_179.pengguna_id AND u_179.status = 'aktif' WHERE t_179.pengguna_id = @uid AND t_179.peran IN ('owner','finance','admin_pusat')) OR (mitra_id IN ( SELECT mitra.id\n   FROM mitra\n  WHERE (mitra.pengguna_id = @uid))))",
+        "check": null,
+        "asli_using": "(punya_peran('{owner,finance,admin_pusat}'::peran[]) OR (mitra_id IN ( SELECT mitra.id\n   FROM mitra\n  WHERE (mitra.pengguna_id = auth.uid()))))",
+        "asli_check": null
+      },
+      {
+        "nama": "kelola_perjanjian",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_180 JOIN pengguna u_180 ON u_180.id = t_180.pengguna_id AND u_180.status = 'aktif' WHERE t_180.pengguna_id = @uid AND t_180.peran IN ('owner','admin_pusat','finance'))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_181 JOIN pengguna u_181 ON u_181.id = t_181.pengguna_id AND u_181.status = 'aktif' WHERE t_181.pengguna_id = @uid AND t_181.peran IN ('owner','admin_pusat','finance'))",
+        "asli_using": "punya_peran('{owner,admin_pusat,finance}'::peran[])",
+        "asli_check": "punya_peran('{owner,admin_pusat,finance}'::peran[])"
+      }
+    ]
+  },
+  "permintaan_stok_outlet": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(@uid IS NOT NULL AND ((@uid IS NOT NULL AND EXISTS (SELECT 1 FROM penugasan t_182 JOIN pengguna u_182 ON u_182.id = t_182.pengguna_id AND u_182.status = 'aktif' WHERE t_182.pengguna_id = @uid AND t_182.peran IN ('owner','admin_pusat','admin_gudang'))) OR (EXISTS (SELECT 1 FROM penugasan t_182 JOIN pengguna u_182 ON u_182.id = t_182.pengguna_id AND u_182.status = 'aktif' WHERE t_182.pengguna_id = @uid AND t_182.peran IN ('finance','hrd','spv','manajer_area')) AND EXISTS (SELECT 1 FROM penugasan t_182 JOIN pengguna u_182 ON u_182.id = t_182.pengguna_id AND u_182.status = 'aktif' LEFT JOIN outlet x_182 ON x_182.id = (permintaan_stok_outlet.outlet_id) WHERE t_182.pengguna_id = @uid AND (t_182.outlet_id = (permintaan_stok_outlet.outlet_id) OR (t_182.outlet_id IS NULL AND t_182.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_182.peran = 'manajer_area' AND t_182.area_id = x_182.area_id))))))",
+        "check": null,
+        "asli_using": "stok_outlet_internal.lihat(outlet_id)",
+        "asli_check": null
+      }
+    ]
+  },
+  "perusahaan": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca_perusahaan",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "true",
+        "check": null,
+        "asli_using": "true",
+        "asli_check": null
+      },
+      {
+        "nama": "kelola_perusahaan",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_183 JOIN pengguna u_183 ON u_183.id = t_183.pengguna_id AND u_183.status = 'aktif' WHERE t_183.pengguna_id = @uid AND t_183.peran IN ('owner'))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_184 JOIN pengguna u_184 ON u_184.id = t_184.pengguna_id AND u_184.status = 'aktif' WHERE t_184.pengguna_id = @uid AND t_184.peran IN ('owner'))",
+        "asli_using": "punya_peran('{owner}'::peran[])",
+        "asli_check": "punya_peran('{owner}'::peran[])"
+      }
+    ]
+  },
+  "pesanan_draft": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_185 JOIN pengguna u_185 ON u_185.id = t_185.pengguna_id AND u_185.status = 'aktif' LEFT JOIN outlet x_185 ON x_185.id = (pesanan_draft.outlet_id) WHERE t_185.pengguna_id = @uid AND (t_185.outlet_id = (pesanan_draft.outlet_id) OR (t_185.outlet_id IS NULL AND t_185.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_185.peran = 'manajer_area' AND t_185.area_id = x_185.area_id)))",
+        "check": null,
+        "asli_using": "boleh_outlet(outlet_id)",
+        "asli_check": null
+      },
+      {
+        "nama": "buat",
+        "cmd": "INSERT",
+        "permissive": true,
+        "using": null,
+        "check": "(EXISTS (SELECT 1 FROM penugasan t_186 JOIN pengguna u_186 ON u_186.id = t_186.pengguna_id AND u_186.status = 'aktif' WHERE t_186.pengguna_id = @uid AND t_186.outlet_id = (pesanan_draft.outlet_id) AND (t_186.peran IN ('kasir','spv') OR t_186.peran = 'tablet')) AND (status = 'draft'))",
+        "asli_using": null,
+        "asli_check": "(peran_di_outlet(outlet_id, '{kasir,spv}'::peran[]) AND (status = 'draft'::text))"
+      },
+      {
+        "nama": "ubah",
+        "cmd": "UPDATE",
+        "permissive": true,
+        "using": "(EXISTS (SELECT 1 FROM penugasan t_187 JOIN pengguna u_187 ON u_187.id = t_187.pengguna_id AND u_187.status = 'aktif' WHERE t_187.pengguna_id = @uid AND t_187.outlet_id = (pesanan_draft.outlet_id) AND (t_187.peran IN ('kasir','spv') OR t_187.peran = 'tablet')) AND (status = 'draft'))",
+        "check": null,
+        "asli_using": "(peran_di_outlet(outlet_id, '{kasir,spv}'::peran[]) AND (status = 'draft'::text))",
+        "asli_check": null
+      }
+    ]
+  },
+  "pin_gagal": {
+    "rls": true,
+    "kebijakan": []
+  },
+  "pos_kas_keluar": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS ( SELECT 1\n   FROM sesi_kas s\n  WHERE ((s.id = pos_kas_keluar.sesi_id) AND EXISTS (SELECT 1 FROM penugasan t_188 JOIN pengguna u_188 ON u_188.id = t_188.pengguna_id AND u_188.status = 'aktif' LEFT JOIN outlet x_188 ON x_188.id = (s.outlet_id) WHERE t_188.pengguna_id = @uid AND (t_188.outlet_id = (s.outlet_id) OR (t_188.outlet_id IS NULL AND t_188.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_188.peran = 'manajer_area' AND t_188.area_id = x_188.area_id))))))",
+        "check": null,
+        "asli_using": "(EXISTS ( SELECT 1\n   FROM sesi_kas s\n  WHERE ((s.id = pos_kas_keluar.sesi_id) AND boleh_outlet(s.outlet_id))))",
+        "asli_check": null
+      }
+    ]
+  },
+  "pos_perangkat": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS (SELECT 1 FROM penugasan t_189 JOIN pengguna u_189 ON u_189.id = t_189.pengguna_id AND u_189.status = 'aktif' WHERE t_189.pengguna_id = @uid AND t_189.peran IN ('owner','hrd','admin_gudang')) OR (diminta_oleh = @uid))",
+        "check": null,
+        "asli_using": "(punya_peran('{owner,hrd,admin_gudang}'::peran[]) OR (diminta_oleh = ( SELECT auth.uid() AS uid)))",
+        "asli_check": null
+      }
+    ]
+  },
+  "pos_serah_terima": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS ( SELECT 1\n   FROM ((sesi_kas s\n     JOIN penugasan t ON ((t.pengguna_id = @uid)))\n     JOIN pengguna u ON (((u.id = t.pengguna_id) AND (u.status = 'aktif'))))\n  WHERE ((s.id = pos_serah_terima.sesi_id) AND ((t.peran IN ('owner', 'admin_pusat', 'finance')) OR ((t.peran IN ('hrd', 'admin_gudang')) AND ((t.outlet_id IS NULL) OR (t.outlet_id = s.outlet_id))) OR ((t.outlet_id = s.outlet_id) AND (t.peran IN ('kasir', 'barista', 'spv', 'tablet')))))))",
+        "check": null,
+        "asli_using": "(EXISTS ( SELECT 1\n   FROM ((sesi_kas s\n     JOIN penugasan t ON ((t.pengguna_id = ( SELECT auth.uid() AS uid))))\n     JOIN pengguna u ON (((u.id = t.pengguna_id) AND (u.status = 'aktif'::text))))\n  WHERE ((s.id = pos_serah_terima.sesi_id) AND ((t.peran = ANY (ARRAY['owner'::peran, 'admin_pusat'::peran, 'finance'::peran])) OR ((t.peran = ANY (ARRAY['hrd'::peran, 'admin_gudang'::peran])) AND ((t.outlet_id IS NULL) OR (t.outlet_id = s.outlet_id))) OR ((t.outlet_id = s.outlet_id) AND (t.peran = ANY (ARRAY['kasir'::peran, 'barista'::peran, 'spv'::peran, 'tablet'::peran])))))))",
+        "asli_check": null
+      }
+    ]
+  },
+  "pos_tim_anggota": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS ( SELECT 1\n   FROM sesi_kas s\n  WHERE ((s.id = pos_tim_anggota.sesi_id) AND EXISTS (SELECT 1 FROM penugasan t_190 JOIN pengguna u_190 ON u_190.id = t_190.pengguna_id AND u_190.status = 'aktif' LEFT JOIN outlet x_190 ON x_190.id = (s.outlet_id) WHERE t_190.pengguna_id = @uid AND (t_190.outlet_id = (s.outlet_id) OR (t_190.outlet_id IS NULL AND t_190.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_190.peran = 'manajer_area' AND t_190.area_id = x_190.area_id))))))",
+        "check": null,
+        "asli_using": "(EXISTS ( SELECT 1\n   FROM sesi_kas s\n  WHERE ((s.id = pos_tim_anggota.sesi_id) AND boleh_outlet(s.outlet_id))))",
+        "asli_check": null
+      }
+    ]
+  },
+  "produk_keluar": {
+    "rls": true,
+    "kebijakan": []
+  },
+  "produsen_titipan": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "true",
+        "check": null,
+        "asli_using": "true",
+        "asli_check": null
+      },
+      {
+        "nama": "kelola",
+        "cmd": "INSERT",
+        "permissive": true,
+        "using": null,
+        "check": "EXISTS (SELECT 1 FROM penugasan t_191 JOIN pengguna u_191 ON u_191.id = t_191.pengguna_id AND u_191.status = 'aktif' WHERE t_191.pengguna_id = @uid AND t_191.peran IN ('owner','admin_pusat','finance','admin_gudang'))",
+        "asli_using": null,
+        "asli_check": "punya_peran('{owner,admin_pusat,finance,admin_gudang}'::peran[])"
+      },
+      {
+        "nama": "marketing_batas_master",
+        "cmd": "SELECT",
+        "permissive": false,
+        "using": "(NOT EXISTS (SELECT 1 FROM penugasan t_192 JOIN pengguna u_192 ON u_192.id = t_192.pengguna_id AND u_192.status = 'aktif' WHERE t_192.pengguna_id = @uid AND t_192.peran IN ('marketing')) OR EXISTS (SELECT 1 FROM penugasan t_192 JOIN pengguna u_192 ON u_192.id = t_192.pengguna_id AND u_192.status = 'aktif' WHERE t_192.pengguna_id = @uid AND t_192.peran IN ('owner','admin_pusat','finance','hrd','admin_gudang','manajer_area','spv','kasir','barista','tablet','mitra','pic')))",
+        "check": null,
+        "asli_using": "marketing_internal.boleh_master_biaya()",
+        "asli_check": null
+      },
+      {
+        "nama": "ubah",
+        "cmd": "UPDATE",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_193 JOIN pengguna u_193 ON u_193.id = t_193.pengguna_id AND u_193.status = 'aktif' WHERE t_193.pengguna_id = @uid AND t_193.peran IN ('owner','admin_pusat','finance','admin_gudang'))",
+        "check": null,
+        "asli_using": "punya_peran('{owner,admin_pusat,finance,admin_gudang}'::peran[])",
+        "asli_check": null
+      }
+    ]
+  },
+  "profil_karyawan": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "((pengguna_id = @uid) OR EXISTS (SELECT 1 FROM penugasan t_194 JOIN pengguna u_194 ON u_194.id = t_194.pengguna_id AND u_194.status = 'aktif' WHERE t_194.pengguna_id = @uid AND t_194.peran IN ('owner','hrd','admin_pusat')) OR (EXISTS ( SELECT 1\n   FROM penugasan t\n  WHERE ((t.pengguna_id = profil_karyawan.pengguna_id) AND (t.outlet_id IS NOT NULL) AND EXISTS (SELECT 1 FROM penugasan t_195 JOIN pengguna u_195 ON u_195.id = t_195.pengguna_id AND u_195.status = 'aktif' WHERE t_195.pengguna_id = @uid AND t_195.outlet_id = (t.outlet_id) AND (t_195.peran IN ('spv')))))))",
+        "check": null,
+        "asli_using": "((pengguna_id = ( SELECT auth.uid() AS uid)) OR punya_peran('{owner,hrd,admin_pusat}'::peran[]) OR (EXISTS ( SELECT 1\n   FROM penugasan t\n  WHERE ((t.pengguna_id = profil_karyawan.pengguna_id) AND (t.outlet_id IS NOT NULL) AND peran_di_outlet(t.outlet_id, '{spv}'::peran[])))))",
+        "asli_check": null
+      }
+    ]
+  },
+  "proyek": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS (SELECT 1 FROM penugasan t_196 JOIN pengguna u_196 ON u_196.id = t_196.pengguna_id AND u_196.status = 'aktif' WHERE t_196.pengguna_id = @uid AND t_196.peran IN ('owner','admin_pusat')) OR EXISTS (SELECT 1 FROM penugasan t_197 JOIN pengguna u_197 ON u_197.id = t_197.pengguna_id AND u_197.status = 'aktif' LEFT JOIN outlet x_197 ON x_197.id = (proyek.outlet_id) WHERE t_197.pengguna_id = @uid AND (t_197.outlet_id = (proyek.outlet_id) OR (t_197.outlet_id IS NULL AND t_197.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_197.peran = 'manajer_area' AND t_197.area_id = x_197.area_id))))",
+        "check": null,
+        "asli_using": "(admin_proyek() OR boleh_outlet(outlet_id))",
+        "asli_check": null
+      },
+      {
+        "nama": "kelola",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_198 JOIN pengguna u_198 ON u_198.id = t_198.pengguna_id AND u_198.status = 'aktif' WHERE t_198.pengguna_id = @uid AND t_198.peran IN ('owner','admin_pusat'))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_199 JOIN pengguna u_199 ON u_199.id = t_199.pengguna_id AND u_199.status = 'aktif' WHERE t_199.pengguna_id = @uid AND t_199.peran IN ('owner','admin_pusat'))",
+        "asli_using": "admin_proyek()",
+        "asli_check": "admin_proyek()"
+      }
+    ]
+  },
+  "push_langganan": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "milik",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "(pengguna_id = @uid)",
+        "check": "(pengguna_id = @uid)",
+        "asli_using": "(pengguna_id = auth.uid())",
+        "asli_check": "(pengguna_id = auth.uid())"
+      }
+    ]
+  },
+  "rekonsiliasi_kas_harian": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(@uid IS NOT NULL AND (EXISTS (SELECT 1 FROM penugasan t_200 JOIN pengguna u_200 ON u_200.id = t_200.pengguna_id AND u_200.status = 'aktif' WHERE t_200.pengguna_id = @uid AND t_200.peran IN ('owner','admin_pusat','finance')) OR EXISTS (SELECT 1 FROM penugasan t_200 JOIN pengguna u_200 ON u_200.id = t_200.pengguna_id AND u_200.status = 'aktif' WHERE t_200.pengguna_id = @uid AND t_200.outlet_id = (rekonsiliasi_kas_harian.outlet_id) AND (t_200.peran IN ('kasir','barista','spv') OR t_200.peran = 'tablet'))))",
+        "check": null,
+        "asli_using": "operasional_boleh(outlet_id, 'setoran'::text)",
+        "asli_check": null
+      }
+    ]
+  },
+  "resep": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "true",
+        "check": null,
+        "asli_using": "true",
+        "asli_check": null
+      },
+      {
+        "nama": "kelola",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_201 JOIN pengguna u_201 ON u_201.id = t_201.pengguna_id AND u_201.status = 'aktif' WHERE t_201.pengguna_id = @uid AND t_201.peran IN ('owner','admin_pusat'))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_202 JOIN pengguna u_202 ON u_202.id = t_202.pengguna_id AND u_202.status = 'aktif' WHERE t_202.pengguna_id = @uid AND t_202.peran IN ('owner','admin_pusat'))",
+        "asli_using": "punya_peran('{owner,admin_pusat}'::peran[])",
+        "asli_check": "punya_peran('{owner,admin_pusat}'::peran[])"
+      },
+      {
+        "nama": "kelola_gudang",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_203 JOIN pengguna u_203 ON u_203.id = t_203.pengguna_id AND u_203.status = 'aktif' WHERE t_203.pengguna_id = @uid AND t_203.peran IN ('admin_gudang'))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_204 JOIN pengguna u_204 ON u_204.id = t_204.pengguna_id AND u_204.status = 'aktif' WHERE t_204.pengguna_id = @uid AND t_204.peran IN ('admin_gudang'))",
+        "asli_using": "punya_peran('{admin_gudang}'::peran[])",
+        "asli_check": "punya_peran('{admin_gudang}'::peran[])"
+      },
+      {
+        "nama": "kelola_hrd",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_205 JOIN pengguna u_205 ON u_205.id = t_205.pengguna_id AND u_205.status = 'aktif' WHERE t_205.pengguna_id = @uid AND t_205.peran IN ('hrd'))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_206 JOIN pengguna u_206 ON u_206.id = t_206.pengguna_id AND u_206.status = 'aktif' WHERE t_206.pengguna_id = @uid AND t_206.peran IN ('hrd'))",
+        "asli_using": "punya_peran('{hrd}'::peran[])",
+        "asli_check": "punya_peran('{hrd}'::peran[])"
+      },
+      {
+        "nama": "marketing_batas_master",
+        "cmd": "SELECT",
+        "permissive": false,
+        "using": "(NOT EXISTS (SELECT 1 FROM penugasan t_207 JOIN pengguna u_207 ON u_207.id = t_207.pengguna_id AND u_207.status = 'aktif' WHERE t_207.pengguna_id = @uid AND t_207.peran IN ('marketing')) OR EXISTS (SELECT 1 FROM penugasan t_207 JOIN pengguna u_207 ON u_207.id = t_207.pengguna_id AND u_207.status = 'aktif' WHERE t_207.pengguna_id = @uid AND t_207.peran IN ('owner','admin_pusat','finance','hrd','admin_gudang','manajer_area','spv','kasir','barista','tablet','mitra','pic')))",
+        "check": null,
+        "asli_using": "marketing_internal.boleh_master_biaya()",
+        "asli_check": null
+      }
+    ]
+  },
+  "revisi_aktual_kas": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_208 JOIN pengguna u_208 ON u_208.id = t_208.pengguna_id AND u_208.status = 'aktif' WHERE t_208.pengguna_id = @uid AND t_208.peran IN ('owner','admin_pusat','finance'))",
+        "check": null,
+        "asli_using": "punya_peran('{owner,admin_pusat,finance}'::peran[])",
+        "asli_check": null
+      }
+    ]
+  },
+  "sesi_kas": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_209 JOIN pengguna u_209 ON u_209.id = t_209.pengguna_id AND u_209.status = 'aktif' LEFT JOIN outlet x_209 ON x_209.id = (sesi_kas.outlet_id) WHERE t_209.pengguna_id = @uid AND (t_209.outlet_id = (sesi_kas.outlet_id) OR (t_209.outlet_id IS NULL AND t_209.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_209.peran = 'manajer_area' AND t_209.area_id = x_209.area_id)))",
+        "check": null,
+        "asli_using": "boleh_outlet(outlet_id)",
+        "asli_check": null
+      }
+    ]
+  },
+  "setelan_stok_outlet": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "((@uid IS NOT NULL AND ((@uid IS NOT NULL AND EXISTS (SELECT 1 FROM penugasan t_210 JOIN pengguna u_210 ON u_210.id = t_210.pengguna_id AND u_210.status = 'aktif' WHERE t_210.pengguna_id = @uid AND t_210.peran IN ('owner','admin_pusat','admin_gudang'))) OR (EXISTS (SELECT 1 FROM penugasan t_210 JOIN pengguna u_210 ON u_210.id = t_210.pengguna_id AND u_210.status = 'aktif' WHERE t_210.pengguna_id = @uid AND t_210.peran IN ('finance','hrd','spv','manajer_area')) AND EXISTS (SELECT 1 FROM penugasan t_210 JOIN pengguna u_210 ON u_210.id = t_210.pengguna_id AND u_210.status = 'aktif' LEFT JOIN outlet x_210 ON x_210.id = (setelan_stok_outlet.outlet_id) WHERE t_210.pengguna_id = @uid AND (t_210.outlet_id = (setelan_stok_outlet.outlet_id) OR (t_210.outlet_id IS NULL AND t_210.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_210.peran = 'manajer_area' AND t_210.area_id = x_210.area_id)))))) OR ((@uid IS NOT NULL) AND (EXISTS ( SELECT 1\n   FROM pengguna\n  WHERE ((pengguna.id = @uid) AND (pengguna.status = 'aktif')))) AND EXISTS (SELECT 1 FROM penugasan t_211 JOIN pengguna u_211 ON u_211.id = t_211.pengguna_id AND u_211.status = 'aktif' WHERE t_211.pengguna_id = @uid AND t_211.outlet_id = (setelan_stok_outlet.outlet_id) AND (t_211.peran IN ('kasir','barista','tablet') OR t_211.peran = 'tablet'))))",
+        "check": null,
+        "asli_using": "(stok_outlet_internal.lihat(outlet_id) OR ((( SELECT auth.uid() AS uid) IS NOT NULL) AND (EXISTS ( SELECT 1\n   FROM pengguna\n  WHERE ((pengguna.id = ( SELECT auth.uid() AS uid)) AND (pengguna.status = 'aktif'::text)))) AND peran_di_outlet(outlet_id, '{kasir,barista,tablet}'::peran[])))",
+        "asli_check": null
+      }
+    ]
+  },
+  "setoran_mitra": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS (SELECT 1 FROM penugasan t_212 JOIN pengguna u_212 ON u_212.id = t_212.pengguna_id AND u_212.status = 'aktif' WHERE t_212.pengguna_id = @uid AND t_212.peran IN ('owner','admin_pusat')) OR EXISTS (SELECT 1 FROM penugasan t_212 JOIN pengguna u_212 ON u_212.id = t_212.pengguna_id AND u_212.status = 'aktif' LEFT JOIN outlet x_212 ON x_212.id = ((SELECT outlet_id FROM proyek WHERE id = (setoran_mitra.proyek_id))) WHERE t_212.pengguna_id = @uid AND (t_212.outlet_id = ((SELECT outlet_id FROM proyek WHERE id = (setoran_mitra.proyek_id))) OR (t_212.outlet_id IS NULL AND t_212.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_212.peran = 'manajer_area' AND t_212.area_id = x_212.area_id))))",
+        "check": null,
+        "asli_using": "boleh_proyek(proyek_id)",
+        "asli_check": null
+      },
+      {
+        "nama": "kelola",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_213 JOIN pengguna u_213 ON u_213.id = t_213.pengguna_id AND u_213.status = 'aktif' WHERE t_213.pengguna_id = @uid AND t_213.peran IN ('owner','admin_pusat'))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_214 JOIN pengguna u_214 ON u_214.id = t_214.pengguna_id AND u_214.status = 'aktif' WHERE t_214.pengguna_id = @uid AND t_214.peran IN ('owner','admin_pusat'))",
+        "asli_using": "admin_proyek()",
+        "asli_check": "admin_proyek()"
+      }
+    ]
+  },
+  "setoran_omzet": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(@uid IS NOT NULL AND (EXISTS (SELECT 1 FROM penugasan t_215 JOIN pengguna u_215 ON u_215.id = t_215.pengguna_id AND u_215.status = 'aktif' WHERE t_215.pengguna_id = @uid AND t_215.peran IN ('owner','admin_pusat','finance')) OR EXISTS (SELECT 1 FROM penugasan t_215 JOIN pengguna u_215 ON u_215.id = t_215.pengguna_id AND u_215.status = 'aktif' WHERE t_215.pengguna_id = @uid AND t_215.outlet_id = (setoran_omzet.outlet_id) AND (t_215.peran IN ('kasir','barista','spv') OR t_215.peran = 'tablet'))))",
+        "check": null,
+        "asli_using": "operasional_boleh(outlet_id, 'setoran'::text)",
+        "asli_check": null
+      }
+    ]
+  },
+  "shift_outlet": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS (SELECT 1 FROM penugasan t_216 JOIN pengguna u_216 ON u_216.id = t_216.pengguna_id AND u_216.status = 'aktif' LEFT JOIN outlet x_216 ON x_216.id = (shift_outlet.outlet_id) WHERE t_216.pengguna_id = @uid AND (t_216.outlet_id = (shift_outlet.outlet_id) OR (t_216.outlet_id IS NULL AND t_216.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_216.peran = 'manajer_area' AND t_216.area_id = x_216.area_id))) OR (EXISTS (SELECT 1 FROM penugasan t_217 JOIN pengguna u_217 ON u_217.id = t_217.pengguna_id AND u_217.status = 'aktif' WHERE t_217.pengguna_id = @uid AND t_217.peran IN ('owner','hrd')) OR EXISTS (SELECT 1 FROM penugasan t_217 JOIN pengguna u_217 ON u_217.id = t_217.pengguna_id AND u_217.status = 'aktif' WHERE t_217.pengguna_id = @uid AND t_217.outlet_id = (shift_outlet.outlet_id) AND (t_217.peran IN ('spv')))))",
+        "check": null,
+        "asli_using": "(boleh_outlet(outlet_id) OR kelola_sdm(outlet_id))",
+        "asli_check": null
+      },
+      {
+        "nama": "kelola",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "(EXISTS (SELECT 1 FROM penugasan t_218 JOIN pengguna u_218 ON u_218.id = t_218.pengguna_id AND u_218.status = 'aktif' WHERE t_218.pengguna_id = @uid AND t_218.peran IN ('owner','hrd')) OR EXISTS (SELECT 1 FROM penugasan t_218 JOIN pengguna u_218 ON u_218.id = t_218.pengguna_id AND u_218.status = 'aktif' WHERE t_218.pengguna_id = @uid AND t_218.outlet_id = (shift_outlet.outlet_id) AND (t_218.peran IN ('spv'))))",
+        "check": "(EXISTS (SELECT 1 FROM penugasan t_219 JOIN pengguna u_219 ON u_219.id = t_219.pengguna_id AND u_219.status = 'aktif' WHERE t_219.pengguna_id = @uid AND t_219.peran IN ('owner','hrd')) OR EXISTS (SELECT 1 FROM penugasan t_219 JOIN pengguna u_219 ON u_219.id = t_219.pengguna_id AND u_219.status = 'aktif' WHERE t_219.pengguna_id = @uid AND t_219.outlet_id = (shift_outlet.outlet_id) AND (t_219.peran IN ('spv'))))",
+        "asli_using": "kelola_sdm(outlet_id)",
+        "asli_check": "kelola_sdm(outlet_id)"
+      }
+    ]
+  },
+  "sinyal_antrean_pos": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_220 JOIN pengguna u_220 ON u_220.id = t_220.pengguna_id AND u_220.status = 'aktif' LEFT JOIN outlet x_220 ON x_220.id = (sinyal_antrean_pos.outlet_id) WHERE t_220.pengguna_id = @uid AND (t_220.outlet_id = (sinyal_antrean_pos.outlet_id) OR (t_220.outlet_id IS NULL AND t_220.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_220.peran = 'manajer_area' AND t_220.area_id = x_220.area_id)))",
+        "check": null,
+        "asli_using": "boleh_outlet(outlet_id)",
+        "asli_check": null
+      }
+    ]
+  },
+  "sinyal_dashboard": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS (SELECT 1 FROM penugasan t_221 JOIN pengguna u_221 ON u_221.id = t_221.pengguna_id AND u_221.status = 'aktif' LEFT JOIN outlet x_221 ON x_221.id = (sinyal_dashboard.outlet_id) WHERE t_221.pengguna_id = @uid AND (t_221.outlet_id = (sinyal_dashboard.outlet_id) OR (t_221.outlet_id IS NULL AND t_221.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_221.peran = 'manajer_area' AND t_221.area_id = x_221.area_id))) OR (EXISTS ( SELECT 1\n   FROM (penugasan p\n     JOIN pengguna u ON ((u.id = p.pengguna_id)))\n  WHERE ((p.pengguna_id = @uid) AND (u.status = 'aktif') AND (((p.peran = 'marketing') AND (p.outlet_id IS NULL)) OR ((p.peran = 'pemantau_pos') AND ((p.outlet_id IS NULL) OR (p.outlet_id = sinyal_dashboard.outlet_id))))))))",
+        "check": null,
+        "asli_using": "(boleh_outlet(outlet_id) OR (EXISTS ( SELECT 1\n   FROM (penugasan p\n     JOIN pengguna u ON ((u.id = p.pengguna_id)))\n  WHERE ((p.pengguna_id = ( SELECT auth.uid() AS uid)) AND (u.status = 'aktif'::text) AND (((p.peran = 'marketing'::peran) AND (p.outlet_id IS NULL)) OR ((p.peran = 'pemantau_pos'::peran) AND ((p.outlet_id IS NULL) OR (p.outlet_id = sinyal_dashboard.outlet_id))))))))",
+        "asli_check": null
+      }
+    ]
+  },
+  "skema_bagi_hasil": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_222 JOIN pengguna u_222 ON u_222.id = t_222.pengguna_id AND u_222.status = 'aktif' WHERE t_222.pengguna_id = @uid AND t_222.peran IN ('owner','admin_pusat','finance'))",
+        "check": null,
+        "asli_using": "punya_peran('{owner,admin_pusat,finance}'::peran[])",
+        "asli_check": null
+      },
+      {
+        "nama": "kelola",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_223 JOIN pengguna u_223 ON u_223.id = t_223.pengguna_id AND u_223.status = 'aktif' WHERE t_223.pengguna_id = @uid AND t_223.peran IN ('owner','admin_pusat','finance'))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_224 JOIN pengguna u_224 ON u_224.id = t_224.pengguna_id AND u_224.status = 'aktif' WHERE t_224.pengguna_id = @uid AND t_224.peran IN ('owner','admin_pusat','finance'))",
+        "asli_using": "punya_peran('{owner,admin_pusat,finance}'::peran[])",
+        "asli_check": "punya_peran('{owner,admin_pusat,finance}'::peran[])"
+      }
+    ]
+  },
+  "slip_gaji": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS (SELECT 1 FROM penugasan t_225 JOIN pengguna u_225 ON u_225.id = t_225.pengguna_id AND u_225.status = 'aktif' WHERE t_225.pengguna_id = @uid AND t_225.peran IN ('owner','hrd')) OR EXISTS (SELECT 1 FROM penugasan t_226 JOIN pengguna u_226 ON u_226.id = t_226.pengguna_id AND u_226.status = 'aktif' WHERE t_226.pengguna_id = @uid AND t_226.peran IN ('finance')) OR ((pengguna_id = @uid) AND EXISTS (SELECT 1 FROM penggajian g_227 WHERE g_227.id = (slip_gaji.penggajian_id) AND g_227.status = 'final')))",
+        "check": null,
+        "asli_using": "(kelola_gaji() OR punya_peran('{finance}'::peran[]) OR ((pengguna_id = auth.uid()) AND gaji_final(penggajian_id)))",
+        "asli_check": null
+      },
+      {
+        "nama": "kelola",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_228 JOIN pengguna u_228 ON u_228.id = t_228.pengguna_id AND u_228.status = 'aktif' WHERE t_228.pengguna_id = @uid AND t_228.peran IN ('owner','hrd'))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_229 JOIN pengguna u_229 ON u_229.id = t_229.pengguna_id AND u_229.status = 'aktif' WHERE t_229.pengguna_id = @uid AND t_229.peran IN ('owner','hrd'))",
+        "asli_using": "kelola_gaji()",
+        "asli_check": "kelola_gaji()"
+      }
+    ]
+  },
+  "stok": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS (SELECT 1 FROM penugasan t_230 JOIN pengguna u_230 ON u_230.id = t_230.pengguna_id AND u_230.status = 'aktif' WHERE t_230.pengguna_id = @uid AND t_230.peran IN ('owner','admin_pusat','admin_gudang','finance')) OR ((outlet_id IS NOT NULL) AND EXISTS (SELECT 1 FROM penugasan t_231 JOIN pengguna u_231 ON u_231.id = t_231.pengguna_id AND u_231.status = 'aktif' LEFT JOIN outlet x_231 ON x_231.id = (stok.outlet_id) WHERE t_231.pengguna_id = @uid AND (t_231.outlet_id = (stok.outlet_id) OR (t_231.outlet_id IS NULL AND t_231.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_231.peran = 'manajer_area' AND t_231.area_id = x_231.area_id)))))",
+        "check": null,
+        "asli_using": "(punya_peran('{owner,admin_pusat,admin_gudang,finance}'::peran[]) OR ((outlet_id IS NOT NULL) AND boleh_outlet(outlet_id)))",
+        "asli_check": null
+      },
+      {
+        "nama": "kelola",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_232 JOIN pengguna u_232 ON u_232.id = t_232.pengguna_id AND u_232.status = 'aktif' WHERE t_232.pengguna_id = @uid AND t_232.peran IN ('owner','admin_pusat','admin_gudang'))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_233 JOIN pengguna u_233 ON u_233.id = t_233.pengguna_id AND u_233.status = 'aktif' WHERE t_233.pengguna_id = @uid AND t_233.peran IN ('owner','admin_pusat','admin_gudang'))",
+        "asli_using": "punya_peran('{owner,admin_pusat,admin_gudang}'::peran[])",
+        "asli_check": "punya_peran('{owner,admin_pusat,admin_gudang}'::peran[])"
+      }
+    ]
+  },
+  "struk_outlet": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "struk_outlet_baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_234 JOIN pengguna u_234 ON u_234.id = t_234.pengguna_id AND u_234.status = 'aktif' LEFT JOIN outlet x_234 ON x_234.id = (struk_outlet.outlet_id) WHERE t_234.pengguna_id = @uid AND (t_234.outlet_id = (struk_outlet.outlet_id) OR (t_234.outlet_id IS NULL AND t_234.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_234.peran = 'manajer_area' AND t_234.area_id = x_234.area_id)))",
+        "check": null,
+        "asli_using": "boleh_outlet(outlet_id)",
+        "asli_check": null
+      }
+    ]
+  },
+  "supplier": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "true",
+        "check": null,
+        "asli_using": "true",
+        "asli_check": null
+      },
+      {
+        "nama": "kelola",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_235 JOIN pengguna u_235 ON u_235.id = t_235.pengguna_id AND u_235.status = 'aktif' WHERE t_235.pengguna_id = @uid AND t_235.peran IN ('owner','admin_pusat','admin_gudang'))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_236 JOIN pengguna u_236 ON u_236.id = t_236.pengguna_id AND u_236.status = 'aktif' WHERE t_236.pengguna_id = @uid AND t_236.peran IN ('owner','admin_pusat','admin_gudang'))",
+        "asli_using": "punya_peran('{owner,admin_pusat,admin_gudang}'::peran[])",
+        "asli_check": "punya_peran('{owner,admin_pusat,admin_gudang}'::peran[])"
+      },
+      {
+        "nama": "marketing_batas_master",
+        "cmd": "SELECT",
+        "permissive": false,
+        "using": "(NOT EXISTS (SELECT 1 FROM penugasan t_237 JOIN pengguna u_237 ON u_237.id = t_237.pengguna_id AND u_237.status = 'aktif' WHERE t_237.pengguna_id = @uid AND t_237.peran IN ('marketing')) OR EXISTS (SELECT 1 FROM penugasan t_237 JOIN pengguna u_237 ON u_237.id = t_237.pengguna_id AND u_237.status = 'aktif' WHERE t_237.pengguna_id = @uid AND t_237.peran IN ('owner','admin_pusat','finance','hrd','admin_gudang','manajer_area','spv','kasir','barista','tablet','mitra','pic')))",
+        "check": null,
+        "asli_using": "marketing_internal.boleh_master_biaya()",
+        "asli_check": null
+      }
+    ]
+  },
+  "support_outlet": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "support_baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "((EXISTS ( SELECT 1\n   FROM pengguna p\n  WHERE ((p.id = @uid) AND (p.status = 'aktif')))) AND (EXISTS (SELECT 1 FROM penugasan t_238 JOIN pengguna u_238 ON u_238.id = t_238.pengguna_id AND u_238.status = 'aktif' WHERE t_238.pengguna_id = @uid AND t_238.peran IN ('owner','admin_pusat')) OR (EXISTS (SELECT 1 FROM penugasan t_239 JOIN pengguna u_239 ON u_239.id = t_239.pengguna_id AND u_239.status = 'aktif' WHERE t_239.pengguna_id = @uid AND t_239.peran IN ('mitra')) AND aktif AND (deleted_at IS NULL))))",
+        "check": null,
+        "asli_using": "((EXISTS ( SELECT 1\n   FROM pengguna p\n  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.status = 'aktif'::text)))) AND (punya_peran('{owner,admin_pusat}'::peran[]) OR (punya_peran('{mitra}'::peran[]) AND aktif AND (deleted_at IS NULL))))",
+        "asli_check": null
+      },
+      {
+        "nama": "support_tambah",
+        "cmd": "INSERT",
+        "permissive": true,
+        "using": null,
+        "check": "((EXISTS ( SELECT 1\n   FROM pengguna p\n  WHERE ((p.id = @uid) AND (p.status = 'aktif')))) AND EXISTS (SELECT 1 FROM penugasan t_240 JOIN pengguna u_240 ON u_240.id = t_240.pengguna_id AND u_240.status = 'aktif' WHERE t_240.pengguna_id = @uid AND t_240.peran IN ('owner','admin_pusat')) AND (deleted_at IS NULL))",
+        "asli_using": null,
+        "asli_check": "((EXISTS ( SELECT 1\n   FROM pengguna p\n  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.status = 'aktif'::text)))) AND punya_peran('{owner,admin_pusat}'::peran[]) AND (deleted_at IS NULL))"
+      },
+      {
+        "nama": "support_ubah",
+        "cmd": "UPDATE",
+        "permissive": true,
+        "using": "((EXISTS ( SELECT 1\n   FROM pengguna p\n  WHERE ((p.id = @uid) AND (p.status = 'aktif')))) AND EXISTS (SELECT 1 FROM penugasan t_241 JOIN pengguna u_241 ON u_241.id = t_241.pengguna_id AND u_241.status = 'aktif' WHERE t_241.pengguna_id = @uid AND t_241.peran IN ('owner','admin_pusat')) AND (deleted_at IS NULL))",
+        "check": "((EXISTS ( SELECT 1\n   FROM pengguna p\n  WHERE ((p.id = @uid) AND (p.status = 'aktif')))) AND EXISTS (SELECT 1 FROM penugasan t_242 JOIN pengguna u_242 ON u_242.id = t_242.pengguna_id AND u_242.status = 'aktif' WHERE t_242.pengguna_id = @uid AND t_242.peran IN ('owner','admin_pusat')))",
+        "asli_using": "((EXISTS ( SELECT 1\n   FROM pengguna p\n  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.status = 'aktif'::text)))) AND punya_peran('{owner,admin_pusat}'::peran[]) AND (deleted_at IS NULL))",
+        "asli_check": "((EXISTS ( SELECT 1\n   FROM pengguna p\n  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.status = 'aktif'::text)))) AND punya_peran('{owner,admin_pusat}'::peran[]))"
+      }
+    ]
+  },
+  "titipan_masuk": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_243 JOIN pengguna u_243 ON u_243.id = t_243.pengguna_id AND u_243.status = 'aktif' LEFT JOIN outlet x_243 ON x_243.id = (titipan_masuk.outlet_id) WHERE t_243.pengguna_id = @uid AND (t_243.outlet_id = (titipan_masuk.outlet_id) OR (t_243.outlet_id IS NULL AND t_243.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_243.peran = 'manajer_area' AND t_243.area_id = x_243.area_id)))",
+        "check": null,
+        "asli_using": "boleh_outlet(outlet_id)",
+        "asli_check": null
+      },
+      {
+        "nama": "catat",
+        "cmd": "INSERT",
+        "permissive": true,
+        "using": null,
+        "check": "(EXISTS (SELECT 1 FROM penugasan t_244 JOIN pengguna u_244 ON u_244.id = t_244.pengguna_id AND u_244.status = 'aktif' WHERE t_244.pengguna_id = @uid AND t_244.peran IN ('owner','admin_pusat','admin_gudang')) OR EXISTS (SELECT 1 FROM penugasan t_245 JOIN pengguna u_245 ON u_245.id = t_245.pengguna_id AND u_245.status = 'aktif' WHERE t_245.pengguna_id = @uid AND t_245.peran IN ('finance')) OR EXISTS (SELECT 1 FROM penugasan t_246 JOIN pengguna u_246 ON u_246.id = t_246.pengguna_id AND u_246.status = 'aktif' WHERE t_246.pengguna_id = @uid AND t_246.outlet_id = (titipan_masuk.outlet_id) AND (t_246.peran IN ('kasir','spv') OR t_246.peran = 'tablet')))",
+        "asli_using": null,
+        "asli_check": "(gudang_pusat() OR punya_peran('{finance}'::peran[]) OR peran_di_outlet(outlet_id, '{kasir,spv}'::peran[]))"
+      },
+      {
+        "nama": "catat_hrd",
+        "cmd": "INSERT",
+        "permissive": true,
+        "using": null,
+        "check": "(EXISTS (SELECT 1 FROM penugasan t_247 JOIN pengguna u_247 ON u_247.id = t_247.pengguna_id AND u_247.status = 'aktif' WHERE t_247.pengguna_id = @uid AND t_247.peran IN ('hrd')) AND EXISTS (SELECT 1 FROM penugasan t_248 JOIN pengguna u_248 ON u_248.id = t_248.pengguna_id AND u_248.status = 'aktif' LEFT JOIN outlet x_248 ON x_248.id = (titipan_masuk.outlet_id) WHERE t_248.pengguna_id = @uid AND (t_248.outlet_id = (titipan_masuk.outlet_id) OR (t_248.outlet_id IS NULL AND t_248.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_248.peran = 'manajer_area' AND t_248.area_id = x_248.area_id))))",
+        "asli_using": null,
+        "asli_check": "(punya_peran('{hrd}'::peran[]) AND boleh_outlet(outlet_id))"
+      }
+    ]
+  },
+  "transaksi": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_249 JOIN pengguna u_249 ON u_249.id = t_249.pengguna_id AND u_249.status = 'aktif' LEFT JOIN outlet x_249 ON x_249.id = (transaksi.outlet_id) WHERE t_249.pengguna_id = @uid AND (t_249.outlet_id = (transaksi.outlet_id) OR (t_249.outlet_id IS NULL AND t_249.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_249.peran = 'manajer_area' AND t_249.area_id = x_249.area_id)))",
+        "check": null,
+        "asli_using": "boleh_outlet(outlet_id)",
+        "asli_check": null
+      }
+    ]
+  },
+  "transfer_stok": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS (SELECT 1 FROM penugasan t_250 JOIN pengguna u_250 ON u_250.id = t_250.pengguna_id AND u_250.status = 'aktif' LEFT JOIN outlet x_250 ON x_250.id = (transfer_stok.dari_outlet) WHERE t_250.pengguna_id = @uid AND (t_250.outlet_id = (transfer_stok.dari_outlet) OR (t_250.outlet_id IS NULL AND t_250.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_250.peran = 'manajer_area' AND t_250.area_id = x_250.area_id))) OR EXISTS (SELECT 1 FROM penugasan t_251 JOIN pengguna u_251 ON u_251.id = t_251.pengguna_id AND u_251.status = 'aktif' LEFT JOIN outlet x_251 ON x_251.id = (transfer_stok.ke_outlet) WHERE t_251.pengguna_id = @uid AND (t_251.outlet_id = (transfer_stok.ke_outlet) OR (t_251.outlet_id IS NULL AND t_251.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_251.peran = 'manajer_area' AND t_251.area_id = x_251.area_id))))",
+        "check": null,
+        "asli_using": "(boleh_outlet(dari_outlet) OR boleh_outlet(ke_outlet))",
+        "asli_check": null
+      }
+    ]
+  },
+  "transfer_stok_terima": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "((@uid IS NOT NULL AND ((@uid IS NOT NULL AND EXISTS (SELECT 1 FROM penugasan t_252 JOIN pengguna u_252 ON u_252.id = t_252.pengguna_id AND u_252.status = 'aktif' WHERE t_252.pengguna_id = @uid AND t_252.peran IN ('owner','admin_pusat','admin_gudang'))) OR (EXISTS (SELECT 1 FROM penugasan t_252 JOIN pengguna u_252 ON u_252.id = t_252.pengguna_id AND u_252.status = 'aktif' WHERE t_252.pengguna_id = @uid AND t_252.peran IN ('finance','hrd','spv','manajer_area')) AND EXISTS (SELECT 1 FROM penugasan t_252 JOIN pengguna u_252 ON u_252.id = t_252.pengguna_id AND u_252.status = 'aktif' LEFT JOIN outlet x_252 ON x_252.id = (transfer_stok_terima.asal) WHERE t_252.pengguna_id = @uid AND (t_252.outlet_id = (transfer_stok_terima.asal) OR (t_252.outlet_id IS NULL AND t_252.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_252.peran = 'manajer_area' AND t_252.area_id = x_252.area_id)))))) OR (@uid IS NOT NULL AND ((@uid IS NOT NULL AND EXISTS (SELECT 1 FROM penugasan t_253 JOIN pengguna u_253 ON u_253.id = t_253.pengguna_id AND u_253.status = 'aktif' WHERE t_253.pengguna_id = @uid AND t_253.peran IN ('owner','admin_pusat','admin_gudang'))) OR (EXISTS (SELECT 1 FROM penugasan t_253 JOIN pengguna u_253 ON u_253.id = t_253.pengguna_id AND u_253.status = 'aktif' WHERE t_253.pengguna_id = @uid AND t_253.peran IN ('finance','hrd','spv','manajer_area')) AND EXISTS (SELECT 1 FROM penugasan t_253 JOIN pengguna u_253 ON u_253.id = t_253.pengguna_id AND u_253.status = 'aktif' LEFT JOIN outlet x_253 ON x_253.id = (transfer_stok_terima.tujuan) WHERE t_253.pengguna_id = @uid AND (t_253.outlet_id = (transfer_stok_terima.tujuan) OR (t_253.outlet_id IS NULL AND t_253.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_253.peran = 'manajer_area' AND t_253.area_id = x_253.area_id)))))))",
+        "check": null,
+        "asli_using": "(stok_outlet_internal.lihat(asal) OR stok_outlet_internal.lihat(tujuan))",
+        "asli_check": null
+      }
+    ]
+  },
+  "tukar_shift": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "((pengaju_id = @uid) OR (rekan_id = @uid) OR (EXISTS (SELECT 1 FROM penugasan t_254 JOIN pengguna u_254 ON u_254.id = t_254.pengguna_id AND u_254.status = 'aktif' WHERE t_254.pengguna_id = @uid AND t_254.peran IN ('owner','hrd')) OR EXISTS (SELECT 1 FROM penugasan t_254 JOIN pengguna u_254 ON u_254.id = t_254.pengguna_id AND u_254.status = 'aktif' WHERE t_254.pengguna_id = @uid AND t_254.outlet_id = (tukar_shift.outlet_id) AND (t_254.peran IN ('spv')))))",
+        "check": null,
+        "asli_using": "((pengaju_id = auth.uid()) OR (rekan_id = auth.uid()) OR kelola_sdm(outlet_id))",
+        "asli_check": null
+      }
+    ]
+  },
+  "usulan_tanggal": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(EXISTS (SELECT 1 FROM penugasan t_255 JOIN pengguna u_255 ON u_255.id = t_255.pengguna_id AND u_255.status = 'aktif' WHERE t_255.pengguna_id = @uid AND t_255.peran IN ('owner','admin_pusat')) OR EXISTS (SELECT 1 FROM penugasan t_255 JOIN pengguna u_255 ON u_255.id = t_255.pengguna_id AND u_255.status = 'aktif' LEFT JOIN outlet x_255 ON x_255.id = ((SELECT outlet_id FROM proyek WHERE id = (usulan_tanggal.proyek_id))) WHERE t_255.pengguna_id = @uid AND (t_255.outlet_id = ((SELECT outlet_id FROM proyek WHERE id = (usulan_tanggal.proyek_id))) OR (t_255.outlet_id IS NULL AND t_255.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_255.peran = 'manajer_area' AND t_255.area_id = x_255.area_id))))",
+        "check": null,
+        "asli_using": "boleh_proyek(proyek_id)",
+        "asli_check": null
+      },
+      {
+        "nama": "tambah",
+        "cmd": "INSERT",
+        "permissive": true,
+        "using": null,
+        "check": "((EXISTS (SELECT 1 FROM penugasan t_256 JOIN pengguna u_256 ON u_256.id = t_256.pengguna_id AND u_256.status = 'aktif' WHERE t_256.pengguna_id = @uid AND t_256.peran IN ('owner','admin_pusat')) OR EXISTS (SELECT 1 FROM penugasan t_256 JOIN pengguna u_256 ON u_256.id = t_256.pengguna_id AND u_256.status = 'aktif' LEFT JOIN outlet x_256 ON x_256.id = ((SELECT outlet_id FROM proyek WHERE id = (usulan_tanggal.proyek_id))) WHERE t_256.pengguna_id = @uid AND (t_256.outlet_id = ((SELECT outlet_id FROM proyek WHERE id = (usulan_tanggal.proyek_id))) OR (t_256.outlet_id IS NULL AND t_256.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_256.peran = 'manajer_area' AND t_256.area_id = x_256.area_id)))) AND (diusulkan_oleh = @uid))",
+        "asli_using": null,
+        "asli_check": "(boleh_proyek(proyek_id) AND (diusulkan_oleh = auth.uid()))"
+      },
+      {
+        "nama": "ubah",
+        "cmd": "UPDATE",
+        "permissive": true,
+        "using": "((diusulkan_oleh = @uid) OR EXISTS (SELECT 1 FROM penugasan t_257 JOIN pengguna u_257 ON u_257.id = t_257.pengguna_id AND u_257.status = 'aktif' WHERE t_257.pengguna_id = @uid AND t_257.peran IN ('owner','admin_pusat')))",
+        "check": "(EXISTS (SELECT 1 FROM penugasan t_258 JOIN pengguna u_258 ON u_258.id = t_258.pengguna_id AND u_258.status = 'aktif' WHERE t_258.pengguna_id = @uid AND t_258.peran IN ('owner','admin_pusat')) OR EXISTS (SELECT 1 FROM penugasan t_258 JOIN pengguna u_258 ON u_258.id = t_258.pengguna_id AND u_258.status = 'aktif' LEFT JOIN outlet x_258 ON x_258.id = ((SELECT outlet_id FROM proyek WHERE id = (usulan_tanggal.proyek_id))) WHERE t_258.pengguna_id = @uid AND (t_258.outlet_id = ((SELECT outlet_id FROM proyek WHERE id = (usulan_tanggal.proyek_id))) OR (t_258.outlet_id IS NULL AND t_258.peran IN ('owner','finance','hrd','admin_pusat','admin_gudang')) OR (t_258.peran = 'manajer_area' AND t_258.area_id = x_258.area_id))))",
+        "asli_using": "((diusulkan_oleh = auth.uid()) OR admin_proyek())",
+        "asli_check": "boleh_proyek(proyek_id)"
+      }
+    ]
+  },
+  "varian": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "baca",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "true",
+        "check": null,
+        "asli_using": "true",
+        "asli_check": null
+      },
+      {
+        "nama": "kelola",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_259 JOIN pengguna u_259 ON u_259.id = t_259.pengguna_id AND u_259.status = 'aktif' WHERE t_259.pengguna_id = @uid AND t_259.peran IN ('owner','admin_pusat'))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_260 JOIN pengguna u_260 ON u_260.id = t_260.pengguna_id AND u_260.status = 'aktif' WHERE t_260.pengguna_id = @uid AND t_260.peran IN ('owner','admin_pusat'))",
+        "asli_using": "punya_peran('{owner,admin_pusat}'::peran[])",
+        "asli_check": "punya_peran('{owner,admin_pusat}'::peran[])"
+      },
+      {
+        "nama": "kelola_gudang",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_261 JOIN pengguna u_261 ON u_261.id = t_261.pengguna_id AND u_261.status = 'aktif' WHERE t_261.pengguna_id = @uid AND t_261.peran IN ('admin_gudang'))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_262 JOIN pengguna u_262 ON u_262.id = t_262.pengguna_id AND u_262.status = 'aktif' WHERE t_262.pengguna_id = @uid AND t_262.peran IN ('admin_gudang'))",
+        "asli_using": "punya_peran('{admin_gudang}'::peran[])",
+        "asli_check": "punya_peran('{admin_gudang}'::peran[])"
+      },
+      {
+        "nama": "kelola_hrd",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "EXISTS (SELECT 1 FROM penugasan t_263 JOIN pengguna u_263 ON u_263.id = t_263.pengguna_id AND u_263.status = 'aktif' WHERE t_263.pengguna_id = @uid AND t_263.peran IN ('hrd'))",
+        "check": "EXISTS (SELECT 1 FROM penugasan t_264 JOIN pengguna u_264 ON u_264.id = t_264.pengguna_id AND u_264.status = 'aktif' WHERE t_264.pengguna_id = @uid AND t_264.peran IN ('hrd'))",
+        "asli_using": "punya_peran('{hrd}'::peran[])",
+        "asli_check": "punya_peran('{hrd}'::peran[])"
+      }
+    ]
+  },
+  "qris_demo_internal__pesanan": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "deny_direct",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "false",
+        "check": "false",
+        "asli_using": "false",
+        "asli_check": "false"
+      }
+    ]
+  },
+  "rekonsiliasi_internal__verifikasi_transaksi": {
+    "rls": true,
+    "kebijakan": []
+  },
+  "retensi_absen_internal__pengaturan": {
+    "rls": true,
+    "kebijakan": []
+  },
+  "snap_sandbox_internal__batas": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "deny_batas",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "false",
+        "check": "false",
+        "asli_using": "false",
+        "asli_check": "false"
+      }
+    ]
+  },
+  "snap_sandbox_internal__bni_kunci": {
+    "rls": true,
+    "kebijakan": []
+  },
+  "snap_sandbox_internal__bni_notif": {
+    "rls": true,
+    "kebijakan": []
+  },
+  "snap_sandbox_internal__bni_oauth": {
+    "rls": true,
+    "kebijakan": []
+  },
+  "snap_sandbox_internal__bni_snap_config": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "deny_bni_snap_config",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "false",
+        "check": "false",
+        "asli_using": "false",
+        "asli_check": "false"
+      }
+    ]
+  },
+  "snap_sandbox_internal__bni_snap_history": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "deny_bni_snap_history",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "false",
+        "check": "false",
+        "asli_using": "false",
+        "asli_check": "false"
+      }
+    ]
+  },
+  "snap_sandbox_internal__config": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "deny_config",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "false",
+        "check": "false",
+        "asli_using": "false",
+        "asli_check": "false"
+      }
+    ]
+  },
+  "snap_sandbox_internal__hasil": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "deny_hasil",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "false",
+        "check": "false",
+        "asli_using": "false",
+        "asli_check": "false"
+      }
+    ]
+  },
+  "snap_sandbox_internal__inbox": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "deny_inbox",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "false",
+        "check": "false",
+        "asli_using": "false",
+        "asli_check": "false"
+      }
+    ]
+  },
+  "snap_sandbox_internal__intent": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "deny_intent",
+        "cmd": "ALL",
+        "permissive": true,
+        "using": "false",
+        "check": "false",
+        "asli_using": "false",
+        "asli_check": "false"
+      }
+    ]
+  },
+  "stok_outlet_internal__perintah": {
+    "rls": true,
+    "kebijakan": [
+      {
+        "nama": "hanya_petugas",
+        "cmd": "SELECT",
+        "permissive": true,
+        "using": "(pengguna = @uid)",
+        "check": null,
+        "asli_using": "(pengguna = ( SELECT auth.uid() AS uid))",
+        "asli_check": null
+      }
+    ]
+  },
+  "usaha_internal__perintah": {
+    "rls": true,
+    "kebijakan": []
+  }
+}

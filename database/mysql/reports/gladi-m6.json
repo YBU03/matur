@@ -1,38 +1,33 @@
 {
-  "run_id": "7cce1f1a-1ecf-4080-9c38-fa4d33efd43b",
-  "mulai": "2026-12-30T14:06:08.147Z",
+  "run_id": "28c08e38-ae36-4871-a959-39a3fb158aa0",
+  "mulai": "2026-12-30T14:22:59.588Z",
   "tabel": [
     {
-      "tabel": "outlet",
-      "baris_pg": 2,
-      "baris_mysql": 2,
-      "disalin": 2,
+      "tabel": "akun",
+      "baris_pg": 18,
+      "baris_mysql": 18,
+      "disalin": 18,
       "beda": 0,
       "contoh_beda": [],
       "json_presisi_berisiko": 0,
       "total_bigint_sama": true,
       "kolom_bigint": 0
-    },
-    {
-      "tabel": "transaksi",
-      "baris_pg": 924,
-      "baris_mysql": 924,
-      "disalin": 924,
-      "beda": 0,
-      "contoh_beda": [],
-      "json_presisi_berisiko": 0,
-      "total_bigint_sama": true,
-      "kolom_bigint": 4
     }
   ],
-  "fk_yatim": [],
+  "fk_yatim": [
+    {
+      "tabel": "dokumen_kiriman_revisi",
+      "fk": "dokumen_kiriman_revisi_kiriman_id_jenis_fkey",
+      "yatim": 6
+    }
+  ],
   "ringkas": {
-    "tabel": 2,
-    "baris": 926,
+    "tabel": 1,
+    "baris": 18,
     "tabel_beda": 0,
     "json_presisi_berisiko": 0,
-    "fk_yatim": 0,
-    "detik": 35,
-    "lulus": true
+    "fk_yatim": 1,
+    "detik": 32,
+    "lulus": false
   }
 }

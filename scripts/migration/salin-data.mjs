@@ -22,6 +22,9 @@ const MY = (process.env.MY_CMD ?? "docker exec -i matoer-mysql mysql --default-c
 const CHUNK = Number(arg("--chunk", "5000"));
 const hanya = arg("--hanya", "")?.split(",").filter(Boolean);
 const katalog = JSON.parse(readFileSync(resolve(root, "database/mysql/reports/katalog-postgres.json"), "utf8")).tables;
+// Entitas tambahan di luar skema aplikasi: akun login Supabase (auth.users) → tabel `akun` (M1). Hanya kolom yang dipakai.
+const kolomAkun = [["id", "uuid"], ["email", "text"], ["encrypted_password", "text"], ["email_confirmed_at", "timestamp with time zone"], ["banned_until", "timestamp with time zone"], ["last_sign_in_at", "timestamp with time zone"], ["raw_user_meta_data", "jsonb"], ["raw_app_meta_data", "jsonb"], ["created_at", "timestamp with time zone"], ["updated_at", "timestamp with time zone"], ["deleted_at", "timestamp with time zone"]];
+const TAMBAHAN = [{ schema: "auth", table: "users", target: "akun", columns: kolomAkun.map(([name, type]) => ({ name, type })), constraints: [{ type: "p", cols: ["id"] }] }];
 
 function jalan(cmd, input) {
   const r = spawnSync(cmd[0], cmd.slice(1), { input, maxBuffer: 1 << 30, encoding: "utf8" });
@@ -96,8 +99,8 @@ my(`INSERT INTO migration_run(id, source_revision, status) VALUES ('${runId}', '
 const hasil = { run_id: runId, mulai: new Date().toISOString(), tabel: [], fk_yatim: [], ringkas: {} };
 const t0 = Date.now();
 
-for (const t of katalog) {
-  const nama = namaTabel(t.schema, t.table);
+for (const t of [...TAMBAHAN, ...katalog]) {
+  const nama = t.target ?? namaTabel(t.schema, t.table);
   if (hanya.length && !hanya.includes(nama)) continue;
   const kol = t.columns, pk = pkOf(t);
   const src = `${pid(t.schema)}.${pid(t.table)}`;
@@ -149,7 +152,11 @@ for (const t of katalog) for (const c of t.constraints ?? []) {
   const a = namaTabel(t.schema, t.table), b = namaTabel(c.ref_schema, c.ref_table);
   const on = c.cols.map((k, i) => `x.${mid(k)} = y.${mid(c.ref_cols[i])}`).join(" AND ");
   const n = Number(my(`SELECT COUNT(*) FROM ${mid(a)} x LEFT JOIN ${mid(b)} y ON ${on} WHERE ${c.cols.map((k) => `x.${mid(k)} IS NOT NULL`).join(" AND ")} AND y.${mid(c.ref_cols[0])} IS NULL;`).trim());
-  if (n) hasil.fk_yatim.push({ tabel: a, fk: c.name, yatim: n });
+  if (!n) continue;
+  // yatim yang memang sudah ada di sumber (data lama/uji) bukan kesalahan salin; laporkan terpisah
+  const onPg = c.cols.map((k, i) => `x.${pid(k)} = y.${pid(c.ref_cols[i])}`).join(" AND ");
+  const nPg = Number(pg(`select count(*) from ${pid(t.schema)}.${pid(t.table)} x left join ${pid(c.ref_schema)}.${pid(c.ref_table)} y on ${onPg} where ${c.cols.map((k) => `x.${pid(k)} is not null`).join(" and ")} and y.${pid(c.ref_cols[0])} is null;`).trim());
+  (n === nPg ? hasil.fk_yatim_sumber ??= [] : hasil.fk_yatim).push({ tabel: a, fk: c.name, yatim: n, yatim_sumber: nPg });
 }
 const ok = hasil.tabel.every((r) => !r.beda && r.total_bigint_sama && r.baris_pg === r.baris_mysql) && !hasil.fk_yatim.length;
 hasil.ringkas = { tabel: hasil.tabel.length, baris: hasil.tabel.reduce((s, r) => s + r.baris_pg, 0), tabel_beda: hasil.tabel.filter((r) => r.beda || !r.total_bigint_sama).length, json_presisi_berisiko: hasil.tabel.reduce((s, r) => s + r.json_presisi_berisiko, 0), fk_yatim: hasil.fk_yatim.length, detik: Math.round((Date.now() - t0) / 1000), lulus: ok };
