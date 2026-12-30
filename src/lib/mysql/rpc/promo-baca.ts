@@ -205,7 +205,7 @@ export async function promoMitra(k: Konteks, a: { o: string | null; d: string | 
       aturan.push({ ...at, menu_nama: m?.nama ?? null, kemasan: m?.kemasan ?? null, harga_langsung: nn(m?.harga_langsung), harga_ojol: nn(m?.harga_ojol) });
     }
     const akhir = akhirSlot(r, kini);
-    promo.push({ id: r.id, nama: r.nama, aktif: r.aktif, cakupan: r.cakupan ?? "item", nilai_voucher: r.nilai_voucher, minimum_belanja: r.minimum_belanja, mulai: r.mulai, selesai: r.selesai,
+    promo.push({ id: r.id, nama: r.nama, aktif: r.aktif, cakupan: r.cakupan ?? "item", nilai_voucher: r.nilai_voucher, minimum_belanja: r.minimum_belanja, batas_diskon: r.batas_diskon, dasar_minimum: r.dasar_minimum, kanal_ids: r.kanal_ids, mulai: r.mulai, selesai: r.selesai,
       jam_mulai: r.jam_mulai, jam_selesai: r.jam_selesai, slot: r.slot, hari: r.hari, semua_outlet: r.semua_outlet, outlet_ids: [], kuota: r.kuota, per_menu: r.per_menu, bersama: r.bersama,
       boleh_manual: r.boleh_manual, subsidi: r.subsidi, nama_subsidi: r.nama_subsidi, versi: r.versi, aturan,
       berakhir_at: akhir && waktuPgJson(akhir.toISOString().replace("T", " ").replace("Z", "")), sisa_kuota: await sisaKuota(k, r, o, hrIni) });
