@@ -5,6 +5,7 @@ import { RincianStokBahan } from "@/components/rincian-stok-bahan";
 import Link from "next/link";
 import { KartuStokHarian } from "./kartu-harian";
 import { PemeriksaanResep } from "./pemeriksaan-resep";
+import { BelumTerpotongPanel } from "./belum-terpotong";
 import { minta } from "@/components/dialog-tanya";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -47,6 +48,7 @@ type Props = {
   transfer: TransferStok[];
   kelola: boolean;
   pusat: boolean;
+  bolehSusulan?: boolean;
   bahanPilih: string | null;
   tabAwal?: string;
 };
@@ -366,6 +368,7 @@ export function StokOutletView(p: Props) {
           {error}
         </p>
       )}
+      {(tab === "kelola" || tab === "harian") && <BelumTerpotongPanel outlet={p.outlet} bolehPotong={!!p.bolehSusulan} />}
       {tab === "kelola" && <PemeriksaanResep outlet={p.outlet} awalanResep={p.pusat ? "/hpp-menu?resep=" : "/menu-varian/"} bolehTitipan={p.pusat} />}
       {tab === "kelola" &&
         (!p.outlet ? (

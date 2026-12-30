@@ -35,3 +35,20 @@ export function susunKartu(data: DataKartuStok, tanggal: string[]) {
   }
   return hasil;
 }
+
+export type RekapPeriode = {
+  awal: number; masuk: number; terjual: number; buang: number; so: number; koreksi: number; sisa: number;
+};
+/** Rekap awal–akhir periode satu bahan: stok awal + masuk − terjual (resep) − waste/marketing/keluar lain ± SO ± koreksi = sisa. */
+export function rekapPeriode(sel: SelKartu[], akhir: number): RekapPeriode {
+  const jum = (f: (s: SelKartu) => number) => sel.reduce((n, s) => n + f(s), 0);
+  return {
+    awal: sel[0]?.awal ?? Number(akhir),
+    masuk: jum((s) => s.masuk),
+    terjual: jum((s) => s.terjual),
+    buang: jum((s) => s.waste + s.marketing + s.keluar_lain),
+    so: jum((s) => s.so),
+    koreksi: jum((s) => s.koreksi),
+    sisa: sel.length ? sel[sel.length - 1].sisa : Number(akhir),
+  };
+}

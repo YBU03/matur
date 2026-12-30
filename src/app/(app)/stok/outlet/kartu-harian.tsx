@@ -5,12 +5,13 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { kartuStokHarian } from "@/lib/stok-outlet-actions";
-import { susunKartu, type DataKartuStok, type SelKartu, type BahanKartu } from "@/lib/kartu-stok-harian";
+import { rekapPeriode, susunKartu, type DataKartuStok, type SelKartu, type BahanKartu } from "@/lib/kartu-stok-harian";
 import { daftarTanggal } from "@/lib/titipan-harian";
 import { QTY_STOK } from "@/lib/stok-outlet";
 
-type Tampil = "sisa" | "masuk" | "terjual" | "buang" | "sesuai";
+type Tampil = "sisa" | "masuk" | "terjual" | "buang" | "sesuai" | "rekap";
 const TAMPIL: { v: Tampil; label: string }[] = [
+  { v: "rekap", label: "📋 Rekap stok awal → akhir (untuk SO)" },
   { v: "sisa", label: "Sisa akhir hari" },
   { v: "masuk", label: "Barang masuk" },
   { v: "terjual", label: "Keluar penjualan (resep)" },
@@ -18,7 +19,7 @@ const TAMPIL: { v: Tampil; label: string }[] = [
   { v: "sesuai", label: "Penyesuaian SO / koreksi" },
 ];
 const nilai = (s: SelKartu, t: Tampil) =>
-  t === "sisa" ? s.sisa : t === "masuk" ? s.masuk : t === "terjual" ? s.terjual : t === "buang" ? s.waste + s.marketing + s.keluar_lain : s.so + s.koreksi;
+  t === "sisa" || t === "rekap" ? s.sisa : t === "masuk" ? s.masuk : t === "terjual" ? s.terjual : t === "buang" ? s.waste + s.marketing + s.keluar_lain : s.so + s.koreksi;
 const q = (n: number) => QTY_STOK.format(Number(n) || 0);
 const tglPendek = (t: string) => new Date(t + "T00:00:00").toLocaleDateString("id-ID", { weekday: "short", day: "2-digit", month: "short" });
 
@@ -88,6 +89,21 @@ export function KartuStokHarian({
       });
       ws.views = [{ state: "frozen", ySplit: 1 }];
       ws.autoFilter = { from: "A1", to: "M1" };
+      const wr = wb.addWorksheet("Rekap awal-akhir");
+      wr.addRow([`Rekap stok ${outletNama} ${awal} s/d ${akhir}`]).font = { bold: true, size: 13 };
+      wr.addRow(["Stok awal + masuk − terjual (resep) − waste/marketing/keluar lain ± SO ± koreksi = sisa akhir"]);
+      wr.addRow(["Bahan", "Satuan", "Stok awal", "Masuk", "Terjual (resep)", "Waste/marketing/lain", "Penyesuaian SO", "Koreksi", "Sisa akhir", "Hitung fisik SO", "Selisih"]).font = { bold: true };
+      for (const b of baris) {
+        const r = rekapPeriode(sel.get(b.bahan_id) ?? [], Number(b.akhir));
+        const row = wr.addRow([b.nama, b.satuan, r.awal, r.masuk, r.terjual, r.buang, r.so, r.koreksi, r.sisa, null, null]);
+        row.getCell(11).value = { formula: `IF(J${row.number}="","",J${row.number}-I${row.number})` };
+      }
+      wr.columns.forEach((c, i) => {
+        c.width = [28, 8][i] ?? 15;
+        if (i >= 2) c.numFmt = "#,##0.###";
+      });
+      wr.views = [{ state: "frozen", ySplit: 3 }];
+      wb.worksheets.reverse();
       const blob = new Blob([await wb.xlsx.writeBuffer()], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
@@ -96,6 +112,35 @@ export function KartuStokHarian({
       URL.revokeObjectURL(a.href);
     } catch {
       setGalat("File Excel belum berhasil dibuat. Coba lagi.");
+    } finally {
+      setUnduh(false);
+    }
+  };
+
+  const pdf = async () => {
+    if (!data) return;
+    setUnduh(true);
+    try {
+      const [{ jsPDF }, { default: autoTable }] = await Promise.all([import("jspdf"), import("jspdf-autotable")]);
+      const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+      doc.setFontSize(13);
+      doc.text(`Rekap stok bahan ${outletNama}`, 14, 14);
+      doc.setFontSize(9);
+      doc.text(`${awal} s/d ${akhir} · stok awal + masuk − terjual (resep) − waste/marketing/lain ± SO ± koreksi = sisa akhir`, 14, 20);
+      autoTable(doc, {
+        startY: 24,
+        head: [["Bahan", "Satuan", "Stok awal", "Masuk", "Terjual (resep)", "Waste/lain", "SO", "Koreksi", "Sisa akhir", "Hitung fisik", "Selisih"]],
+        body: baris.map((b) => {
+          const r = rekapPeriode(sel.get(b.bahan_id) ?? [], Number(b.akhir));
+          return [b.nama, b.satuan, q(r.awal), q(r.masuk), q(r.terjual), q(r.buang), q(r.so), q(r.koreksi), q(r.sisa), "", ""];
+        }),
+        styles: { fontSize: 8, cellPadding: 1.5 },
+        headStyles: { fillColor: [197, 224, 179], textColor: 20 },
+        columnStyles: Object.fromEntries([2, 3, 4, 5, 6, 7, 8].map((i) => [i, { halign: "right" as const }])),
+      });
+      doc.save(`Rekap stok ${outletNama} ${awal}_${akhir}.pdf`.replace(/[\\/:*?"<>|]/g, "-"));
+    } catch {
+      setGalat("PDF belum berhasil dibuat. Coba lagi.");
     } finally {
       setUnduh(false);
     }
@@ -129,6 +174,9 @@ export function KartuStokHarian({
         <button type="button" disabled={!data || unduh} onClick={ekspor} className="rounded-lg border bg-white px-3 py-2 text-sm font-semibold disabled:opacity-50">
           {unduh ? "Menyiapkan…" : "⬇ Excel"}
         </button>
+        <button type="button" disabled={!data || unduh} onClick={pdf} className="rounded-lg border bg-white px-3 py-2 text-sm font-semibold disabled:opacity-50">
+          ⬇ PDF rekap
+        </button>
       </div>
       <p className="text-xs text-stone-500">
         {awal} s/d {akhir}{awal !== awalPilih && " (93 hari terakhir dari periode yang dipilih)"} · hari operasional 03.00 WIB. Saldo direkonstruksi dari stok sekarang dan riwayat mutasi;
@@ -139,6 +187,32 @@ export function KartuStokHarian({
         <p className="rounded-lg bg-stone-50 p-6 text-center text-sm text-stone-500">Memuat kartu stok…</p>
       ) : data && !baris.length ? (
         <p className="rounded-lg bg-stone-50 p-6 text-center text-sm text-stone-500">Tidak ada bahan yang cocok.</p>
+      ) : data && tampil === "rekap" ? (
+        <div className={`max-h-[70vh] overflow-auto rounded-xl border bg-white ${muat ? "opacity-60" : ""}`}>
+          <table className="min-w-full border-separate border-spacing-0 text-xs">
+            <thead>
+              <tr>
+                {["Bahan", "Stok awal", "+ Masuk", "− Terjual (resep)", "− Waste/marketing/lain", "± SO", "± Koreksi", "= Sisa akhir"].map((h, i) => (
+                  <th key={h} className={`sticky top-0 z-10 border-b bg-[#c5e0b3] px-2 py-2 ${i ? "text-right" : "sticky left-0 z-20 min-w-44 text-left"}`}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {baris.map((b) => {
+                const r = rekapPeriode(sel.get(b.bahan_id) ?? [], Number(b.akhir));
+                return (
+                  <tr key={b.bahan_id} className="hover:bg-amber-50/40">
+                    <td className="sticky left-0 z-10 border-b border-r bg-white px-2 py-1.5"><b>{b.nama}</b> <span className="text-stone-400">({b.satuan})</span></td>
+                    {[r.awal, r.masuk, r.terjual, r.buang, r.so, r.koreksi].map((n, i) => (
+                      <td key={i} className={`border-b px-2 py-1.5 text-right tabular-nums ${!n ? "text-stone-300" : i === 4 && n ? "font-semibold text-sky-700" : ""}`}>{q(n)}</td>
+                    ))}
+                    <td className={`border-b border-l px-2 py-1.5 text-right font-bold tabular-nums ${r.sisa < 0 ? "text-red-600" : ""}`}>{q(r.sisa)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       ) : data ? (
         <div className={`max-h-[70vh] overflow-auto rounded-xl border bg-white ${muat ? "opacity-60" : ""}`}>
           <table className="min-w-full border-separate border-spacing-0 text-xs">

@@ -20,7 +20,8 @@ import type { LembarBantu } from "./lembar-spreadsheet";
 import { aturTabelHarian, gantiNamaKategoriBiaya, kembalikanKePos, rincianHarian, simpanKoreksi, tambahKategoriBiaya, type SusunanTabel, type TrxRincian } from "@/lib/harian-actions";
 import { koreksiTransaksi } from "@/lib/transaksi-admin-actions";
 import type { Result } from "@/lib/kas-actions";
-import type { Biaya, Hari } from "./catatan-view";
+import type { Biaya, Hari, ProdukKeluar } from "./catatan-view";
+import { TabelRinci } from "./tabel-rinci";
 
 import { isiLembarHarian, isiLembarLaporan, type IsianLaporanHarian } from "@/lib/ekspor-laporan-harian";
 import { kolomHarianRuma, keteranganHarian, totalPenjualanHarian, type KolomHarian } from "@/lib/tabel-harian-format";
@@ -52,6 +53,7 @@ export function TabelHarian({
   bulan = "",
   isianLaporan = null,
   lembarBantu = null,
+  produk = [],
 }: {
   hari: Hari[];
   manual: Manual[];
@@ -69,6 +71,7 @@ export function TabelHarian({
   bulan?: string;
   isianLaporan?: IsianLaporanHarian | null;
   lembarBantu?: LembarBantu | null;
+  produk?: ProdukKeluar[];
 }) {
   const router = useRouter();
   const [sus, setSus] = useState<SusunanTabel>(() => ({ urutan: susunan.urutan ?? [], sembunyi: susunan.sembunyi ?? [], tampil: susunan.tampil ?? [], lebar: susunan.lebar ?? {} }));
@@ -92,6 +95,9 @@ export function TabelHarian({
   // Mode Spreadsheet: pilihan tampilan per perangkat (tabel lama tetap tersedia); hanya di layar ≥ 768px
   const [modeSheet, setModeSheet] = useState(false);
   const [layarLebar, setLayarLebar] = useState(false);
+  // Rinci (format akunting) = tampilan bawaan; Ringkas = tabel satu baris per tanggal (bisa diedit langsung)
+  const [rinci, setRinci] = useState(true);
+  const [busyEkspor, setBusyEkspor] = useState(false);
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 768px)");
     const ubah = () => setLayarLebar(mq.matches);
@@ -99,12 +105,32 @@ export function TabelHarian({
     mq.addEventListener("change", ubah);
     try {
       setModeSheet(localStorage.getItem("matoer.harian.spreadsheet") === "1");
+      setRinci(localStorage.getItem("matoer.harian.rinci") !== "0");
     } catch {
       /* penyimpanan tidak tersedia */
     }
     return () => mq.removeEventListener("change", ubah);
   }, []);
+  const gantiRinci = (v: boolean) => {
+    setRinci(v);
+    if (v) setModeSheet(false);
+    try {
+      localStorage.setItem("matoer.harian.rinci", v ? "1" : "0");
+    } catch {
+      /* abaikan */
+    }
+  };
+  const unduhRinci = async () => {
+    setBusyEkspor(true);
+    try {
+      const { eksporExcel } = await import("./ekspor");
+      await eksporExcel(outletNama, bulan, hari, manual, biaya, kategori, produk, isianLaporan);
+    } finally {
+      setBusyEkspor(false);
+    }
+  };
   const gantiMode = (v: boolean) => {
+    if (v) setRinci(false);
     setModeSheet(v);
     try {
       localStorage.setItem("matoer.harian.spreadsheet", v ? "1" : "0");
@@ -402,6 +428,10 @@ export function TabelHarian({
               ⚙ Atur kolom
             </button>
           )}
+          <div className="flex overflow-hidden rounded-lg border border-kopi-900 text-xs font-semibold" role="group" aria-label="Tampilan tabel">
+            <button type="button" onClick={() => gantiRinci(true)} aria-pressed={rinci && !modeSheet} className={`px-2.5 py-1 ${rinci && !modeSheet ? "bg-kopi-900 text-white" : "bg-white text-kopi-900"}`}>📋 Rinci (format akunting)</button>
+            <button type="button" onClick={() => { gantiRinci(false); gantiMode(false); }} aria-pressed={!rinci && !modeSheet} className={`px-2.5 py-1 ${!rinci && !modeSheet ? "bg-kopi-900 text-white" : "bg-white text-kopi-900"}`}>▦ Ringkas</button>
+          </div>
           {layarLebar && (
             <button
               type="button"
@@ -412,8 +442,8 @@ export function TabelHarian({
               {modeSheet ? "↩ Tabel biasa" : "📊 Mode Spreadsheet"}
             </button>
           )}
-          <button type="button" onClick={unduhTabel} className="rounded-lg border border-green-600 px-2.5 py-1 text-xs font-semibold text-green-700">
-            ⬇ Excel (tabel ini)
+          <button type="button" disabled={busyEkspor} onClick={rinci && !modeSheet ? unduhRinci : unduhTabel} className="rounded-lg border border-green-600 px-2.5 py-1 text-xs font-semibold text-green-700 disabled:opacity-50">
+            {busyEkspor ? "Menyiapkan…" : rinci && !modeSheet ? "⬇ Excel (format akunting)" : "⬇ Excel (tabel ini)"}
           </button>
           <label className="flex items-center gap-1.5 text-xs text-stone-600">
             <input type="checkbox" checked={perKategori} onChange={(e) => setPerKategori(e.target.checked)} className="accent-matur-500" /> Pengeluaran per kategori
@@ -430,7 +460,9 @@ export function TabelHarian({
         </p>
       </section>
 
-      {modeSheet && layarLebar ? (
+      {rinci && !modeSheet ? (
+        <TabelRinci hari={hari} manual={manual} biaya={biaya} kategori={kategori} produk={produk} onPengeluaran={onPengeluaran} sembunyiKosong={false} />
+      ) : modeSheet && layarLebar ? (
         <LembarSpreadsheet
           kolom={kolom.map((kk) => ({ key: kk.key, label: kk.label, jenis: kk.jenis, bisaEdit: bisaEdit(kk) && !sim, lebar: sus.lebar[kk.key] }))}
           tanggal={baris.map((hh) => tglPendek(hh.tanggal))}

@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { Spinner } from "@/components/memuat";
 import { useState } from "react";
 import dynamic from "next/dynamic";
@@ -287,6 +288,9 @@ export function AnalisisView({
             <h1 className="text-xl font-bold tracking-tight sm:text-3xl">
               Analisis & Unduhan Penjualan
             </h1>
+            <Link href="/analisis-penjualan/menu-jam" className="mt-3 inline-flex items-center gap-2 rounded-full bg-amber-400 px-4 py-2 text-sm font-bold text-kopi-900 hover:bg-amber-300">
+              🍽️ Menu & Jam Ramai: qty per menu, rekap menu per hari, jam ramai →
+            </Link>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-stone-300">
               Dari transaksi menjadi gambaran yang jelas. Baca tren omzet, lihat
               kontribusi promo, dan bandingkan dua periode dalam satu tempat.

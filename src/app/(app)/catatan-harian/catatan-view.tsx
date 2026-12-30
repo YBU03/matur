@@ -366,6 +366,7 @@ export function CatatanHarian({
         biaya,
         kategori,
         produk,
+        isianLaporan,
       );
     } finally {
       setBusy(false);
@@ -374,7 +375,7 @@ export function CatatanHarian({
 
   return (
     <div
-      className={`mx-auto space-y-4 ${tampilan === "tabel" ? "max-w-[1600px]" : "max-w-5xl"}`}
+      className={`mx-auto space-y-4 ${tampilan === "tabel" ? "max-w-none" : "max-w-5xl"}`}
     >
       <PenandaMemuat aktif={pindahMemuat} />
       <div className="flex flex-wrap items-center gap-2">
@@ -564,6 +565,7 @@ export function CatatanHarian({
           susunan={susunan}
           isianLaporan={isianLaporan}
           lembarBantu={lembarBantu}
+          produk={produk}
           outletNama={outletNama}
           bulan={bulan}
           pending={pending}

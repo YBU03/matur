@@ -97,3 +97,25 @@ export async function cekResepMenu(outlet: string | null, hari = 30): Promise<{ 
   const { data, error } = await db.rpc("cek_resep_menu", { p_outlet: outlet, p_hari: hari });
   return error ? { error: error.message.replace(/^.*?ERROR:\s*/, "") } : { data: data as CekResep };
 }
+
+export type BelumTerpotong = {
+  dari: string;
+  sampai: string;
+  transaksi: number;
+  bahan: { bahan_id: string; nama: string; urutan: number | null; satuan: string; jumlah: number; nilai: number }[];
+  menu: { nama: string; qty: number; transaksi: number; terakhir: string }[];
+};
+/** Penjualan lunas yang belum memotong stok bahan (resep menu baru diisi setelah terjual). Hanya baca. */
+export async function stokBelumTerpotong(outlet: string, dari?: string, sampai?: string): Promise<{ data?: BelumTerpotong; error?: string }> {
+  const db = await supabaseServer();
+  const { data, error } = await db.rpc("stok_belum_terpotong", { p_outlet: outlet, p_dari: dari ?? null, p_sampai: sampai ?? null });
+  return error ? { error: error.message.replace(/^.*?ERROR:\s*/, "") } : { data: data as BelumTerpotong };
+}
+/** Potong susulan memakai resep saat ini (Owner/Admin Pusat/Finance). Idempoten: transaksi yang sudah terpotong dilewati. */
+export async function potongSusulanStok(outlet: string, dari: string, sampai: string): Promise<{ ok?: string; error?: string }> {
+  const db = await supabaseServer();
+  const { data, error } = await db.rpc("potong_susulan_stok", { p_outlet: outlet, p_dari: dari, p_sampai: sampai, p_kunci: `${outlet}:${dari}:${sampai}` });
+  if (error) return { error: error.message.replace(/^.*?ERROR:\s*/, "") };
+  for (const path of ["/stok/outlet", "/stok-masuk-keluar", "/stok", "/stok-realtime"]) revalidatePath(path);
+  return { ok: (data as { ok: string }).ok };
+}

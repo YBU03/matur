@@ -1,8 +1,8 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { formatRupiah } from "@/lib/format";
-import { simpanResep } from "@/lib/menu-varian-actions";
+import { menuBelumTerpotong, simpanResep } from "@/lib/menu-varian-actions";
 import { hppResep, marginPersen, nadaMargin, type BahanHpp } from "@/lib/hpp-live";
 import { bacaAngka, cekTakaran, dariDasar, faktorSatuan, keDasar, opsiSatuan } from "@/lib/satuan-takaran";
 
@@ -39,6 +39,14 @@ export function EditorResep({
   );
   const [cari, setCari] = useState("");
   const [err, setErr] = useState("");
+  const [belum, setBelum] = useState<{ transaksi: number; qty: number } | null>(null);
+  useEffect(() => {
+    let batal = false;
+    menuBelumTerpotong(menu.id).then((r) => !batal && setBelum(r)).catch(() => {});
+    return () => {
+      batal = true;
+    };
+  }, [menu.id]);
 
   const dasar = (r: Baris) => {
     const b = peta.get(r.bahan_id);
@@ -101,6 +109,11 @@ export function EditorResep({
           </button>
         </div>
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 sm:p-5">
+          {!!belum?.transaksi && (
+            <p className="rounded-xl bg-red-50 p-3 text-sm text-red-800">
+              ⚠️ Menu ini sudah terjual <b>{belum.qty} porsi</b> di <b>{belum.transaksi} transaksi</b> (60 hari) yang belum memotong stok bahan. Setelah resep disimpan, buka <b>Stok Outlet → Penjualan belum memotong stok</b> lalu klik Potong susulan.
+            </p>
+          )}
           {!rows.length && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Belum ada bahan. Tanpa resep, penjualan menu ini tidak memotong stok dan HPP-nya Rp 0.</p>}
           <ul className="space-y-2">
             {rows.map((r, i) => {

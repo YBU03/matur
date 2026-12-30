@@ -27,3 +27,10 @@ export async function simpanResep(menuId: string, bahan: { bahan_id: string; tak
   revalidatePath("/menu-varian/[id]", "page");
   return { ok: "Resep tersimpan. Penjualan berikutnya memakai resep ini untuk potong stok & HPP." };
 }
+
+/** Jumlah transaksi 60 hari terakhir dengan menu ini yang belum memotong stok (resep diisi setelah terjual). */
+export async function menuBelumTerpotong(menuId: string): Promise<{ transaksi: number; qty: number } | null> {
+  const db = await supabaseServer();
+  const { data } = await db.rpc("menu_belum_terpotong", { p_menu: menuId });
+  return (data as { transaksi: number; qty: number } | null) ?? null;
+}
