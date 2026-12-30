@@ -1,5 +1,7 @@
 // Fungsi bantu bersama untuk port RPC (setara fungsi kecil PostgreSQL).
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { satu, type Konteks } from "./dasar";
 
 export const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -52,3 +54,42 @@ export async function catatLog(k: Konteks, aksi: string, entitas: string, entita
   await k.c.query("INSERT INTO log_aktivitas (pengguna_id, aksi, entitas, entitas_id, nilai_lama, nilai_baru) VALUES (?, ?, ?, ?, ?, ?)",
     [k.uid, aksi, entitas, entitasId, lama == null ? null : JSON.stringify(lama), baru == null ? null : JSON.stringify(baru)]);
 }
+
+// ---------- to_jsonb(baris) setara PostgreSQL ----------
+
+
+let tipeKolom: Map<string, Map<string, string>> | null = null;
+function tipe(tabel: string) {
+  if (!tipeKolom) {
+    const kat = JSON.parse(readFileSync(path.join(process.cwd(), "database/mysql/reports/katalog-postgres.json"), "utf8")).tables as { schema: string; table: string; columns: { name: string; type: string }[] }[];
+    tipeKolom = new Map(kat.map((t) => [t.schema === "public" ? t.table : `${t.schema}__${t.table}`, new Map(t.columns.map((c) => [c.name, c.type]))]));
+  }
+  return tipeKolom.get(tabel) ?? new Map<string, string>();
+}
+/** Ubah baris MySQL menjadi objek seperti to_jsonb(baris) di PostgreSQL (urutan kolom tabel, tipe sesuai PG). */
+export function keJsonPg(tabel: string, baris: Record<string, unknown>): Record<string, unknown> {
+  const t = tipe(tabel);
+  const out: Record<string, unknown> = {};
+  for (const [kol, ty] of t) {
+    const v = baris[kol];
+    if (v === undefined) continue;
+    if (v === null) out[kol] = null;
+    else if (ty === "boolean") out[kol] = v === 1 || v === true || v === "1";
+    else if (/^timestamp/.test(ty)) out[kol] = waktuPgJson(String(v));
+    else if (/^(numeric|integer|bigint|smallint|real|double)/.test(ty)) out[kol] = Number(v);
+    else if (/^(jsonb?|.*\[\])$/.test(ty)) out[kol] = typeof v === "string" ? JSON.parse(v) : v;
+    else out[kol] = String(v);
+  }
+  return out;
+}
+/** DATETIME(6) UTC → teks timestamptz jsonb PostgreSQL ("2026-12-30T14:33:43.19267+00:00"). */
+export function waktuPgJson(s: string) {
+  const [tgl, jam] = s.split(" ");
+  const [hms, frac = ""] = jam.split(".");
+  const f = frac.replace(/0+$/, "");
+  return `${tgl}T${hms}${f ? "." + f : ""}+00:00`;
+}
+
+/** Urutan teks setara collation en_US.UTF-8 PostgreSQL (tanda baca/spasi diabaikan di tingkat pertama). */
+const kolator = new Intl.Collator("en-US", { ignorePunctuation: true, sensitivity: "variant" });
+export const urutNama = (a: unknown, b: unknown) => kolator.compare(String(a ?? ""), String(b ?? "")) || (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0);

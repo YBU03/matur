@@ -1,0 +1,52 @@
+// Dispatcher RPC pengganti supabase.rpc(nama, argumen): cek hak EXECUTE (sama dengan GRANT PostgreSQL),
+// lalu panggil port TypeScript. Argumen bernama persis seperti di PostgreSQL (p_outlet, p_uid, …).
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { GalatRpc, type Konteks } from "./dasar";
+import * as P from "./pengguna";
+import * as J from "./penjualan";
+import * as C from "./pos-checkout";
+
+type Args = Record<string, unknown>;
+type Port = (k: Konteks, a: Args) => Promise<unknown>;
+
+/** Daftar port yang sudah lulus uji pembanding. */
+export const REGISTRI: Record<string, Port> = {
+  // M1
+  profil_kurang: (k, a) => J.profilKurang(k, a as { p_uid: string }),
+  akun_tanpa_karyawan: (k) => P.akunTanpaKaryawan(k),
+  info_akun_karyawan: (k) => P.infoAkunKaryawan(k),
+  daftar_profil_karyawan: (k) => P.daftarProfilKaryawan(k),
+  ubah_profil: (k, a) => P.ubahProfil(k, a as never),
+  simpan_profil_karyawan: (k, a) => P.simpanProfilKaryawan(k, a as never),
+  edit_profil_admin: (k, a) => P.editProfilAdmin(k, a as never),
+  setujui_staf: (k, a) => P.setujuiStaf(k, a as never),
+  atur_void_pin: (k, a) => P.aturVoidPin(k, a as never),
+  atur_pos_pin: (k, a) => P.aturPosPin(k, a as never),
+  atur_pin: (k, a) => P.aturPin(k, a as never),
+  lihat_pos_pin: (k, a) => P.lihatPosPin(k, a as never),
+  atur_password: (k, a) => P.aturPassword(k, a as never),
+  hubungkan_akun_karyawan: (k, a) => P.hubungkanAkunKaryawan(k, a as never),
+  edit_penugasan_pengguna: (k, a) => P.editPenugasanPengguna(k, a as never),
+  hapus_pengguna: (k, a) => P.hapusPengguna(k, a as never),
+  // M2
+  omzet_hari_ini: (k, a) => J.omzetHariIni(k, a as never, new Date()),
+  ringkasan_penjualan: (k, a) => J.ringkasanPenjualan(k, a as never),
+  buat_transaksi: (k, a) => C.buatTransaksi({ ...k, sekarang: new Date() }, a.p as Args),
+};
+
+let HAK: Record<string, { anon: boolean; authenticated: boolean }> | null = null;
+/** GRANT EXECUTE PostgreSQL: tamu (anon) vs pengguna login (authenticated). */
+export function bolehEksekusi(nama: string, uid: string | null) {
+  HAK ??= JSON.parse(readFileSync(path.join(process.cwd(), "database/mysql/akses/hak-rpc.json"), "utf8"));
+  const h = HAK![nama];
+  return Boolean(h && (uid ? h.authenticated : h.anon));
+}
+
+/** supabase.rpc(nama, argumen) versi MySQL. */
+export async function panggilRpc(k: Konteks, nama: string, argumen: Args = {}) {
+  if (!bolehEksekusi(nama, k.uid)) throw new GalatRpc(`permission denied for function ${nama}`);
+  const port = REGISTRI[nama];
+  if (!port) throw new GalatRpc(`RPC ${nama} belum diport ke MySQL`);
+  return port(k, argumen);
+}

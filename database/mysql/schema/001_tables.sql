@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS `arsip_operasional_internal__snapshot` (
   `jumlah` BIGINT NOT NULL,
   `data` JSON NOT NULL,
   `checksum` LONGTEXT NOT NULL,
+  CONSTRAINT `arsip_operasional_internal__snapshot_snapshot_check` CHECK (jumlah = JSON_LENGTH(`data`)),
   CONSTRAINT `arsip_operasional_internal__snapshot_snapshot_check1` CHECK (checksum = md5((data))),
   PRIMARY KEY (`batch_id`, `tabel`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
@@ -71,6 +72,8 @@ CREATE TABLE IF NOT EXISTS `bni_internal__snap_client` (
   `environment` LONGTEXT NOT NULL DEFAULT ('sandbox'),
   `created_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   CONSTRAINT `bni_internal__snap_client_snap_client_check` CHECK (partner_id = client_id),
+  CONSTRAINT `bni_internal__snap_client_snap_client_check1` CHECK ((NOT active) OR ((`bank_public_key` LIKE '-----BEGIN PUBLIC KEY-----%'))),
+  CONSTRAINT `bni_internal__snap_client_snap_client_client_id_check` CHECK (REGEXP_LIKE(`client_id`, '^[A-Za-z0-9_-]{3,100}$', 'c')),
   CONSTRAINT `bni_internal__snap_client_snap_client_environment_check` CHECK (environment = 'sandbox'),
   UNIQUE KEY `snap_client_partner_id_key` (`partner_id`),
   PRIMARY KEY (`client_id`)
@@ -84,7 +87,10 @@ CREATE TABLE IF NOT EXISTS `bni_internal__snap_inbox` (
   `environment` LONGTEXT NOT NULL DEFAULT ('sandbox'),
   `processing_status` LONGTEXT NOT NULL DEFAULT ('RECEIVED_NOT_RECONCILED'),
   `received_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  CONSTRAINT `bni_internal__snap_inbox_snap_inbox_body_hash_check` CHECK (REGEXP_LIKE(`body_hash`, '^[a-f0-9]{64}$', 'c')),
   CONSTRAINT `bni_internal__snap_inbox_snap_inbox_environment_check` CHECK (environment = 'sandbox'),
+  CONSTRAINT `bni_internal__snap_inbox_snap_inbox_external_id_check` CHECK (REGEXP_LIKE(`external_id`, '^[A-Za-z0-9_-]{1,36}$', 'c')),
+  CONSTRAINT `bni_internal__snap_inbox_snap_inbox_payload_check` CHECK (LENGTH(CAST(`payload` AS CHAR)) <= 16384),
   PRIMARY KEY (`client_id`, `external_id`),
   CONSTRAINT `bni_internal__snap_inbox_snap_inbox_processing_status_check` CHECK (processing_status = 'RECEIVED_NOT_RECONCILED')
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
@@ -401,8 +407,11 @@ CREATE TABLE IF NOT EXISTS `promo_internal__promo` (
   CONSTRAINT `promo_internal__promo_promo_check` CHECK (selesai >= mulai),
   CONSTRAINT `promo_internal__promo_promo_check1` CHECK (jam_selesai > jam_mulai),
   CONSTRAINT `promo_internal__promo_promo_dasar_minimum_check` CHECK (`dasar_minimum` IN ('menu', 'keranjang')),
+  CONSTRAINT `promo_internal__promo_promo_kanal_ids_check` CHECK (JSON_SCHEMA_VALID('{"type":"array","items":{"enum":["langsung","ruma_app","gofood","grabfood","shopeefood","tiktok","tumbler"]}}', `kanal_ids`)),
   CONSTRAINT `promo_internal__promo_promo_kuota_check` CHECK (kuota > 0),
   CONSTRAINT `promo_internal__promo_promo_minimum_belanja_check` CHECK (minimum_belanja >= 0),
+  CONSTRAINT `promo_internal__promo_promo_nama_check` CHECK ((CHAR_LENGTH(`nama`) >= 1) AND (CHAR_LENGTH(`nama`) <= 120)),
+  CONSTRAINT `promo_internal__promo_promo_nama_subsidi_check` CHECK ((CHAR_LENGTH(TRIM(`nama_subsidi`)) >= 1) AND (CHAR_LENGTH(TRIM(`nama_subsidi`)) <= 120)),
   CONSTRAINT `promo_internal__promo_promo_nilai_voucher_check` CHECK (nilai_voucher > 0),
   PRIMARY KEY (`id`),
   CONSTRAINT `promo_internal__promo_promo_voucher_nilai` CHECK ((cakupan <> 'transaksi') OR (nilai_voucher IS NOT NULL))
@@ -420,6 +429,7 @@ CREATE TABLE IF NOT EXISTS `promo_internal__tagihan` (
   `catatan` LONGTEXT NOT NULL DEFAULT (''),
   `versi` INT NOT NULL DEFAULT 1,
   `created_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  CONSTRAINT `promo_internal__tagihan_tagihan_nama_check` CHECK ((CHAR_LENGTH(TRIM(`nama`)) >= 1) AND (CHAR_LENGTH(TRIM(`nama`)) <= 120)),
   CONSTRAINT `promo_internal__tagihan_tagihan_nominal_awal_check` CHECK (nominal_awal > 0),
   CONSTRAINT `promo_internal__tagihan_tagihan_nominal_check` CHECK (nominal >= 0),
   PRIMARY KEY (`id`),
@@ -519,7 +529,8 @@ CREATE TABLE IF NOT EXISTS `barang_titipan` (
   CONSTRAINT `barang_titipan_barang_titipan_harga_check` CHECK (harga >= (0)),
   CONSTRAINT `barang_titipan_barang_titipan_kelompok_check` CHECK (`kelompok` IN ('dessert', 'snack', 'lain')),
   UNIQUE KEY `barang_titipan_nama_key` (`nama`),
-  PRIMARY KEY (`id`)
+  PRIMARY KEY (`id`),
+  CONSTRAINT `barang_titipan_barang_titipan_satuan_check` CHECK ((CHAR_LENGTH(TRIM(`satuan`)) >= 1) AND (CHAR_LENGTH(TRIM(`satuan`)) <= 20))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE IF NOT EXISTS `belanja_bahan_outlet` (
@@ -557,7 +568,9 @@ CREATE TABLE IF NOT EXISTS `belanja_proyek` (
   `alasan_batal` LONGTEXT,
   `permintaan_awal` JSON NOT NULL,
   `nota_dp` BOOLEAN NOT NULL DEFAULT FALSE,
+  CONSTRAINT `belanja_proyek_belanja_proyek_penanggung_jawab_check` CHECK ((CHAR_LENGTH(TRIM(`penanggung_jawab`)) >= 1) AND (CHAR_LENGTH(TRIM(`penanggung_jawab`)) <= 200)),
   PRIMARY KEY (`id`),
+  CONSTRAINT `belanja_proyek_belanja_proyek_toko_check` CHECK ((CHAR_LENGTH(TRIM(`toko`)) >= 1) AND (CHAR_LENGTH(TRIM(`toko`)) <= 200)),
   CONSTRAINT `belanja_proyek_belanja_proyek_total_check` CHECK ((total >= 1) AND (total <= '1000000000000')),
   KEY `belanja_proyek_tanggal` (`proyek_id`, `tanggal`, `created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
@@ -577,6 +590,7 @@ CREATE TABLE IF NOT EXISTS `belanja_proyek_bayar` (
   `alasan_batal` LONGTEXT,
   `dibatalkan_oleh` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin,
   `nama_pembatal` LONGTEXT,
+  CONSTRAINT `belanja_proyek_bayar_belanja_koreksi_lengkap` CHECK (((batal_at IS NULL) AND (alasan_batal IS NULL) AND (dibatalkan_oleh IS NULL) AND (nama_pembatal IS NULL)) OR ((batal_at IS NOT NULL) AND (alasan_batal IS NOT NULL) AND (CHAR_LENGTH(TRIM(`alasan_batal`)) >= 5) AND (dibatalkan_oleh IS NOT NULL) AND (nama_pembatal IS NOT NULL))),
   CONSTRAINT `belanja_proyek_bayar_belanja_proyek_bayar_jumlah_check` CHECK ((jumlah >= 1) AND (jumlah <= '1000000000000')),
   CONSTRAINT `belanja_proyek_bayar_belanja_proyek_bayar_metode_check` CHECK (`metode` IN ('tunai', 'transfer')),
   PRIMARY KEY (`id`),
@@ -597,6 +611,7 @@ CREATE TABLE IF NOT EXISTS `belanja_proyek_item` (
   `urutan` INT NOT NULL,
   CONSTRAINT `belanja_proyek_item_belanja_proyek_item_check` CHECK ((round((qty * (harga_satuan))) >= (0)) AND (round((qty * (harga_satuan))) <= ('1000000000000'))),
   CONSTRAINT `belanja_proyek_item_belanja_proyek_item_harga_satuan_check` CHECK ((harga_satuan >= 0) AND (harga_satuan <= '1000000000000')),
+  CONSTRAINT `belanja_proyek_item_belanja_proyek_item_nama_check` CHECK ((CHAR_LENGTH(TRIM(`nama`)) >= 1) AND (CHAR_LENGTH(TRIM(`nama`)) <= 200)),
   PRIMARY KEY (`id`),
   CONSTRAINT `belanja_proyek_item_belanja_proyek_item_qty_check` CHECK ((qty > (0)) AND (qty <= (1000000))),
   KEY `belanja_item_parent` (`belanja_id`)
@@ -647,6 +662,7 @@ CREATE TABLE IF NOT EXISTS `brand` (
   `nama` LONGTEXT NOT NULL,
   `konsep` LONGTEXT,
   `deleted_at` DATETIME(6),
+  CONSTRAINT `brand_brand_nama_check` CHECK ((CHAR_LENGTH(TRIM(`nama`)) >= 1) AND (CHAR_LENGTH(TRIM(`nama`)) <= 120)),
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
@@ -728,7 +744,9 @@ CREATE TABLE IF NOT EXISTS `draft_opname_outlet` (
   `versi` BIGINT NOT NULL,
   `data` JSON NOT NULL,
   `updated_at` DATETIME(6) NOT NULL,
+  CONSTRAINT `draft_opname_outlet_draft_opname_outlet_data_check` CHECK ((JSON_TYPE(`data`) = 'OBJECT') AND (LENGTH(CAST(`data` AS CHAR)) <= 500000)),
   PRIMARY KEY (`id`),
+  CONSTRAINT `draft_opname_outlet_draft_opname_outlet_scope_check` CHECK ((CHAR_LENGTH(`scope`) >= 1) AND (CHAR_LENGTH(`scope`) <= 180)),
   CONSTRAINT `draft_opname_outlet_draft_opname_outlet_versi_check` CHECK (versi > 0),
   KEY `draft_opname_pemilik` (`pengguna_id`, `outlet_id`, `updated_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
@@ -781,6 +799,7 @@ CREATE TABLE IF NOT EXISTS `invoice_penyesuaian_gudang` (
   `keterangan` LONGTEXT NOT NULL,
   `versi` INT NOT NULL,
   `updated_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  CONSTRAINT `invoice_penyesuaian_gudang_invoice_penyesuaian_gudang_check` CHECK ((CHAR_LENGTH(`keterangan`) <= 500) AND ((nilai = 0) OR (CHAR_LENGTH(TRIM(`keterangan`)) >= 3))),
   CONSTRAINT `invoice_penyesuaian_gudang_invoice_penyesuaian_gudang_nilai_chec` CHECK ((nilai >= '-1000000000000') AND (nilai <= '1000000000000')),
   PRIMARY KEY (`kiriman_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
@@ -914,6 +933,7 @@ CREATE TABLE IF NOT EXISTS `jadwal_shift` (
   `versi` INT NOT NULL DEFAULT 0,
   `posisi` LONGTEXT,
   PRIMARY KEY (`id`),
+  CONSTRAINT `jadwal_shift_jadwal_shift_posisi_cek` CHECK ((posisi IS NULL) OR ((CHAR_LENGTH(`posisi`) >= 1) AND (CHAR_LENGTH(`posisi`) <= 40))),
   UNIQUE KEY `jadwal_shift_shift_id_pengguna_id_tanggal_key` (`shift_id`, `pengguna_id`, `tanggal`),
   CONSTRAINT `jadwal_shift_jadwal_shift_status_check` CHECK (`status` IN ('draft', 'terbit')),
   KEY `jadwal_shift_outlet_id_tanggal_idx` (`outlet_id`, `tanggal`),
@@ -1023,6 +1043,7 @@ CREATE TABLE IF NOT EXISTS `komentar_proyek` (
   `peran` LONGTEXT,
   `isi` LONGTEXT NOT NULL,
   `created_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  CONSTRAINT `komentar_proyek_komentar_proyek_isi_check` CHECK ((CHAR_LENGTH(`isi`) >= 1) AND (CHAR_LENGTH(`isi`) <= 2000)),
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
@@ -1101,6 +1122,7 @@ CREATE TABLE IF NOT EXISTS `laporan_bulanan` (
   `sumber_excel` JSON,
   `reimburse` JSON NOT NULL DEFAULT ('[]'),
   UNIQUE KEY `laporan_bulanan_outlet_id_periode_mode_key` (`outlet_id`, `periode`, `mode`),
+  CONSTRAINT `laporan_bulanan_laporan_bulanan_periode_check` CHECK (DAY(`periode`) = 1),
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
@@ -1115,6 +1137,7 @@ CREATE TABLE IF NOT EXISTS `laporan_internal` (
   `buka_at` DATETIME(6),
   `updated_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   `updated_by` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin,
+  CONSTRAINT `laporan_internal_laporan_internal_periode_check` CHECK (DAY(`periode`) = 1),
   PRIMARY KEY (`outlet_id`, `periode`),
   CONSTRAINT `laporan_internal_laporan_internal_sumber_check` CHECK (`sumber` IN ('otomatis', 'manual', 'impor'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
@@ -1171,7 +1194,11 @@ CREATE TABLE IF NOT EXISTS `lembar_bantu_harian` (
   `versi` INT NOT NULL DEFAULT 1,
   `updated_by` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin,
   `updated_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  PRIMARY KEY (`outlet_id`, `bulan`)
+  CONSTRAINT `lembar_bantu_harian_lembar_bantu_harian_bulan_check` CHECK (REGEXP_LIKE(`bulan`, '^\\d{4}-\\d{2}$', 'c')),
+  CONSTRAINT `lembar_bantu_harian_lembar_bantu_harian_isi_check` CHECK (JSON_TYPE(`isi`) = 'OBJECT'),
+  CONSTRAINT `lembar_bantu_harian_lembar_bantu_harian_kolom_check` CHECK (JSON_TYPE(`kolom`) = 'ARRAY'),
+  PRIMARY KEY (`outlet_id`, `bulan`),
+  CONSTRAINT `lembar_bantu_harian_lembar_bantu_harian_rumus_check` CHECK (JSON_TYPE(`rumus`) = 'OBJECT')
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE IF NOT EXISTS `log_aktivitas` (
@@ -1207,6 +1234,9 @@ CREATE TABLE IF NOT EXISTS `menu` (
   `penyajian` LONGTEXT,
   `jenis_kemasan` LONGTEXT,
   `outlet_ids` JSON,
+  CONSTRAINT `menu_menu_jenis_kemasan_check` CHECK ((jenis_kemasan IS NULL) OR ((CHAR_LENGTH(TRIM(`jenis_kemasan`)) >= 1) AND (CHAR_LENGTH(TRIM(`jenis_kemasan`)) <= 40))),
+  CONSTRAINT `menu_menu_kemasan_cek` CHECK (((induk_id IS NULL) = (kemasan IS NULL)) AND ((kemasan IS NULL) OR ((CHAR_LENGTH(TRIM(`kemasan`)) >= 1) AND (CHAR_LENGTH(TRIM(`kemasan`)) <= 40)))),
+  CONSTRAINT `menu_menu_outlet_ids_cek` CHECK ((outlet_ids IS NULL) OR (((JSON_LENGTH(`outlet_ids`) >= 1) AND (JSON_LENGTH(`outlet_ids`) <= 200)) AND (outlet_id IS NULL))),
   CONSTRAINT `menu_menu_penyajian_check` CHECK (`penyajian` IN ('ice', 'hot', 'tanpa')),
   PRIMARY KEY (`id`),
   KEY `menu_induk_id` (`induk_id`),
@@ -1343,6 +1373,7 @@ CREATE TABLE IF NOT EXISTS `outlet` (
   `konsep` LONGTEXT,
   `katalog_bersama` BOOLEAN NOT NULL DEFAULT FALSE,
   `posisi_jadwal` JSON NOT NULL DEFAULT ('[{"min": 1, "nama": "Bar"}, {"min": 1, "nama": "Kitchen"}]'),
+  CONSTRAINT `outlet_kepemilikan_tidak_kosong` CHECK ((kepemilikan IS NULL) OR ((CHAR_LENGTH(TRIM(`kepemilikan`)) >= 1) AND (CHAR_LENGTH(TRIM(`kepemilikan`)) <= 80))),
   CONSTRAINT `outlet_outlet_absen_radius_meter_check` CHECK ((absen_radius_meter >= 20) AND (absen_radius_meter <= 5000)),
   PRIMARY KEY (`id`),
   CONSTRAINT `outlet_outlet_pos_awal_menit_check` CHECK ((pos_awal_menit >= 0) AND (pos_awal_menit <= 120)),
@@ -1441,7 +1472,9 @@ CREATE TABLE IF NOT EXISTS `pengaturan_dokumen_gudang` (
   `updated_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   `judul_ttd` JSON NOT NULL,
   `telepon` LONGTEXT NOT NULL DEFAULT ('62 856-9786-5737'),
+  CONSTRAINT `pengaturan_dokumen_gudang_pengaturan_dokumen_gudang_alamat_check` CHECK ((CHAR_LENGTH(TRIM(`alamat`)) >= 10) AND (CHAR_LENGTH(TRIM(`alamat`)) <= 600)),
   CONSTRAINT `pengaturan_dokumen_gudang_pengaturan_dokumen_gudang_id_check` CHECK (`id` = TRUE),
+  CONSTRAINT `pengaturan_dokumen_gudang_pengaturan_dokumen_gudang_judul_ttd_ch` CHECK ((JSON_LENGTH(`judul_ttd`) = 4) AND (JSON_SCHEMA_VALID('{"type":"array","items":{"type":"string"}}', `judul_ttd`)) AND (CHAR_LENGTH(CONCAT_WS('', JSON_UNQUOTE(JSON_EXTRACT(`judul_ttd`, '$[0]')), JSON_UNQUOTE(JSON_EXTRACT(`judul_ttd`, '$[1]')), JSON_UNQUOTE(JSON_EXTRACT(`judul_ttd`, '$[2]')), JSON_UNQUOTE(JSON_EXTRACT(`judul_ttd`, '$[3]')))) <= 160)),
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
@@ -1522,6 +1555,7 @@ CREATE TABLE IF NOT EXISTS `penugasan` (
   `peran` ENUM('owner','manajer_area','finance','hrd','admin_pusat','admin_gudang','spv','kasir','barista','mitra','pic','tablet','pemantau_pos','marketing') NOT NULL,
   `outlet_id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin,
   `area_id` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin,
+  CONSTRAINT `penugasan_marketing_semua_outlet` CHECK ((peran <> 'marketing') OR (outlet_id IS NULL)),
   UNIQUE KEY `penugasan_pengguna_id_peran_outlet_id_key` (`pengguna_id`, `peran`, `outlet_id`),
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
@@ -1537,6 +1571,7 @@ CREATE TABLE IF NOT EXISTS `penutupan_bulan` (
   `catatan` LONGTEXT,
   `updated_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   UNIQUE KEY `penutupan_bulan_outlet_id_periode_mode_key` (`outlet_id`, `periode`, `mode`),
+  CONSTRAINT `penutupan_bulan_penutupan_bulan_periode_check` CHECK (DAY(`periode`) = 1),
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
@@ -1767,6 +1802,8 @@ CREATE TABLE IF NOT EXISTS `profil_karyawan` (
   `darurat_hp` LONGTEXT,
   `updated_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   CONSTRAINT `profil_karyawan_profil_karyawan_jenis_kelamin_check` CHECK ((jenis_kelamin IS NULL) OR (`jenis_kelamin` IN ('L', 'P'))),
+  CONSTRAINT `profil_karyawan_profil_karyawan_maps_url_check` CHECK ((maps_url IS NULL) OR (REGEXP_LIKE(`maps_url`, '^https://(www\\.)?(google\\.[a-z.]+/maps|maps\\.google\\.[a-z.]+|maps\\.app\\.goo\\.gl|goo\\.gl/maps)', 'i'))),
+  CONSTRAINT `profil_karyawan_profil_karyawan_nik_check` CHECK ((nik IS NULL) OR (REGEXP_LIKE(`nik`, '^[0-9]{16}$', 'c'))),
   PRIMARY KEY (`pengguna_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
@@ -1829,7 +1866,8 @@ CREATE TABLE IF NOT EXISTS `resep` (
   `takaran` DECIMAL(12,3) NOT NULL,
   `deleted_at` DATETIME(6),
   `satuan_tampil` LONGTEXT,
-  PRIMARY KEY (`id`)
+  PRIMARY KEY (`id`),
+  CONSTRAINT `resep_resep_satuan_tampil_cek` CHECK ((satuan_tampil IS NULL) OR ((CHAR_LENGTH(TRIM(`satuan_tampil`)) >= 1) AND (CHAR_LENGTH(TRIM(`satuan_tampil`)) <= 20)))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE IF NOT EXISTS `revisi_aktual_kas` (
@@ -2031,7 +2069,15 @@ CREATE TABLE IF NOT EXISTS `struk_outlet` (
   `tampil_logo` BOOLEAN NOT NULL DEFAULT TRUE,
   `updated_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   `updated_by` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin,
-  PRIMARY KEY (`outlet_id`)
+  CONSTRAINT `struk_outlet_struk_outlet_alamat_check` CHECK (CHAR_LENGTH(`alamat`) <= 200),
+  CONSTRAINT `struk_outlet_struk_outlet_catatan_check` CHECK (CHAR_LENGTH(`catatan`) <= 300),
+  CONSTRAINT `struk_outlet_struk_outlet_hashtag_check` CHECK (CHAR_LENGTH(`hashtag`) <= 60),
+  CONSTRAINT `struk_outlet_struk_outlet_instagram_check` CHECK (CHAR_LENGTH(`instagram`) <= 60),
+  CONSTRAINT `struk_outlet_struk_outlet_judul_check` CHECK (CHAR_LENGTH(`judul`) <= 40),
+  PRIMARY KEY (`outlet_id`),
+  CONSTRAINT `struk_outlet_struk_outlet_tagline_check` CHECK (CHAR_LENGTH(`tagline`) <= 80),
+  CONSTRAINT `struk_outlet_struk_outlet_telepon_check` CHECK (CHAR_LENGTH(`telepon`) <= 40),
+  CONSTRAINT `struk_outlet_struk_outlet_wifi_check` CHECK (CHAR_LENGTH(`wifi`) <= 60)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE IF NOT EXISTS `supplier` (
@@ -2054,6 +2100,9 @@ CREATE TABLE IF NOT EXISTS `support_outlet` (
   `created_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   `updated_at` DATETIME(6) NOT NULL,
   `deleted_at` DATETIME(6),
+  CONSTRAINT `support_outlet_support_outlet_bagian_check` CHECK ((CHAR_LENGTH(TRIM(`bagian`)) >= 1) AND (CHAR_LENGTH(TRIM(`bagian`)) <= 80)),
+  CONSTRAINT `support_outlet_support_outlet_nama_check` CHECK ((CHAR_LENGTH(TRIM(`nama`)) >= 1) AND (CHAR_LENGTH(TRIM(`nama`)) <= 120)),
+  CONSTRAINT `support_outlet_support_outlet_nomor_check` CHECK (REGEXP_LIKE(`nomor`, '^62[1-9][0-9]{7,12}$', 'c')),
   PRIMARY KEY (`id`),
   CONSTRAINT `support_outlet_support_outlet_urutan_check` CHECK ((urutan >= 0) AND (urutan <= 9999))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
@@ -2119,6 +2168,7 @@ CREATE TABLE IF NOT EXISTS `transaksi` (
   PRIMARY KEY (`id`),
   CONSTRAINT `transaksi_transaksi_status_check` CHECK (`status` IN ('lunas', 'void', 'dihapus')),
   CONSTRAINT `transaksi_transaksi_status_sebelum_check` CHECK ((status_sebelum IS NULL) OR (`status_sebelum` IN ('lunas', 'void'))),
+  CONSTRAINT `transaksi_transaksi_sumber_penjualan_object` CHECK ((sumber_penjualan IS NULL) OR ((JSON_TYPE(`sumber_penjualan`) = 'OBJECT') AND (CAST(JSON_UNQUOTE(JSON_EXTRACT(`sumber_penjualan`, '$.qty')) AS SIGNED) > 0))),
   CONSTRAINT `transaksi_transaksi_tipe_check` CHECK (`tipe` IN ('dine_in', 'take_away')),
   KEY `transaksi_mode_waktu` (`mode`, `created_at`),
   KEY `transaksi_operator_id_idx` (`operator_id`),
@@ -2218,6 +2268,7 @@ CREATE TABLE IF NOT EXISTS `qris_demo_internal__pesanan` (
   `expires_at` DATETIME(6) NOT NULL,
   `paid_at` DATETIME(6),
   UNIQUE KEY `pesanan_client_id_key` (`client_id`),
+  CONSTRAINT `qris_demo_internal__pesanan_pesanan_outlet_id_check` CHECK (outlet_id = 'dc2f5309-5f4a-4bed-9cb8-3f93c8e2d146'),
   PRIMARY KEY (`id`),
   CONSTRAINT `qris_demo_internal__pesanan_pesanan_status_check` CHECK (`status` IN ('pending', 'paid', 'cancelled')),
   UNIQUE KEY `pesanan_token_key` (`token`),
@@ -2234,6 +2285,7 @@ CREATE TABLE IF NOT EXISTS `rekonsiliasi_internal__verifikasi_transaksi` (
   `nama` LONGTEXT NOT NULL,
   `created_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   `batal_at` DATETIME(6),
+  CONSTRAINT `rekonsiliasi_internal__verifikasi_transaksi_verifikasi_transaksi` CHECK (CHAR_LENGTH(TRIM(`alasan`)) >= 3),
   PRIMARY KEY (`id`),
   KEY `verifikasi_transaksi_transaksi_id_created_at_idx` (`transaksi_id`, `created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
@@ -2314,7 +2366,8 @@ CREATE TABLE IF NOT EXISTS `snap_sandbox_internal__bni_snap_history` (
   `action` LONGTEXT NOT NULL,
   `result` JSON NOT NULL,
   CONSTRAINT `snap_sandbox_internal__bni_snap_history_bni_snap_history_action_` CHECK (`action` IN ('token', 'generate', 'query')),
-  PRIMARY KEY (`id`)
+  PRIMARY KEY (`id`),
+  CONSTRAINT `snap_sandbox_internal__bni_snap_history_bni_snap_history_result_` CHECK (JSON_TYPE(`result`) = 'OBJECT')
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE IF NOT EXISTS `snap_sandbox_internal__config` (
@@ -2357,6 +2410,7 @@ CREATE TABLE IF NOT EXISTS `snap_sandbox_internal__intent` (
   `amount` LONGTEXT NOT NULL,
   `created_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   `status` LONGTEXT NOT NULL DEFAULT ('pending'),
+  CONSTRAINT `snap_sandbox_internal__intent_intent_amount_check` CHECK (REGEXP_LIKE(`amount`, '^[0-9]{1,12}\\.[0-9]{2}$', 'c')),
   PRIMARY KEY (`ref`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 

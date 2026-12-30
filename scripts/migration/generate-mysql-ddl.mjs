@@ -80,9 +80,25 @@ export function petaCheck(def) {
   let s = def.replace(/^CHECK \(/, "").replace(/\)( NOT VALID)?$/, "");
   s = s.replace(/\(\((\w+) = ANY \(ARRAY\[(.*?)\]\)\)\)/g, (_, c, arr) => `(${q(c)} IN (${arr.replace(/::[\w ]+/g, "")}))`);
   s = s.replace(/\((\w+) = ANY \(ARRAY\[(.*?)\]\)\)/g, (_, c, arr) => `(${q(c)} IN (${arr.replace(/::[\w ]+/g, "")}))`);
-  s = s.replace(/::(text|bigint|integer|numeric|date|smallint|character varying)\b/g, "");
+  // Ekspresi PG umum → padanan MySQL 8 (fungsi deterministik yang diizinkan di CHECK).
+  const strMy = (lit) => "'" + lit.replace(/\\/g, "\\\\") + "'"; // isi literal PG (tanpa escape backslash) → literal MySQL
+  s = s.replace(/(?:\((\w+)\)|\b(\w+)) (~\*?) '((?:[^']|'')*)'::text/g, (_, c1, c2, op, pat) => `REGEXP_LIKE(${q(c1 ?? c2)}, ${strMy(pat)}, '${op === "~*" ? "i" : "c"}')`);
+  s = s.replace(/(?:\((\w+)\)|\b(\w+)) ~~ '((?:[^']|'')*)'::text/g, (_, c1, c2, pat) => `(${q(c1 ?? c2)} LIKE ${strMy(pat)})`);
+  s = s.replace(/length\(TRIM\(BOTH FROM (\w+)\)\)/g, (_, c) => `CHAR_LENGTH(TRIM(${q(c)}))`);
+  s = s.replace(/octet_length\(\((\w+)\)::text\)/g, (_, c) => `LENGTH(CAST(${q(c)} AS CHAR))`);
+  s = s.replace(/length\(array_to_string\((\w+), ''::text\)\)/g, (_, c) => `CHAR_LENGTH(CONCAT_WS('', ${[0, 1, 2, 3].map((i) => `JSON_UNQUOTE(JSON_EXTRACT(${q(c)}, '$[${i}]'))`).join(", ")}))`);
+  s = s.replace(/\b(char_length|length)\((\w+)\)/g, (_, f, c) => `CHAR_LENGTH(${q(c)})`);
+  s = s.replace(/jsonb_typeof\((\w+)\) = '(object|array)'::text/g, (_, c, t) => `JSON_TYPE(${q(c)}) = '${t.toUpperCase()}'`);
+  s = s.replace(/jsonb_array_length\((\w+)\)/g, (_, c) => `JSON_LENGTH(${q(c)})`);
+  s = s.replace(/cardinality\((\w+)\)/g, (_, c) => `JSON_LENGTH(${q(c)})`);
+  s = s.replace(/\(\((\w+) ->> '(\w+)'::text\)\)::integer/g, (_, c, k) => `CAST(JSON_UNQUOTE(JSON_EXTRACT(${q(c)}, '$.${k}')) AS SIGNED)`);
+  s = s.replace(/EXTRACT\(day FROM (\w+)\) = \((\d+)\)::numeric/g, (_, c, n) => `DAY(${q(c)}) = ${n}`);
+  s = s.replace(/(?:\((\w+)\)|\b(\w+)) <@ ARRAY\[(.*?)\]/g, (_, c1, c2, arr) => `JSON_SCHEMA_VALID('${JSON.stringify({ type: "array", items: { enum: [...arr.matchAll(/'((?:[^']|'')*)'/g)].map((m) => m[1]) } })}', ${q(c1 ?? c2)})`);
+  s = s.replace(/array_position\((\w+), NULL::text\) IS NULL/g, (_, c) => `JSON_SCHEMA_VALID('{"type":"array","items":{"type":"string"}}', ${q(c)})`);
+  s = s.replace(/::(text|bigint|integer|numeric|date|smallint|character varying|uuid|peran)\b/g, "");
   if (/^\(?\w+\)?$/.test(s.trim())) return `(${q(s.replace(/[()]/g, "").trim())} = TRUE)`; // singleton CHECK (id)
-  if (/::|~|\bANY\b|\bALL\b|jsonb|array_|cardinality|now\(\)|<@|@>|\|\||char_length|btrim|length\(|lower\(|\bIS DISTINCT\b|date_trunc|extract/i.test(s)) return null;
+  const tanpaLiteral = s.replace(/'(?:[^']|'')*'/g, "''");
+  if (/::|~|->|&&|\bANY\b|\bALL\b|jsonb|array_|cardinality|now\(\)|<@|@>|\|\||btrim|(?<![A-Z_])length\(|lower\(|\bIS DISTINCT\b|date_trunc|extract\(/.test(tanpaLiteral.replace(/REGEXP_LIKE/g, ""))) return null;
   return s;
 }
 

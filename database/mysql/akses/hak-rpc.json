@@ -1,0 +1,1290 @@
+{
+"absen_karyawan": {
+"anon": false,
+"authenticated": true
+},
+"absen_masuk": {
+"anon": false,
+"authenticated": true
+},
+"absen_pulang": {
+"anon": false,
+"authenticated": true
+},
+"admin_proyek": {
+"anon": false,
+"authenticated": true
+},
+"ajukan_izin": {
+"anon": false,
+"authenticated": true
+},
+"ajukan_progres": {
+"anon": false,
+"authenticated": true
+},
+"ajukan_tukar": {
+"anon": false,
+"authenticated": true
+},
+"akses_pos_staf": {
+"anon": false,
+"authenticated": true
+},
+"akun_tanpa_karyawan": {
+"anon": true,
+"authenticated": true
+},
+"analisis_menu_jam": {
+"anon": false,
+"authenticated": true
+},
+"analisis_penjualan": {
+"anon": false,
+"authenticated": true
+},
+"antrean_foto_absen_bersih": {
+"anon": false,
+"authenticated": false
+},
+"arsip_promo": {
+"anon": false,
+"authenticated": true
+},
+"atur_akses_pos_outlet": {
+"anon": false,
+"authenticated": true
+},
+"atur_alur_shift_pos": {
+"anon": false,
+"authenticated": true
+},
+"atur_buffer_forecast": {
+"anon": false,
+"authenticated": true
+},
+"atur_dokumen_gudang": {
+"anon": false,
+"authenticated": true
+},
+"atur_dokumen_gudang_lengkap": {
+"anon": false,
+"authenticated": true
+},
+"atur_dokumen_gudang_ttd": {
+"anon": false,
+"authenticated": true
+},
+"atur_harga_jual_gudang": {
+"anon": false,
+"authenticated": true
+},
+"atur_jatah_libur": {
+"anon": false,
+"authenticated": true
+},
+"atur_maintenance": {
+"anon": true,
+"authenticated": true
+},
+"atur_modal_pos": {
+"anon": false,
+"authenticated": true
+},
+"atur_mode_hemat": {
+"anon": false,
+"authenticated": true
+},
+"atur_operasional_outlet": {
+"anon": false,
+"authenticated": true
+},
+"atur_password": {
+"anon": false,
+"authenticated": true
+},
+"atur_pemeriksa_kiriman": {
+"anon": false,
+"authenticated": true
+},
+"atur_penyesuaian_invoice": {
+"anon": false,
+"authenticated": true
+},
+"atur_pin": {
+"anon": false,
+"authenticated": true
+},
+"atur_pos_pin": {
+"anon": false,
+"authenticated": true
+},
+"atur_posisi_jadwal": {
+"anon": false,
+"authenticated": true
+},
+"atur_posisi_outlet": {
+"anon": false,
+"authenticated": true
+},
+"atur_presentasi_pos": {
+"anon": false,
+"authenticated": true
+},
+"atur_qris": {
+"anon": false,
+"authenticated": true
+},
+"atur_qris_integrasi": {
+"anon": false,
+"authenticated": true
+},
+"atur_resep_menu": {
+"anon": false,
+"authenticated": true
+},
+"atur_rumus_hpp": {
+"anon": true,
+"authenticated": true
+},
+"atur_sdm": {
+"anon": false,
+"authenticated": true
+},
+"atur_skema_outlet": {
+"anon": false,
+"authenticated": true
+},
+"atur_status_staf": {
+"anon": false,
+"authenticated": true
+},
+"atur_struk_outlet": {
+"anon": false,
+"authenticated": true
+},
+"atur_tabel_harian": {
+"anon": false,
+"authenticated": true
+},
+"atur_tablet_pos": {
+"anon": false,
+"authenticated": true
+},
+"atur_tampil_dashboard_pos": {
+"anon": false,
+"authenticated": true
+},
+"atur_telepon_gudang": {
+"anon": false,
+"authenticated": true
+},
+"atur_testing_pos": {
+"anon": false,
+"authenticated": true
+},
+"atur_varian_menu": {
+"anon": false,
+"authenticated": true
+},
+"atur_void_pin": {
+"anon": false,
+"authenticated": true
+},
+"awal_op": {
+"anon": true,
+"authenticated": true
+},
+"batal_bayar_subsidi": {
+"anon": false,
+"authenticated": true
+},
+"batal_izin": {
+"anon": false,
+"authenticated": true
+},
+"batal_izin_atasan": {
+"anon": true,
+"authenticated": true
+},
+"batal_kiriman": {
+"anon": false,
+"authenticated": true
+},
+"batal_pindah_pos": {
+"anon": false,
+"authenticated": true
+},
+"batal_tukar": {
+"anon": false,
+"authenticated": true
+},
+"batalkan_belanja_proyek": {
+"anon": false,
+"authenticated": true
+},
+"bayar_belanja_proyek": {
+"anon": false,
+"authenticated": true
+},
+"bayar_tagihan_subsidi": {
+"anon": false,
+"authenticated": true
+},
+"bni_gateway_batas": {
+"anon": false,
+"authenticated": false
+},
+"bni_gateway_konfigurasi": {
+"anon": false,
+"authenticated": false
+},
+"bni_gateway_terima": {
+"anon": false,
+"authenticated": false
+},
+"bni_inbound_config": {
+"anon": false,
+"authenticated": false
+},
+"bni_inbound_receive": {
+"anon": false,
+"authenticated": false
+},
+"bni_snap_service": {
+"anon": false,
+"authenticated": false
+},
+"boleh_foto_profil": {
+"anon": false,
+"authenticated": true
+},
+"boleh_outlet": {
+"anon": false,
+"authenticated": true
+},
+"boleh_proyek": {
+"anon": false,
+"authenticated": true
+},
+"buat_pengguna": {
+"anon": false,
+"authenticated": true
+},
+"buat_setoran": {
+"anon": false,
+"authenticated": true
+},
+"buat_transaksi": {
+"anon": false,
+"authenticated": true
+},
+"buka_penggajian": {
+"anon": true,
+"authenticated": true
+},
+"buka_pos_tim": {
+"anon": false,
+"authenticated": true
+},
+"buka_sesi_kas": {
+"anon": false,
+"authenticated": true
+},
+"cadangkan_draft_so": {
+"anon": false,
+"authenticated": true
+},
+"catat_belanja_bahan": {
+"anon": false,
+"authenticated": true
+},
+"catat_kasbon": {
+"anon": false,
+"authenticated": true
+},
+"catat_log": {
+"anon": false,
+"authenticated": false
+},
+"catat_log_sdm": {
+"anon": true,
+"authenticated": true
+},
+"catat_pengeluaran_pos": {
+"anon": false,
+"authenticated": true
+},
+"catat_waste": {
+"anon": true,
+"authenticated": true
+},
+"cek_jatah_libur": {
+"anon": true,
+"authenticated": true
+},
+"cek_pin": {
+"anon": false,
+"authenticated": false
+},
+"cek_pin_alur_shift": {
+"anon": false,
+"authenticated": true
+},
+"cek_qris_belum_aktif": {
+"anon": false,
+"authenticated": false
+},
+"cek_resep_menu": {
+"anon": false,
+"authenticated": true
+},
+"daftar_akun": {
+"anon": true,
+"authenticated": true
+},
+"daftar_barang_aksi": {
+"anon": false,
+"authenticated": true
+},
+"daftar_foto_absen_hapus": {
+"anon": false,
+"authenticated": true
+},
+"daftar_profil_karyawan": {
+"anon": false,
+"authenticated": true
+},
+"daftar_promo": {
+"anon": false,
+"authenticated": true
+},
+"dasar_kas_harian": {
+"anon": false,
+"authenticated": true
+},
+"data_void": {
+"anon": false,
+"authenticated": true
+},
+"draft_pos_tim": {
+"anon": false,
+"authenticated": true
+},
+"edit_absensi": {
+"anon": false,
+"authenticated": true
+},
+"edit_hpp_titipan": {
+"anon": false,
+"authenticated": true
+},
+"edit_penugasan_pengguna": {
+"anon": false,
+"authenticated": true
+},
+"edit_profil_admin": {
+"anon": false,
+"authenticated": true
+},
+"edit_tagihan_subsidi": {
+"anon": false,
+"authenticated": true
+},
+"editor_dokumen_gudang": {
+"anon": false,
+"authenticated": true
+},
+"email_login_staf": {
+"anon": false,
+"authenticated": true
+},
+"finalkan_penggajian": {
+"anon": false,
+"authenticated": true
+},
+"forecast_stok": {
+"anon": false,
+"authenticated": true
+},
+"foto_absen_selesaikan_hapus": {
+"anon": false,
+"authenticated": true
+},
+"foto_absen_siapkan_hapus": {
+"anon": false,
+"authenticated": true
+},
+"foto_staf_pos": {
+"anon": false,
+"authenticated": true
+},
+"gabung_pos_tim": {
+"anon": false,
+"authenticated": true
+},
+"gaji_final": {
+"anon": true,
+"authenticated": true
+},
+"ganti_nama_kategori_biaya": {
+"anon": false,
+"authenticated": true
+},
+"geser_stok": {
+"anon": false,
+"authenticated": false
+},
+"gudang_pusat": {
+"anon": false,
+"authenticated": true
+},
+"hak_pembayaran_laporan": {
+"anon": false,
+"authenticated": true
+},
+"hapus_akses_pos_outlet": {
+"anon": false,
+"authenticated": true
+},
+"hapus_barang_titipan": {
+"anon": false,
+"authenticated": true
+},
+"hapus_belanja_proyek": {
+"anon": false,
+"authenticated": true
+},
+"hapus_data_simulasi": {
+"anon": true,
+"authenticated": true
+},
+"hapus_langganan_mati": {
+"anon": true,
+"authenticated": true
+},
+"hapus_laporan_internal": {
+"anon": false,
+"authenticated": true
+},
+"hapus_pengguna": {
+"anon": false,
+"authenticated": true
+},
+"hapus_titipan_masuk": {
+"anon": false,
+"authenticated": true
+},
+"hapus_transaksi": {
+"anon": false,
+"authenticated": true
+},
+"hari_wib": {
+"anon": true,
+"authenticated": true
+},
+"hitung_kas_otomatis": {
+"anon": false,
+"authenticated": true
+},
+"hubungkan_akun_karyawan": {
+"anon": true,
+"authenticated": true
+},
+"id_staf_outlet": {
+"anon": false,
+"authenticated": true
+},
+"info_akun_karyawan": {
+"anon": false,
+"authenticated": true
+},
+"isi_data_simulasi": {
+"anon": true,
+"authenticated": true
+},
+"isi_nama_draft": {
+"anon": true,
+"authenticated": true
+},
+"isi_nama_kasir": {
+"anon": true,
+"authenticated": true
+},
+"isi_nama_produsen": {
+"anon": true,
+"authenticated": true
+},
+"izinkan_diskon": {
+"anon": true,
+"authenticated": true
+},
+"izinkan_lanjut_kas_pos": {
+"anon": false,
+"authenticated": true
+},
+"jadikan_titipan": {
+"anon": false,
+"authenticated": true
+},
+"jadwal_marketing_hari_ini": {
+"anon": false,
+"authenticated": true
+},
+"jadwal_mitra_mingguan": {
+"anon": false,
+"authenticated": true
+},
+"jam_penjualan_tanggal": {
+"anon": false,
+"authenticated": true
+},
+"jam_tutup_buku": {
+"anon": true,
+"authenticated": true
+},
+"jawab_tukar": {
+"anon": false,
+"authenticated": true
+},
+"kartu_stok_harian": {
+"anon": false,
+"authenticated": true
+},
+"karyawan_laporan": {
+"anon": false,
+"authenticated": true
+},
+"karyawan_outlet_saya": {
+"anon": false,
+"authenticated": true
+},
+"kas_tertinggal": {
+"anon": false,
+"authenticated": true
+},
+"katalog_promo_marketing": {
+"anon": false,
+"authenticated": true
+},
+"katalog_testing_pos": {
+"anon": false,
+"authenticated": true
+},
+"kelola_gaji": {
+"anon": true,
+"authenticated": true
+},
+"kelola_jadwal_harian": {
+"anon": false,
+"authenticated": true
+},
+"kelola_laporan_lanjut": {
+"anon": false,
+"authenticated": true
+},
+"kelola_sdm": {
+"anon": false,
+"authenticated": true
+},
+"kelola_stok_outlet": {
+"anon": false,
+"authenticated": true
+},
+"keluarkan_titipan": {
+"anon": false,
+"authenticated": true
+},
+"kirim_kiriman": {
+"anon": false,
+"authenticated": true
+},
+"kirim_notif_stok": {
+"anon": false,
+"authenticated": false
+},
+"kirim_notifikasi": {
+"anon": false,
+"authenticated": false
+},
+"kirim_pengingat_shift": {
+"anon": false,
+"authenticated": false
+},
+"kontak_mitra_laporan": {
+"anon": false,
+"authenticated": true
+},
+"koreksi_bayar_belanja_proyek": {
+"anon": false,
+"authenticated": true
+},
+"koreksi_biaya_final": {
+"anon": false,
+"authenticated": true
+},
+"koreksi_rekonsiliasi": {
+"anon": false,
+"authenticated": true
+},
+"koreksi_rekonsiliasi_kas": {
+"anon": false,
+"authenticated": true
+},
+"koreksi_transaksi": {
+"anon": false,
+"authenticated": true
+},
+"kosongkan_sampah": {
+"anon": false,
+"authenticated": false
+},
+"kunci_pos_tim": {
+"anon": false,
+"authenticated": true
+},
+"lapor_perangkat_pos": {
+"anon": false,
+"authenticated": true
+},
+"laporan_alur_shift_pos": {
+"anon": false,
+"authenticated": true
+},
+"laporan_kuota_promo": {
+"anon": false,
+"authenticated": true
+},
+"laporan_laba_gudang": {
+"anon": false,
+"authenticated": true
+},
+"laporan_marketing_diskon": {
+"anon": false,
+"authenticated": true
+},
+"laporan_operasional": {
+"anon": true,
+"authenticated": true
+},
+"laporan_promo": {
+"anon": false,
+"authenticated": true
+},
+"laporan_rincian_halaman": {
+"anon": false,
+"authenticated": true
+},
+"laporan_stok_outlet": {
+"anon": false,
+"authenticated": true
+},
+"laporan_subsidi": {
+"anon": false,
+"authenticated": true
+},
+"lepas_promo": {
+"anon": false,
+"authenticated": true
+},
+"lepas_promo_tercatat": {
+"anon": false,
+"authenticated": true
+},
+"lihat_pin_alur_shift": {
+"anon": false,
+"authenticated": true
+},
+"lihat_pos_pin": {
+"anon": false,
+"authenticated": true
+},
+"lihat_sandi_pos_outlet": {
+"anon": false,
+"authenticated": true
+},
+"masuk_pos_outlet": {
+"anon": true,
+"authenticated": true
+},
+"masuk_pos_tablet": {
+"anon": false,
+"authenticated": false
+},
+"menu_belum_terpotong": {
+"anon": false,
+"authenticated": true
+},
+"minta_pindah_pos": {
+"anon": false,
+"authenticated": true
+},
+"minta_tablet_pos": {
+"anon": false,
+"authenticated": true
+},
+"mulai_shift_pin": {
+"anon": true,
+"authenticated": true
+},
+"nilai_bahan": {
+"anon": true,
+"authenticated": true
+},
+"nomor_kiriman": {
+"anon": true,
+"authenticated": true
+},
+"nomor_pembelian": {
+"anon": true,
+"authenticated": true
+},
+"notif_izin": {
+"anon": true,
+"authenticated": true
+},
+"notif_tukar": {
+"anon": true,
+"authenticated": true
+},
+"omzet_hari_ini": {
+"anon": false,
+"authenticated": true
+},
+"operasional_boleh": {
+"anon": false,
+"authenticated": true
+},
+"otorisasi_pin_pos": {
+"anon": false,
+"authenticated": true
+},
+"outlet_dokumen_gudang": {
+"anon": false,
+"authenticated": true
+},
+"outlet_pasang_tablet": {
+"anon": false,
+"authenticated": true
+},
+"panel_akses_pos_outlet": {
+"anon": false,
+"authenticated": true
+},
+"panel_alur_shift_pos": {
+"anon": false,
+"authenticated": true
+},
+"panel_lanjut_kas_pos": {
+"anon": false,
+"authenticated": true
+},
+"panel_pos_admin": {
+"anon": false,
+"authenticated": true
+},
+"panel_testing_pos": {
+"anon": false,
+"authenticated": true
+},
+"pantau_pos": {
+"anon": false,
+"authenticated": true
+},
+"pantau_pos_periode": {
+"anon": false,
+"authenticated": true
+},
+"pasang_tablet_pos": {
+"anon": false,
+"authenticated": true
+},
+"pengaturan_retensi_foto": {
+"anon": false,
+"authenticated": true
+},
+"pengelola_staf": {
+"anon": false,
+"authenticated": true
+},
+"peran_di_outlet": {
+"anon": false,
+"authenticated": true
+},
+"performa_promo": {
+"anon": false,
+"authenticated": true
+},
+"pergerakan_stok_gudang": {
+"anon": false,
+"authenticated": true
+},
+"pergerakan_titipan_harian": {
+"anon": false,
+"authenticated": true
+},
+"periksa_kiriman": {
+"anon": false,
+"authenticated": true
+},
+"periksa_progres": {
+"anon": false,
+"authenticated": true
+},
+"periksa_rekonsiliasi_kas": {
+"anon": false,
+"authenticated": true
+},
+"periode_laporan": {
+"anon": false,
+"authenticated": true
+},
+"perpanjang_pos_tim": {
+"anon": false,
+"authenticated": true
+},
+"pesan_promo": {
+"anon": false,
+"authenticated": true
+},
+"peserta_meeting_laporan": {
+"anon": false,
+"authenticated": true
+},
+"pilih_pic_pos_outlet": {
+"anon": false,
+"authenticated": true
+},
+"potong_susulan_stok": {
+"anon": false,
+"authenticated": true
+},
+"profil_kurang": {
+"anon": false,
+"authenticated": true
+},
+"promo_mitra": {
+"anon": false,
+"authenticated": true
+},
+"proses_alur_shift_pos": {
+"anon": false,
+"authenticated": true
+},
+"proses_biaya_gudang": {
+"anon": false,
+"authenticated": true
+},
+"proses_opname_gudang": {
+"anon": false,
+"authenticated": true
+},
+"proyek_outlet": {
+"anon": false,
+"authenticated": true
+},
+"proyeksi_laporan": {
+"anon": false,
+"authenticated": true
+},
+"pulihkan_transaksi": {
+"anon": false,
+"authenticated": true
+},
+"punya_peran": {
+"anon": false,
+"authenticated": true
+},
+"punya_slip": {
+"anon": true,
+"authenticated": true
+},
+"putus_izin": {
+"anon": false,
+"authenticated": true
+},
+"putus_tukar": {
+"anon": false,
+"authenticated": true
+},
+"qris_demo_pos": {
+"anon": false,
+"authenticated": true
+},
+"qris_demo_publik": {
+"anon": true,
+"authenticated": true
+},
+"rekap_harian": {
+"anon": false,
+"authenticated": true
+},
+"rekap_produk_pos": {
+"anon": false,
+"authenticated": true
+},
+"rekap_setoran": {
+"anon": false,
+"authenticated": true
+},
+"rekap_titipan_barang": {
+"anon": false,
+"authenticated": true
+},
+"rekap_titipan_rentang": {
+"anon": false,
+"authenticated": true
+},
+"reset_akses_pos": {
+"anon": false,
+"authenticated": true
+},
+"revisi_aktual_kas": {
+"anon": false,
+"authenticated": true
+},
+"rincian_harian": {
+"anon": false,
+"authenticated": true
+},
+"rincian_koreksi_penjualan": {
+"anon": false,
+"authenticated": true
+},
+"ringkasan_kas_tim": {
+"anon": false,
+"authenticated": true
+},
+"ringkasan_kasbon": {
+"anon": false,
+"authenticated": true
+},
+"ringkasan_penjualan": {
+"anon": false,
+"authenticated": true
+},
+"ringkasan_tim_karyawan": {
+"anon": false,
+"authenticated": true
+},
+"riwayat_alur_shift_pos": {
+"anon": false,
+"authenticated": true
+},
+"riwayat_kas_otomatis": {
+"anon": false,
+"authenticated": true
+},
+"riwayat_perbaikan_harian": {
+"anon": false,
+"authenticated": true
+},
+"salin_katalog_outlet": {
+"anon": false,
+"authenticated": true
+},
+"sebar_nama_produsen": {
+"anon": true,
+"authenticated": true
+},
+"selesaikan_pindah_pos": {
+"anon": false,
+"authenticated": true
+},
+"selesaikan_proyek": {
+"anon": false,
+"authenticated": true
+},
+"selesaikan_selisih_kiriman": {
+"anon": false,
+"authenticated": true
+},
+"sesi_catatan_harian": {
+"anon": false,
+"authenticated": true
+},
+"sesi_perangkat": {
+"anon": true,
+"authenticated": true
+},
+"setelan_mode_hemat": {
+"anon": true,
+"authenticated": true
+},
+"setujui_jam_gaji": {
+"anon": false,
+"authenticated": true
+},
+"setujui_laporan_mitra": {
+"anon": false,
+"authenticated": true
+},
+"setujui_pengguna": {
+"anon": false,
+"authenticated": true
+},
+"setujui_staf": {
+"anon": false,
+"authenticated": true
+},
+"siar_perubahan": {
+"anon": false,
+"authenticated": false
+},
+"sidik_dashboard": {
+"anon": false,
+"authenticated": true
+},
+"simpan_akses_pos_outlet": {
+"anon": false,
+"authenticated": true
+},
+"simpan_barang_titipan": {
+"anon": false,
+"authenticated": true
+},
+"simpan_belanja_proyek": {
+"anon": false,
+"authenticated": true
+},
+"simpan_draft_gaji": {
+"anon": false,
+"authenticated": true
+},
+"simpan_isi_titipan": {
+"anon": false,
+"authenticated": true
+},
+"simpan_koreksi_penjualan": {
+"anon": false,
+"authenticated": true
+},
+"simpan_laporan_internal": {
+"anon": false,
+"authenticated": true
+},
+"simpan_lembar_bantu": {
+"anon": false,
+"authenticated": true
+},
+"simpan_opname": {
+"anon": false,
+"authenticated": true
+},
+"simpan_opname_terukur": {
+"anon": false,
+"authenticated": true
+},
+"simpan_pin_alur_shift_lama": {
+"anon": false,
+"authenticated": true
+},
+"simpan_profil_karyawan": {
+"anon": false,
+"authenticated": true
+},
+"simpan_promo": {
+"anon": false,
+"authenticated": true
+},
+"simpan_rekening_mitra_laporan": {
+"anon": false,
+"authenticated": true
+},
+"simpan_rekening_sendiri": {
+"anon": false,
+"authenticated": true
+},
+"simpan_sandi_pos_lama": {
+"anon": false,
+"authenticated": true
+},
+"simpan_urutan_timeline": {
+"anon": false,
+"authenticated": true
+},
+"snap_bni_kunci_info": {
+"anon": false,
+"authenticated": true
+},
+"snap_bni_kunci_service": {
+"anon": false,
+"authenticated": false
+},
+"snap_bni_notif_service": {
+"anon": false,
+"authenticated": false
+},
+"snap_bni_oauth_service": {
+"anon": false,
+"authenticated": false
+},
+"snap_sandbox_admin": {
+"anon": false,
+"authenticated": true
+},
+"snap_sandbox_service": {
+"anon": false,
+"authenticated": false
+},
+"staf_jadwal": {
+"anon": false,
+"authenticated": true
+},
+"staf_outlet": {
+"anon": false,
+"authenticated": true
+},
+"staf_shift": {
+"anon": true,
+"authenticated": true
+},
+"status_maintenance": {
+"anon": true,
+"authenticated": true
+},
+"status_pos_tim": {
+"anon": false,
+"authenticated": true
+},
+"status_testing_pos": {
+"anon": false,
+"authenticated": true
+},
+"stok_belum_terpotong": {
+"anon": false,
+"authenticated": true
+},
+"stok_realtime": {
+"anon": true,
+"authenticated": true
+},
+"stok_titipan": {
+"anon": true,
+"authenticated": true
+},
+"support_outlet_stamp": {
+"anon": false,
+"authenticated": false
+},
+"tambah_hpp": {
+"anon": false,
+"authenticated": true
+},
+"tambah_kategori_biaya": {
+"anon": false,
+"authenticated": true
+},
+"tempel_sesi_biaya": {
+"anon": false,
+"authenticated": false
+},
+"terbitkan_jadwal": {
+"anon": false,
+"authenticated": true
+},
+"terima_belanja_bahan": {
+"anon": false,
+"authenticated": true
+},
+"terima_kiriman": {
+"anon": false,
+"authenticated": true
+},
+"terima_pembelian": {
+"anon": true,
+"authenticated": true
+},
+"tgl_op": {
+"anon": true,
+"authenticated": true
+},
+"tolak_pengguna": {
+"anon": false,
+"authenticated": true
+},
+"tolak_staf": {
+"anon": false,
+"authenticated": true
+},
+"transfer_stok_outlet": {
+"anon": true,
+"authenticated": true
+},
+"tujuan_stok_outlet": {
+"anon": false,
+"authenticated": true
+},
+"tutup_buku_mulai": {
+"anon": true,
+"authenticated": true
+},
+"tutup_draft_dibayar": {
+"anon": true,
+"authenticated": true
+},
+"tutup_kas_otomatis": {
+"anon": false,
+"authenticated": false
+},
+"tutup_kas_outlet": {
+"anon": false,
+"authenticated": true
+},
+"tutup_kas_tertinggal": {
+"anon": false,
+"authenticated": true
+},
+"tutup_pos_lama": {
+"anon": false,
+"authenticated": true
+},
+"tutup_pos_tim": {
+"anon": false,
+"authenticated": true
+},
+"tutup_sesi_kas": {
+"anon": false,
+"authenticated": true
+},
+"tutup_shift_pin": {
+"anon": true,
+"authenticated": true
+},
+"ubah_jadwal": {
+"anon": true,
+"authenticated": true
+},
+"ubah_manual_slip": {
+"anon": false,
+"authenticated": true
+},
+"ubah_profil": {
+"anon": false,
+"authenticated": true
+},
+"ubah_status_pesanan": {
+"anon": false,
+"authenticated": true
+},
+"ubah_titipan_masuk": {
+"anon": false,
+"authenticated": true
+},
+"verifikasi_setoran": {
+"anon": false,
+"authenticated": true
+},
+"verifikasi_transaksi_harian": {
+"anon": false,
+"authenticated": true
+},
+"void_pos_langsung": {
+"anon": false,
+"authenticated": true
+},
+"void_transaksi": {
+"anon": true,
+"authenticated": true
+}
+}

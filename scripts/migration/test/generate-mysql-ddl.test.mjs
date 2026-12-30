@@ -25,5 +25,8 @@ test("default dan check diterjemahkan atau dicatat", () => {
   assert.equal(petaDefault("public.tgl_op(now())", "DATE")[0], null);
   assert.equal(petaCheck("CHECK ((jenis = ANY (ARRAY['a'::text, 'b'::text])))"), "(`jenis` IN ('a', 'b'))");
   assert.equal(petaCheck("CHECK ((jumlah > 0))"), "(jumlah > 0)");
-  assert.equal(petaCheck("CHECK ((cardinality(x) > 0))"), null);
+  assert.equal(petaCheck("CHECK ((cardinality(x) > 0))"), "(JSON_LENGTH(`x`) > 0)");
+  assert.equal(petaCheck("CHECK (((nik IS NULL) OR (nik ~ '^[0-9]{16}$'::text)))"), "((nik IS NULL) OR (REGEXP_LIKE(`nik`, '^[0-9]{16}$', 'c')))");
+  assert.equal(petaCheck("CHECK ((bulan ~ '^\\d{4}-\\d{2}$'::text))"), "(REGEXP_LIKE(`bulan`, '^\\\\d{4}-\\\\d{2}$', 'c'))");
+  assert.equal(petaCheck("CHECK ((x && y))"), null);
 });
