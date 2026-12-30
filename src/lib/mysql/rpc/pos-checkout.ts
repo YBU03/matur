@@ -5,6 +5,7 @@
 import { randomUUID } from "node:crypto";
 import { GalatRpc, n, q, satu, sekarangMysql, type Konteks } from "./dasar";
 import { catatLog, jsonbTeks, keJsonPg, jumlahVarian, kunci, menuBoleh, peranDiOutlet, sha256 } from "./umum";
+import { ubah } from "./tulis";
 
 type Json = Record<string, unknown>;
 type Katalog = { menu: Record<string, { langsung: number; ojol: number }>; varian: Record<string, number>; resep_hash: string };
@@ -279,7 +280,7 @@ const ymd = (d: Date) => [d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()];
 /** Urutan teks PostgreSQL (collation default proyek: C/byte untuk ASCII). */
 const cmpPg = (a: string, b: string) => Buffer.compare(Buffer.from(a ?? ""), Buffer.from(b ?? ""));
 
-async function cekVarianBerulang(k: Konteks, menu: string, ids: string[]) {
+export async function cekVarianBerulang(k: Konteks, menu: string, ids: string[]) {
   const hit = new Map<string, number>();
   for (const x of ids) hit.set(x, (hit.get(x) ?? 0) + 1);
   if (ids.length > 100) throw new GalatRpc("Jumlah additional tidak valid (Extra Shot maksimal 10)");
@@ -344,7 +345,7 @@ async function ambilPromo(k: Konteks, p: Json): Promise<Json> {
 async function pakaiPromo(k: Konteks, p: Json, t: string, sub: number) {
   const r = await satu(k, "SELECT * FROM promo_internal__pesanan WHERE id = ? FOR UPDATE", [p.promo_quote]);
   if (!r || r.pengguna_id !== k.uid || r.status !== "pesan" || n(r.subtotal) !== sub || new Date(r.sampai_at + "Z") <= new Date()) throw new GalatRpc("Harga/reservasi promo berubah. Pilih kembali");
-  await k.c.query("UPDATE promo_internal__pesanan SET status = 'pakai', transaksi_id = ? WHERE id = ?", [t, r.id]);
+  await ubah(k, "promo_internal__pesanan", "id = ?", [r.id], { status: "pakai", transaksi_id: t });
   const snap = typeof r.snapshot === "string" ? JSON.parse(r.snapshot) : r.snapshot;
   await k.c.query("UPDATE transaksi SET promo_snapshot = ? WHERE id = ?", [JSON.stringify(snap), t]);
   if (snap?.subsidi === true) await k.c.query("INSERT INTO promo_internal__tagihan (id, transaksi_id, promo_id, outlet_id, tanggal, nama, nominal_awal, nominal) VALUES (UUID(), ?, ?, ?, ?, ?, ?, ?)", [t, r.promo_id, r.outlet_id, r.tanggal, snap.nama_subsidi ?? null, n(r.diskon), n(r.diskon)]);

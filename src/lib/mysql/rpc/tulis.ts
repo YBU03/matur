@@ -54,15 +54,33 @@ const SESUDAH_UBAH: Record<string, (k: Konteks, lama: Baris, baru: Baris) => Pro
   transaksi: async (k, lama, baru) => {
     // rekonsiliasi_internal.batalkan_verifikasi: verifikasi harian batal bila baris transaksi berubah
     if (JSON.stringify(lama) !== JSON.stringify(baru)) await k.c.query("UPDATE rekonsiliasi_internal__verifikasi_transaksi SET batal_at = UTC_TIMESTAMP(6) WHERE transaksi_id = ? AND batal_at IS NULL", [lama.id]);
-    // promo_internal.status_transaksi: void/hapus melepas kuota promo
+    // promo_internal.status_transaksi: void/hapus melepas kuota promo; pulih ke lunas memeriksa kuota lagi
     if (lama.status !== baru.status) {
       const r = (await q(k, "SELECT * FROM promo_internal__pesanan WHERE transaksi_id = ?", [baru.id]))[0];
       if (!r) return;
-      await k.c.query("SELECT id FROM promo_internal__promo WHERE id = ? FOR UPDATE", [r.promo_id]);
-      if (baru.status === "void" || baru.status === "dihapus") await k.c.query("UPDATE promo_internal__pesanan SET status = 'lepas' WHERE id = ? AND status = 'pakai'", [r.id]);
-      else if (baru.status === "lunas" && (lama.status === "void" || lama.status === "dihapus")) throw new Error("Pemulihan transaksi berpromo (cek_kuota) belum diport ke MySQL");
+      const x = (await q(k, "SELECT * FROM promo_internal__promo WHERE id = ? FOR UPDATE", [r.promo_id]))[0];
+      if (baru.status === "void" || baru.status === "dihapus") await ubah(k, "promo_internal__pesanan", "id = ? AND status = 'pakai'", [r.id], { status: "lepas" });
+      else if (baru.status === "lunas" && (lama.status === "void" || lama.status === "dihapus")) {
+        const { cekKuota, muatPromo } = await import("./promo-baca");
+        await cekKuota(k, muatPromo(x), r.outlet_id as string, String(r.tanggal), (typeof r.rincian === "string" ? JSON.parse(r.rincian) : r.rincian) as Baris, r.id as string);
+        await ubah(k, "promo_internal__pesanan", "id = ?", [r.id], { status: "pakai" });
+      }
     }
   },
+  promo_internal__pesanan: async (k, lama, baru) => { if (lama.status !== baru.status) await catatanReservasi(k, lama, baru); },
+};
+
+/** promo_internal.catatan_reservasi (AFTER INSERT OR UPDATE OF status). */
+async function catatanReservasi(k: Konteks, lama: Baris | null, baru: Baris) {
+  const nama = (await q(k, "SELECT nama FROM promo_internal__promo WHERE id = ?", [baru.promo_id]))[0]?.nama ?? null;
+  await catatLog(k, "reservasi_promo", "promo_reservasi", String(baru.id), lama ? { status: lama.status } : {}, {
+    nama, status: baru.status, promo_id: baru.promo_id, outlet_id: baru.outlet_id, transaksi_id: baru.transaksi_id ?? null,
+    subtotal: Number(baru.subtotal), diskon: Number(baru.diskon),
+    alasan: baru.status === "lepas" ? (k.alasanLepas || "Pelepasan sistem / klien lama") : null,
+  });
+}
+const SESUDAH_SISIP: Record<string, (k: Konteks, baru: Baris) => Promise<void>> = {
+  promo_internal__pesanan: (k, baru) => catatanReservasi(k, null, baru),
 };
 
 async function log(k: Konteks, tabel: string, op: "ins" | "del" | "upd", lama: Baris | null, baru: Baris | null) {
@@ -100,6 +118,7 @@ export async function sisip(k: Konteks, tabel: string, baris: Baris, opsi: { tan
   const pk = b.id !== undefined ? ["id"] : c;
   const [simpan] = await q(k, `SELECT * FROM \`${tabel}\` WHERE ${pk.map((x) => `\`${x}\` <=> ?`).join(" AND ")} LIMIT 1`, pk.map((x) => nilai(b[x])));
   await log(k, tabel, "ins", null, simpan);
+  await SESUDAH_SISIP[tabel]?.(k, simpan);
   return simpan;
 }
 

@@ -55,6 +55,7 @@ function nilai(v: unknown, tipe: string, mulai: number, uuidBaru: Set<string>): 
     const mikro = ((m[3] ?? ".").slice(1) + "000000").slice(0, 6);
     return t >= mulai - 2000 ? "<KINI>" : new Date(t).toISOString().slice(0, 19) + "." + mikro;
   }
+  if (/^time/.test(tipe)) return String(v).replace(/\.(\d*?)0+$/, (_m, d: string) => (d ? `.${d}` : "")); // TIME(6) MySQL "08:00:00.000000" ≙ PG "08:00:00"
   const s = String(v);
   return uuidBaru.has(s) ? "<BARU>" : s;
 }

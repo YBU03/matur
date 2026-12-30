@@ -4,7 +4,8 @@
 import type { PoolConnection, QueryValues, RowDataPacket } from "mysql2/promise";
 import { filterAkses } from "../akses";
 
-export type Konteks = { c: PoolConnection; uid: string | null };
+/** alasanLepas = set_config('matoer.alasan_lepas') lokal transaksi (dipakai log reservasi promo). */
+export type Konteks = { c: PoolConnection; uid: string | null; alasanLepas?: string };
 
 export class GalatRpc extends Error {}
 

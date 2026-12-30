@@ -21,6 +21,7 @@ import * as GJ from "./gaji";
 import * as SP from "./pos-shift-proses";
 import * as PP from "./pos-panel";
 import * as PB from "./promo-baca";
+import * as PW from "./promo-tulis";
 
 type Args = Record<string, unknown>;
 type Port = (k: Konteks, a: Args) => Promise<unknown>;
@@ -68,6 +69,10 @@ export const REGISTRI: Record<string, Port> = {
   promo_mitra: (k, a) => PB.promoMitra(k, a as never),
   performa_promo: (k, a) => PB.performaPromo(k, a as never),
   katalog_promo_marketing: (k) => PB.katalogPromoMarketing(k),
+  simpan_promo: (k, a) => PW.simpanPromo(k, a as never),
+  arsip_promo: (k, a) => PW.arsipPromo(k, a as never),
+  pesan_promo: (k, a) => PW.pesanPromo(k, a as never),
+  lepas_promo_tercatat: (k, a) => PW.lepasPromoTercatat(k, a as never),
   panel_pos_admin: (k) => PP.panelPosAdmin(k),
   buka_pos_tim: (k, a) => PT.bukaPosTim(k, a as never),
   void_pos_langsung: (k, a) => PT.voidPosLangsung(k, a as never),
