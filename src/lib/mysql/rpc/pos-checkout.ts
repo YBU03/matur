@@ -4,7 +4,8 @@
 // Sinyal realtime (sinyal_dashboard/sinyal_antrean/siar_perubahan) TIDAK di sini: dikirim aplikasi setelah COMMIT (M5).
 import { randomUUID } from "node:crypto";
 import { GalatRpc, n, q, satu, sekarangMysql, type Konteks } from "./dasar";
-import { catatLog, jsonbTeks, keJsonPg, jumlahVarian, kunci, menuBoleh, peranDiOutlet, sha256 } from "./umum";
+import { catatLog, jsonbTeks, keJsonPg, jumlahVarian, kunci, menuBoleh, peranDiOutlet, sha256, waktuPgJson } from "./umum";
+import { kasRingkas } from "./kas";
 import { ubah } from "./tulis";
 
 type Json = Record<string, unknown>;
@@ -149,7 +150,8 @@ async function checkoutLangsung(k: KonteksPos, p0: Json) {
     if (lama.outlet_id !== o || lama.pos_payload_hash !== h) throw new GalatRpc("ID transaksi sudah dipakai untuk data lain");
     return { id: lama.id as string, nomor: n(lama.nomor), subtotal: n(lama.subtotal), diskon: n(lama.diskon), total: n(lama.total), kembalian: 0, ulang: true };
   }
-  const s = await satu(k, "SELECT * FROM sesi_kas WHERE id = ? AND outlet_id = ? AND pos_tim FOR UPDATE", [sid, o]);
+  let s = await satu(k, "SELECT * FROM sesi_kas WHERE id = ? AND outlet_id = ? AND pos_tim FOR UPDATE", [sid, o]);
+  let sidAktif = sid;
   const iz = await satu(k, "SELECT * FROM matur_internal__pos_izin WHERE id = ? AND sesi_id = ? AND perangkat_id = ?", [p.izin_id ?? null, sid, dev]);
   if (!s || !iz || (!off && iz.token_hash !== sha256(String((p.pos_token as string) || p.device_token)))) throw new GalatRpc("Kas atau identitas transaksi tidak valid");
   const katalog = (typeof iz.katalog === "string" ? JSON.parse(iz.katalog) : iz.katalog) as Katalog;
@@ -157,7 +159,14 @@ async function checkoutLangsung(k: KonteksPos, p0: Json) {
   if (isNaN(w.getTime()) || w < new Date(new Date(iz.mulai_at + "Z").getTime() - 5000) || w > new Date(k.sekarang.getTime() + 30000)) throw new GalatRpc("Waktu transaksi tidak valid");
   if (!off && s.ditutup_at != null) throw new GalatRpc("Kas baru sudah tersedia. Muat ulang POS");
   if (off) {
-    if (s.ditutup_at != null && dt(w) > s.ditutup_at) throw new GalatRpc("Sinkron offline ke kas yang sudah ditutup belum diport ke MySQL");
+    // transaksi offline sesudah kas ditutup → masuk kas harian berikutnya (dibuka bila perlu)
+    if (s.ditutup_at != null && dt(w) > String(s.ditutup_at)) {
+      const r = await siapkanLangsung(k, o, String(p.device_token ?? ""), (p.pos_token as string | undefined) ?? undefined);
+      sidAktif = r.sesi.id as string;
+      await catatLog(k, "sinkron_pos_ke_kas_baru", "transaksi", client, null, { kas_asal: s.id, kas_tujuan: sidAktif, waktu_asli: waktuPgJson(dt(w)) });
+      s = (await satu(k, "SELECT * FROM sesi_kas WHERE id = ? FOR UPDATE", [sidAktif]))!;
+      p.sesi_id = sidAktif;
+    }
     const bayarAda = Object.prototype.hasOwnProperty.call(p, "pembayaran") && p.pembayaran !== null;
     if (p.metode !== "tunai" || bayarAda || uuidAtauNull(p.draft_id) || uuidAtauNull(p.otorisasi)) throw new GalatRpc("Offline hanya transaksi tunai tanpa split/draft/persetujuan khusus");
   }
@@ -178,6 +187,14 @@ async function checkoutLangsung(k: KonteksPos, p0: Json) {
   const namaOp = (await satu(k, "SELECT nama FROM pengguna WHERE id = ?", [k.uid]))?.nama ?? null;
   await k.c.query("UPDATE transaksi SET operator_id = ?, operator_nama = ?, pos_payload_hash = ?, sinkron_offline = ?, diterima_server_at = ?, created_at = ?, nomor = ? WHERE id = ?",
     [k.uid, namaOp, h, off, dt(k.sekarang), dt(w), nomor, hasil.id]);
+  if (off && s.ditutup_at != null) { // sinkron ke kas yang sudah ditutup: kurangi antrean & hitung ulang kas
+    await k.c.query("DELETE FROM matur_internal__pos_pending WHERE client_id = ? AND sesi_id = ?", [client, sidAktif]);
+    const cnt = Number((await satu(k, "SELECT COUNT(*) n FROM matur_internal__pos_pending WHERE sesi_id = ?", [sidAktif]))!.n);
+    const kr = await kasRingkas(k, sidAktif!);
+    const se = kr?.seharusnya == null ? null : Number(kr.seharusnya);
+    await k.c.query(`UPDATE sesi_kas SET pending_offline = ?, kas_seharusnya = ?, seharusnya = ? - modal_laci, selisih = fisik_akhir - ?,
+      rekap_status = IF(? = 0, 'final', 'sementara') WHERE id = ?`, [cnt, se, se, se, cnt, sidAktif]);
+  }
   return { ...hasil, nomor };
 }
 
