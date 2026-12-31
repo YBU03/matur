@@ -48,6 +48,13 @@ const SEBELUM_UBAH: Record<string, (k: Konteks, lama: Baris, baru: Baris, set: B
       throw new GalatRpc("Jadwal sudah memiliki absensi. Riwayat tidak diubah; gunakan koreksi absensi melalui HRD.");
     baru.versi = Number(lama.versi) + 1;
   },
+  // jadwal_internal.jaga_jam: jam template yang sudah dipakai absensi tidak boleh diubah
+  shift_outlet: async (k, lama, baru) => {
+    await kunci(k, `sdm:${lama.outlet_id}`);
+    if ((String(baru.jam_mulai) !== String(lama.jam_mulai) || String(baru.jam_selesai) !== String(lama.jam_selesai))
+      && (await q(k, "SELECT 1 FROM jadwal_shift j JOIN absensi a ON a.jadwal_id = j.id WHERE j.shift_id = ? LIMIT 1", [lama.id])).length)
+      throw new GalatRpc("Jam ini sudah digunakan pada absensi. Tambahkan template shift baru atau gunakan jam khusus tanggal untuk jadwal yang belum absen.");
+  },
   // public.isi_nama_draft: nama penutup saat draft selesai/dibatalkan
   pesanan_draft: async (k, lama, baru) => {
     if (baru.status !== "draft" && lama.status === "draft") baru.nama_penutup = k.uid ? ((await q(k, "SELECT nama FROM pengguna WHERE id = ?", [k.uid]))[0]?.nama ?? null) : null;
@@ -87,6 +94,7 @@ const SESUDAH_UBAH: Record<string, (k: Konteks, lama: Baris, baru: Baris, set: B
     }
   },
   promo_internal__pesanan: async (k, lama, baru) => { if (lama.status !== baru.status) await catatanReservasi(k, lama, baru); },
+  pengajuan_izin: (k, lama, baru) => notifIzin(k, lama, baru),
 };
 
 const jsonV = (v: unknown) => (typeof v === "string" ? JSON.parse(v) : v ?? null);
@@ -113,6 +121,26 @@ async function catatanReservasi(k: Konteks, lama: Baris | null, baru: Baris) {
 }
 const SESUDAH_SISIP: Record<string, (k: Konteks, baru: Baris) => Promise<void>> = {
   promo_internal__pesanan: (k, baru) => catatanReservasi(k, null, baru),
+  pengajuan_izin: (k, baru) => notifIzin(k, null, baru),
+};
+
+/** public.notif_izin (AFTER INSERT OR UPDATE pengajuan_izin) → kirim_notifikasi */
+async function notifIzin(k: Konteks, lama: Baris | null, b: Baris) {
+  if (!["disetujui", "ditolak"].includes(String(b.status)) || (lama && lama.status === b.status) || b.pengguna_id === b.diputus_oleh || b.pengguna_id == null) return;
+  const jenis = b.jenis === "izin" ? "Izin" : b.jenis === "sakit" ? "Sakit" : "Libur";
+  const t = String(b.tanggal).slice(0, 10);
+  await sisip(k, "notifikasi", { pengguna_id: b.pengguna_id, judul: `${jenis}${b.status === "disetujui" ? " disetujui" : " ditolak"}`,
+    isi: `${jenis} tanggal ${t.slice(8, 10)}-${t.slice(5, 7)}-${t.slice(0, 4)}${b.status === "ditolak" && b.alasan_tolak != null ? `. Alasan: ${b.alasan_tolak}` : ""}`, tautan: "/karyawan/izin" });
+}
+
+/** Trigger BEFORE DELETE. */
+const SEBELUM_HAPUS: Record<string, (k: Konteks, lama: Baris) => Promise<void>> = {
+  // jadwal_internal.jaga_riwayat (DELETE)
+  jadwal_shift: async (k, lama) => {
+    await kunci(k, `sdm:${lama.outlet_id}`);
+    if ((await q(k, "SELECT 1 FROM absensi WHERE jadwal_id = ? OR (outlet_id = ? AND pengguna_id = ? AND tanggal = ?) LIMIT 1", [lama.id, lama.outlet_id, lama.pengguna_id, lama.tanggal])).length)
+      throw new GalatRpc("Jadwal sudah memiliki absensi. Riwayat tidak diubah; gunakan koreksi absensi melalui HRD.");
+  },
 };
 
 async function log(k: Konteks, tabel: string, op: "ins" | "del" | "upd", lama: Baris | null, baru: Baris | null) {
@@ -163,6 +191,10 @@ const SEBELUM_SISIP: Record<string, (k: Konteks, baru: Baris) => void | Promise<
       const [r] = await q(k, "SELECT COALESCE(MAX(CAST(SUBSTRING(nomor, CHAR_LENGTH(?) + 1) AS SIGNED)), 0) + 1 n FROM kiriman WHERE nomor LIKE CONCAT(?, '%')", [pfx, pfx]);
       b.nomor = pfx + String(r.n).padStart(3, "0");
     }
+  },
+  // jadwal_internal.isi_posisi: posisi terakhir staf di outlet
+  jadwal_shift: async (k, b) => {
+    if (b.posisi == null) b.posisi = (await q(k, "SELECT posisi FROM jadwal_shift j WHERE j.outlet_id = ? AND j.pengguna_id = ? AND j.posisi IS NOT NULL ORDER BY j.tanggal DESC, j.created_at DESC LIMIT 1", [b.outlet_id, b.pengguna_id]))[0]?.posisi ?? null;
   },
   // public.isi_nama_manual
   penjualan_manual: async (k, b) => {
@@ -224,6 +256,7 @@ export async function ubah(k: Konteks, tabel: string, where: string, params: unk
 export async function hapus(k: Konteks, tabel: string, where: string, params: unknown[], kunciPk = "id"): Promise<Baris[]> {
   const rows = await q(k, `SELECT * FROM \`${tabel}\` WHERE ${where} ORDER BY \`${kunciPk}\` FOR UPDATE`, params);
   for (const r of rows) {
+    await SEBELUM_HAPUS[tabel]?.(k, r);
     await k.c.query(`DELETE FROM \`${tabel}\` WHERE \`${kunciPk}\` = ?`, [r[kunciPk]]);
     await log(k, tabel, "del", r, null);
   }
