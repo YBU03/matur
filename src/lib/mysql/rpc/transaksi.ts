@@ -9,9 +9,9 @@ import { ubah } from "./tulis";
 
 type Json = Record<string, unknown>;
 const negasi = (j: string) => (j.startsWith("-") ? j.slice(1) : `-${j}`);
-const KANAL = ["langsung", "gofood", "grabfood", "shopeefood", "tiktok", "ruma_app", "tumbler"];
-const METODE = ["tunai", "qris", "debit", "transfer", "grabfood", "shopeepay", "gofood", "shopeefood", "tiktok", "ruma_app"];
-const enumPg = (v: string | null, nama: string, daftar: string[]) => {
+export const KANAL = ["langsung", "gofood", "grabfood", "shopeefood", "tiktok", "ruma_app", "tumbler"];
+export const METODE = ["tunai", "qris", "debit", "transfer", "grabfood", "shopeepay", "gofood", "shopeefood", "tiktok", "ruma_app"];
+export const enumPg = (v: string | null, nama: string, daftar: string[]) => {
   if (v != null && !daftar.includes(v)) throw new GalatRpc(`invalid input value for enum ${nama}: "${v}"`);
   return v;
 };

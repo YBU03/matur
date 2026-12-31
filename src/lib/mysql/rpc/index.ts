@@ -22,6 +22,7 @@ import * as SP from "./pos-shift-proses";
 import * as PP from "./pos-panel";
 import * as PB from "./promo-baca";
 import * as PW from "./promo-tulis";
+import * as KP from "./koreksi-penjualan";
 
 type Args = Record<string, unknown>;
 type Port = (k: Konteks, a: Args) => Promise<unknown>;
@@ -91,6 +92,7 @@ export const REGISTRI: Record<string, Port> = {
   koreksi_rekonsiliasi_kas: (k, a) => RK.koreksiRekonsiliasiKas(k, a as never),
   revisi_aktual_kas: (k, a) => RK.revisiAktualKas(k, a as never),
   rincian_koreksi_penjualan: (k, a) => RK.rincianKoreksiPenjualan(k, a as never),
+  simpan_koreksi_penjualan: (k, a) => KP.simpanKoreksiPenjualan(k, a as never),
   void_transaksi: (k, a) => TR.voidTransaksi(k, a as never),
   hapus_transaksi: (k, a) => TR.hapusTransaksi(k, a as never),
   pulihkan_transaksi: (k, a) => TR.pulihkanTransaksi(k, a as never),
