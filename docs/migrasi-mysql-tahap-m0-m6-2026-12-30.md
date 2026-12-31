@@ -11,8 +11,8 @@ Supabase tetap database utama; **M7 (pindah sungguhan) belum dilakukan**.
 | M0 Fondasi | Salinan skema lokal = produksi, sandbox MySQL 8.4, keputusan tipe, DDL semua tabel | **Selesai** (dengan catatan 28 fungsi, lihat bawah) |
 | M1 Identitas & akses | Pengganti Supabase Auth + RLS di service backend | Belum mulai. Baru dipetakan: 69 fungsi |
 | M2 Inti transaksi POS | Port RPC POS/kas/promo | **Contoh pertama lulus**: `omzet_hari_ini`. 201 fungsi tersisa |
-| M3 Stok & gudang | Port RPC stok/resep/gudang | Belum mulai. 105 fungsi |
-| M4 Akunting & laporan | Port RPC laporan/rekap | Belum mulai. 46 fungsi (121 KB, paling rumit per fungsi) |
+| M3 Stok & gudang | Port RPC stok/resep/gudang | **37/37 RPC dipakai aplikasi selesai** + uji pembanding (31 Des) |
+| M4 Akunting & laporan | Port RPC laporan/rekap | **22/22 RPC dipakai aplikasi selesai** + uji pembanding (31 Des) |
 | M5 HRD, notifikasi, lain-lain | Port RPC sisa, trigger, siaran realtime, file storage | Belum mulai. 109 fungsi |
 | M6 Gladi salin data | Alat salin bertahap + rekonsiliasi | **Alat selesai dan lulus pada data sintetis.** Gladi dengan data produksi asli terblokir (lihat bawah) |
 | M7 Cutover | Pindah sungguhan | Tidak dikerjakan (sesuai arahan) |
@@ -136,3 +136,30 @@ Catatan teknis:
 - **Vault** diganti tabel `rahasia_app` (terenkripsi kunci `MATOER_KUNCI_RAHASIA` di env server); trigger log khusus (`log_belanja`, `isi_nama_draft`, `catatan_reservasi`) dijalankan lapisan `rpc/tulis.ts`.
 - **Sidik pratinjau koreksi penjualan** tidak identik byte dengan PG (skala numeric) → sesudah pindah cukup lihat pratinjau ulang.
 - Uji pembanding mengecualikan nilai yang memang acak/berbeda: sidik yang memuat id acak/waktu kini, urutan `ORDER BY id` acak, dan `resep_hash`. Catatan cutover: `resep_hash` katalog POS dihitung ulang di sistem baru, jadi transaksi offline yang masih antre wajib tersinkron sebelum pindah (masuk daftar cek M7).
+
+## Progres M3 & M4 (31 Des 2026)
+
+Masih hanya sandbox lokal di branch `claude/migrasi-mysql-m0-m6`. Produksi, Supabase dan Hostinger tidak disentuh; definisi fungsi produksi hanya dibaca (SELECT).
+
+**M3: stok, titipan, resep/HPP, gudang (37 RPC)**
+- [x] Titipan (13): simpan/hapus barang, isi, masuk/ubah/hapus, keluarkan/jadikan titipan, rekap & pergerakan harian.
+- [x] Stok outlet: `stok_realtime`, kartu stok harian, potong susulan (idempoten), transfer/tujuan, `kelola_stok_outlet`, `laporan_stok_outlet`.
+- [x] Resep/HPP/menu: `atur_resep_menu`, `atur_varian_menu`, `atur_rumus_hpp`, `tambah_hpp`, `cek_resep_menu`, `salin_katalog_outlet`.
+- [x] Gudang: pergerakan, forecast, buffer, dokumen, laporan laba; `simpan_opname_terukur`, `terima_belanja_bahan`, `analisis_menu_jam`, `persediaan_bulanan`.
+
+**M4: akunting & laporan (22 RPC)**
+- [x] Dasar akunting: `atur_tabel_harian`, kategori biaya, `simpan/hapus_laporan_internal` (pemicu jaga reimburse ikut), `karyawan_laporan`, `periode_laporan`, `jam_penjualan_tanggal`.
+- [x] Catatan Harian: `rekap_harian`, `rincian_harian`, `sesi_catatan_harian`, `riwayat_perbaikan_harian`, `koreksi_biaya_final`.
+- [x] Jadwal & marketing: `kelola_jadwal_harian`, `laporan_marketing_diskon`, `analisis_penjualan`.
+- [x] Laporan lanjut: `kelola_laporan_lanjut` (pembayaran, meeting, persetujuan, notulen; idempoten), `peserta_meeting_laporan`, `kontak_mitra_laporan`, `simpan_rekening_mitra_laporan`.
+- [x] `laporan_rincian_halaman` (halaman bertahap + sidik), `proyeksi_laporan` (pendapatan tunai/non-tunai, persediaan akhir sistem, harian).
+
+Hitungan (31 Des 2026): **M1 30 + M2 65 + M3 37 + M4 22 = 154 RPC** terdaftar di `rpc/index.ts`; suite penuh: **34 berkas uji / 112 tes pembanding PG vs MySQL lolos semua**.
+
+Catatan teknis M3/M4:
+- **Pemicu tabel** yang dijalankan lapisan `rpc/tulis.ts`: log `catat_log` (semua tabel berlog), menu, titipan_masuk, penjualan_manual, kiriman (nomor/pembuat), outlet, jadwal_shift (isi posisi, lindungi riwayat saat ubah/hapus lewat `SEBELUM_HAPUS`), shift_outlet (jaga jam), notifikasi pengajuan izin, jaga reimburse laporan_bulanan/laporan_internal. Kolom default `auth.uid()` diisi lewat peta `DEFAULT_UID`.
+- **Perbaikan baseline 007**: drift skema sandbox vs produksi dibetulkan, termasuk check `mutasi_stok` jenis `'marketing'`.
+- **File storage menunggu M5**: cek keberadaan foto/logo/bukti bayar (`storage.objects`) belum ada di MySQL, jadi RPC yang mensyaratkan berkas terunggah (logo dokumen gudang, bukti transfer laporan) menolak sampai tabel objek M5 dipasang.
+- **Pembanding**: transformasi `hasil` untuk urutan PostgreSQL yang tak tentu (jam, riwayat seri, item/bayar, outlet promo), pembungkus fungsi pengembali tabel, fixture per uji dengan mode replika.
+- **Waktu**: `CURRENT_TIMESTAMP` MySQL per pernyataan, sedangkan `now()` PostgreSQL per transaksi. Dedup riwayat yang mengandalkan "waktu sama dalam satu transaksi" bisa berbeda mikrodetik di data hidup; perlu dicek saat gladi data asli.
+- Angka numeric tanpa batas PostgreSQL disimpan `DECIMAL(38,10)` (perbedaan yang diterima sejak M0).
