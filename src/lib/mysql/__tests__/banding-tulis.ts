@@ -86,8 +86,8 @@ function hitungSelisih(sebelum: Map<string, Baris[]>, sesudah: Map<string, Baris
     const tipe = new Map(t.kol.map((c) => [c.name, c.type]));
     // Kolom identity/serial (mis. log_aktivitas.id) bergantung urutan penghitung tiap database → tidak dibandingkan.
     // "tabel.kolom.a.b" = abaikan nilai bersarang a.b di kolom JSON (mis. sidik yang memuat id acak/waktu kini); akhiran "[]" = urutkan array itu saja.
-    const jalur = abaikanKolom.filter((x) => x.startsWith(`${t.my}.`)).map((x) => x.slice(t.my.length + 1).split(".")).filter((x) => x.length > 1);
-    const samarkan = (o: Baris) => { for (const [kol, ...j] of jalur) { let z = o[kol] as Baris | null; for (const kk of j.slice(0, -1)) z = z && typeof z === "object" ? (z[kk] as Baris | null) : null; const akhir = j[j.length - 1], urut = akhir.endsWith("[]"), kk = urut ? akhir.slice(0, -2) : akhir;
+    const jalur = abaikanKolom.filter((x) => x.startsWith(`${t.my}.`)).map((x) => x.slice(t.my.length + 1).split(".")).filter((x) => x.length > 1 || x[0].endsWith("[]"));
+    const samarkan = (o: Baris) => { for (const [kol, ...j] of jalur) { if (!j.length) { const kk = kol.slice(0, -2); if (Array.isArray(o[kk])) o[kk] = [...(o[kk] as unknown[])].sort((p, q) => (JSON.stringify(p) < JSON.stringify(q) ? -1 : 1)); continue; } let z = o[kol] as Baris | null; for (const kk of j.slice(0, -1)) z = z && typeof z === "object" ? (z[kk] as Baris | null) : null; const akhir = j[j.length - 1], urut = akhir.endsWith("[]"), kk = urut ? akhir.slice(0, -2) : akhir;
         if (z && typeof z === "object" && kk in z) z[kk] = urut && Array.isArray(z[kk]) ? [...(z[kk] as unknown[])].sort((p, q) => (JSON.stringify(p) < JSON.stringify(q) ? -1 : 1)) : "<ABAIKAN>"; } return o; };
     const norm = (r: Baris) => samarkan(Object.fromEntries(t.kol.filter((c) => !abaikanKolom.includes(`${t.my}.${c.name}`) && !c.identity && !String(c.default ?? "").startsWith("nextval(")).map((c) => [c.name, nilai(r[c.name], tipe.get(c.name)!, mulai, uuidBaru)])));
     const ma = new Map(a.map((r) => [kunci(r), r])), mb = new Map(b.map((r) => [kunci(r), r]));
