@@ -25,6 +25,7 @@ import * as PW from "./promo-tulis";
 import * as KP from "./koreksi-penjualan";
 import * as TB from "./titipan-baca";
 import * as TW from "./titipan-tulis";
+import * as SO from "./stok-outlet";
 
 type Args = Record<string, unknown>;
 type Port = (k: Konteks, a: Args) => Promise<unknown>;
@@ -142,6 +143,13 @@ export const REGISTRI: Record<string, Port> = {
   edit_hpp_titipan: (k, a) => TW.editHppTitipan(k, a as never),
   catat_produk_keluar: (k, a) => TW.catatProdukKeluar(k, a as never),
   hapus_produk_keluar: (k, a) => TW.hapusProdukKeluar(k, a as never),
+  stok_realtime: (k, a) => SO.stokRealtime(k, a as never),
+  kartu_stok_harian: (k, a) => SO.kartuStokHarian(k, a as never),
+  stok_belum_terpotong: (k, a) => SO.stokBelumTerpotong(k, a as never),
+  menu_belum_terpotong: (k, a) => SO.menuBelumTerpotong(k, a as never),
+  potong_susulan_stok: (k, a) => SO.potongSusulanStok(k, a as never),
+  transfer_stok_outlet: (k, a) => SO.transferStokOutlet(k, a as never),
+  tujuan_stok_outlet: (k) => SO.tujuanStokOutlet(k),
 };
 
 let HAK: Record<string, { anon: boolean; authenticated: boolean }> | null = null;
