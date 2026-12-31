@@ -82,8 +82,9 @@ function hitungSelisih(sebelum: Map<string, Baris[]>, sesudah: Map<string, Baris
   const out: Selisih = { baru: [], hapus: [], ubah: [] };
   for (const t of TABEL) {
     const a = sebelum.get(t.my) ?? [], b = sesudah.get(t.my) ?? [];
-    const kunci = (r: Baris) => t.pk.map((c) => String(r[c])).join("|");
     const tipe = new Map(t.kol.map((c) => [c.name, c.type]));
+    // kunci boolean (mis. pengaturan_gudang.id): PG true, MySQL 1
+    const kunci = (r: Baris) => t.pk.map((c) => (tipe.get(c) === "boolean" && r[c] != null ? String(r[c] === true || r[c] === "t" || Number(r[c]) === 1) : String(r[c]))).join("|");
     // Kolom identity/serial (mis. log_aktivitas.id) bergantung urutan penghitung tiap database → tidak dibandingkan.
     // "tabel.kolom.a.b" = abaikan nilai bersarang a.b di kolom JSON (mis. sidik yang memuat id acak/waktu kini); akhiran "[]" = urutkan array itu saja.
     const jalur = abaikanKolom.filter((x) => x.startsWith(`${t.my}.`)).map((x) => x.slice(t.my.length + 1).split(".")).filter((x) => x.length > 1 || x[0].endsWith("[]"));
