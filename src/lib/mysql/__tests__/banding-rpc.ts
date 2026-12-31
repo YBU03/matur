@@ -34,7 +34,7 @@ export async function siapkanUji(url: string) {
     const mulai = Date.now();
     const abaikanKolom = [...ABAIKAN_DASAR, ...(opsi.abaikan ?? [])];
     const a = jalankanPg(uid, pgSql, { mulai, abaikanKolom, siapkan: opsi.pg });
-    const fn = pgSql.match(/^select (?:coalesce\(json_agg\(x\), '\[\]'\) from (?:\(select \* from )?|\* from )?(\w+)\(/)![1];
+    const fn = pgSql.match(/^select (?:coalesce\(json_agg\(x(?: order by x)?\), '\[\]'\) from (?:\(select \* from )?|\* from )?(\w+)\(/)![1];
     const b = await db.denganPengguna(uid, (c) => jalankanMy(c, async () => {
       if (!R.bolehEksekusi(fn, uid)) throw new Error(`permission denied for function ${fn}`);
       return my({ c, uid });

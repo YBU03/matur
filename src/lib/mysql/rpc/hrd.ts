@@ -214,7 +214,7 @@ export async function editAbsensi(k: Konteks, a: { p_id: string | null; p_masuk:
   if (masuk == null || masuk > kini || (pulang != null && (pulang < masuk || pulang > kini))) throw new GalatRpc("Jam masuk/pulang tidak valid");
   const tglMasuk = new Date(msUtc(masuk) + 7 * 36e5).toISOString().slice(0, 10);
   if (tglMasuk < tanggal || tglMasuk > tambahHari(tanggal, 1)) throw new GalatRpc("Jam masuk harus sesuai tanggal kerja");
-  const j = ab.jadwal_id == null ? null : await satu(k, "SELECT CAST(s.jam_mulai AS CHAR) jam FROM jadwal_shift js JOIN shift_outlet s ON s.id = js.shift_id WHERE js.id = ?", [ab.jadwal_id]);
+  const j = ab.jadwal_id == null ? null : await satu(k, "SELECT TIME_FORMAT(s.jam_mulai, '%H:%i:%s') jam FROM jadwal_shift js JOIN shift_outlet s ON s.id = js.shift_id WHERE js.id = ?", [ab.jadwal_id]);
   let st = "tanpa_jadwal", tel = 0;
   if (j) {
     const tol = Number((await satu(k, "SELECT COALESCE(toleransi_telat_menit, 5) t FROM perusahaan LIMIT 1"))?.t ?? 5);

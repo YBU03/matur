@@ -37,6 +37,7 @@ import * as JM from "./jadwal-marketing";
 import * as LL from "./laporan-lanjut";
 import * as LP from "./laporan-proyeksi";
 import * as HR from "./hrd";
+import * as HJ from "./hrd-jadwal";
 
 type Args = Record<string, unknown>;
 type Port = (k: Konteks, a: Args) => Promise<unknown>;
@@ -211,6 +212,16 @@ export const REGISTRI: Record<string, Port> = {
   putus_izin: (k, a) => HR.putusIzin(k, a as never),
   putus_tukar: (k, a) => HR.putusTukar(k, a as never),
   edit_absensi: (k, a) => HR.editAbsensi(k, a as never),
+  atur_sdm: (k, a) => HJ.aturSdm(k, a as never),
+  atur_status_staf: (k, a) => HJ.aturStatusStaf(k, a as never),
+  terbitkan_jadwal: (k, a) => HJ.terbitkanJadwal(k, a as never),
+  staf_jadwal: (k, a) => HJ.stafJadwal(k, a as never),
+  jadwal_mitra_mingguan: (k, a) => HJ.jadwalMitraMingguan(k, a as never),
+  daftar_foto_absen_hapus: (k, a) => HJ.daftarFotoAbsenHapus(k, a as never),
+  pengaturan_retensi_foto: (k, a) => HJ.pengaturanRetensiFoto(k, a as never),
+  id_staf_outlet: (k) => HJ.idStafOutlet(k),
+  jadwal_marketing_hari_ini: (k) => HJ.jadwalMarketingHariIni(k),
+  karyawan_outlet_saya: (k) => HJ.karyawanOutletSaya(k),
 };
 
 let HAK: Record<string, { anon: boolean; authenticated: boolean }> | null = null;
