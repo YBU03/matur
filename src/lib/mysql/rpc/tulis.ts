@@ -95,6 +95,12 @@ const SESUDAH_UBAH: Record<string, (k: Konteks, lama: Baris, baru: Baris, set: B
   },
   promo_internal__pesanan: async (k, lama, baru) => { if (lama.status !== baru.status) await catatanReservasi(k, lama, baru); },
   pengajuan_izin: (k, lama, baru) => notifIzin(k, lama, baru),
+  tukar_shift: (k, lama, baru) => notifTukar(k, lama, baru),
+  // matur_internal.keluar_tim
+  absensi: async (k, lama, baru) => {
+    if (baru.pulang_at != null && String(lama.pulang_at) !== String(baru.pulang_at))
+      await k.c.query("UPDATE pos_tim_anggota SET keluar_at = ? WHERE absensi_id = ? AND keluar_at IS NULL", [baru.pulang_at, baru.id]);
+  },
 };
 
 const jsonV = (v: unknown) => (typeof v === "string" ? JSON.parse(v) : v ?? null);
@@ -122,7 +128,22 @@ async function catatanReservasi(k: Konteks, lama: Baris | null, baru: Baris) {
 const SESUDAH_SISIP: Record<string, (k: Konteks, baru: Baris) => Promise<void>> = {
   promo_internal__pesanan: (k, baru) => catatanReservasi(k, null, baru),
   pengajuan_izin: (k, baru) => notifIzin(k, null, baru),
+  tukar_shift: (k, baru) => notifTukar(k, null, baru),
 };
+
+/** public.notif_tukar (AFTER INSERT OR UPDATE tukar_shift) */
+async function notifTukar(k: Konteks, lama: Baris | null, b: Baris) {
+  const nama = async (id: unknown) => (await q(k, "SELECT nama FROM pengguna WHERE id = ?", [id]))[0]?.nama as string | null ?? null;
+  const a = await nama(b.pengaju_id), r = await nama(b.rekan_id);
+  const kirim = async (u: unknown, judul: string, isi: string | null, tautan: string) => { if (u != null) await sisip(k, "notifikasi", { pengguna_id: u, judul, isi, tautan }); };
+  if (!lama) { await kirim(b.rekan_id, "Permintaan tukar shift", a == null ? null : `${a} ingin bertukar shift dengan Anda.`, "/karyawan/izin"); return; }
+  if (lama.status === b.status) return;
+  if (b.status === "menunggu_atasan") await kirim(b.pengaju_id, "Rekan menerima tukar shift", r == null ? null : `${r} menerima. Menunggu persetujuan HRD/SPV.`, "/karyawan/izin");
+  else if (b.status === "disetujui") {
+    await kirim(b.pengaju_id, "Tukar shift disetujui", r == null ? null : `Jadwal Anda dan ${r} sudah ditukar.`, "/karyawan/jadwal");
+    await kirim(b.rekan_id, "Tukar shift disetujui", a == null ? null : `Jadwal Anda dan ${a} sudah ditukar.`, "/karyawan/jadwal");
+  } else if (b.status === "ditolak") await kirim(b.pengaju_id, "Tukar shift ditolak", (b.alasan_tolak as string | null) ?? "Permintaan tukar shift ditolak.", "/karyawan/izin");
+}
 
 /** public.notif_izin (AFTER INSERT OR UPDATE pengajuan_izin) → kirim_notifikasi */
 async function notifIzin(k: Konteks, lama: Baris | null, b: Baris) {
@@ -193,6 +214,12 @@ const SEBELUM_SISIP: Record<string, (k: Konteks, baru: Baris) => void | Promise<
     }
   },
   // jadwal_internal.isi_posisi: posisi terakhir staf di outlet
+  // jadwal_internal.jaga_absen
+  absensi: async (k, b) => {
+    await kunci(k, `sdm:${b.outlet_id}`);
+    if (b.jadwal_id != null && !(await q(k, "SELECT 1 FROM jadwal_shift WHERE id = ? AND outlet_id = ? AND pengguna_id = ? AND tanggal = ? AND status = 'terbit'", [b.jadwal_id, b.outlet_id, b.pengguna_id, b.tanggal])).length)
+      throw new GalatRpc("Jadwal berubah saat absensi diproses. Muat ulang dan coba lagi.");
+  },
   jadwal_shift: async (k, b) => {
     if (b.posisi == null) b.posisi = (await q(k, "SELECT posisi FROM jadwal_shift j WHERE j.outlet_id = ? AND j.pengguna_id = ? AND j.posisi IS NOT NULL ORDER BY j.tanggal DESC, j.created_at DESC LIMIT 1", [b.outlet_id, b.pengguna_id]))[0]?.posisi ?? null;
   },
