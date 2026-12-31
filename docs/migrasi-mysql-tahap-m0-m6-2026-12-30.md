@@ -116,14 +116,23 @@ Semua di branch `claude/migrasi-mysql-m0-m6`, hanya sandbox lokal; produksi & Su
 - [x] 196/196 kebijakan RLS diterjemahkan; uji 19 pengguna × 262 bagian kebijakan = 4.978 perbandingan, 0 beda.
 - [x] Auth pengganti: login email & PIN (hash bcrypt lama tetap berlaku), sesi, ganti password, OTP, batas percobaan — 9 tes lolos.
 - [x] `profil_kurang` diport + diuji 18 akun.
-- [ ] ±30 RPC kelola pengguna/PIN/profil (`buat_pengguna`, `setujui_pengguna`, `atur_pin`, `masuk_pos_outlet`, …).
+- [x] 30/30 RPC kelola pengguna/PIN/profil/akses POS (`buat_pengguna`, `setujui_pengguna`, `atur_pin`, `masuk_pos_outlet`, …) diport + uji pembanding.
 - [ ] Pengiriman OTP email (Brevo) & sambungan ke aplikasi.
 
 **M2 — POS & penjualan**
 - [x] `omzet_hari_ini` (19 pengguna × 3 outlet × 2 mode) dan `ringkasan_penjualan` (19 × 3 × 3 rentang) identik.
 - [x] `buat_transaksi` jalur tablet outlet (checkout sehari-hari): 5 skenario sukses (tunai+kembalian, varian/Extra Shot ×2, split tunai+QRIS, harga ojol, diskon) dan 9 skenario galat identik dengan PostgreSQL — transaksi, item, pembayaran, potong stok, mutasi stok, log; hash payload retry identik.
 - [x] Pengganti `pg_advisory_xact_lock` (`kunci_aplikasi`).
-- [ ] Checkout akun non-tablet (`checkout_lama`), sinkron offline ke kas yang sudah ditutup, pemakaian promo (kode sudah ada, belum diuji pembanding).
-- [ ] Buka/tutup kas, void/hapus/pulihkan/koreksi, `pantau_pos`, `rekap_setoran`, `kas_tertinggal`, pesan promo, sisa RPC M2.
+- [x] Sinkron offline ke kas yang sudah ditutup (sebelum jam tutup → kas lama, sesudahnya → kas harian baru) + uji pembanding.
+- [x] Buka/tutup kas, alur shift, void/hapus/pulihkan/koreksi, `pantau_pos`, `rekap_setoran`, `kas_tertinggal`, gaji, proyek, panel POS.
+- [x] Promo: baca (daftar/laporan/subsidi/mitra/performa/katalog) dan tulis (`simpan_promo`, `arsip_promo`, `pesan_promo`, `lepas_promo_tercatat`), log reservasi promo, pemulihan transaksi berpromo (cek kuota).
+- [x] `simpan_koreksi_penjualan` (tambah/edit/hapus/pulihkan, pratinjau, idempoten, stok dilewati SO).
+- [ ] Checkout akun non-tablet (`checkout_lama`): sengaja tidak diport — 30 hari terakhir 100% transaksi (2.449) lewat akun tablet; di MySQL jalur ini memberi galat jelas.
 
-Hitungan jujur RPC yang dipanggil aplikasi: M1 1/±30 RPC selesai (fondasi akses+login selesai penuh); M2 3/65 RPC selesai, tetapi `buat_transaksi` sendiri mencakup ±20 fungsi internal. Catatan cutover: `resep_hash` katalog POS dihitung ulang di sistem baru, jadi transaksi offline yang masih antre wajib tersinkron sebelum pindah (masuk daftar cek M7).
+Hitungan jujur (31 Des 2026): **M1 30/30, M2 65/65 RPC** terdaftar di `rpc/index.ts` (95 total), 22 berkas uji / 81 tes pembanding PG vs MySQL lolos.
+
+Catatan teknis:
+- **Definisi produksi vs sandbox**: hash seluruh 95 fungsi publik + helper internal dibandingkan dengan produksi (SELECT saja). Yang berbeda hanya `promo_internal.simpan/pesan/mitra` (+ `masuk_pos_outlet` beda spasi, `qris_demo_internal.pos` khusus outlet demo). Definisi produksi disimpan di `database/postgres-baseline/006_promo_produksi.sql`, hanya untuk PG sandbox.
+- **Vault** diganti tabel `rahasia_app` (terenkripsi kunci `MATOER_KUNCI_RAHASIA` di env server); trigger log khusus (`log_belanja`, `isi_nama_draft`, `catatan_reservasi`) dijalankan lapisan `rpc/tulis.ts`.
+- **Sidik pratinjau koreksi penjualan** tidak identik byte dengan PG (skala numeric) → sesudah pindah cukup lihat pratinjau ulang.
+- Uji pembanding mengecualikan nilai yang memang acak/berbeda: sidik yang memuat id acak/waktu kini, urutan `ORDER BY id` acak, dan `resep_hash`. Catatan cutover: `resep_hash` katalog POS dihitung ulang di sistem baru, jadi transaksi offline yang masih antre wajib tersinkron sebelum pindah (masuk daftar cek M7).
