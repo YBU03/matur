@@ -26,6 +26,7 @@ import * as KP from "./koreksi-penjualan";
 import * as TB from "./titipan-baca";
 import * as TW from "./titipan-tulis";
 import * as SO from "./stok-outlet";
+import * as SK from "./stok-kelola";
 
 type Args = Record<string, unknown>;
 type Port = (k: Konteks, a: Args) => Promise<unknown>;
@@ -150,6 +151,8 @@ export const REGISTRI: Record<string, Port> = {
   potong_susulan_stok: (k, a) => SO.potongSusulanStok(k, a as never),
   transfer_stok_outlet: (k, a) => SO.transferStokOutlet(k, a as never),
   tujuan_stok_outlet: (k) => SO.tujuanStokOutlet(k),
+  kelola_stok_outlet: (k, a) => SK.kelolaStokOutlet(k, a as never),
+  laporan_stok_outlet: (k, a) => SK.laporanStokOutlet(k, a as never),
 };
 
 let HAK: Record<string, { anon: boolean; authenticated: boolean }> | null = null;

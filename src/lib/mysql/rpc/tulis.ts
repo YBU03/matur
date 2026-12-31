@@ -153,6 +153,17 @@ const SEBELUM_SISIP: Record<string, (k: Konteks, baru: Baris) => void | Promise<
     await cekTitipanMasuk(k, b);
     b.nama_pembuat = k.uid ? ((await q(k, "SELECT nama FROM pengguna WHERE id = ?", [k.uid]))[0]?.nama ?? null) : null;
   },
+  // gudang_internal.pembuat + public.nomor_kiriman
+  kiriman: async (k, b) => {
+    b.pembuat_nama = k.uid ? ((await q(k, "SELECT nama FROM pengguna WHERE id = ?", [k.uid]))[0]?.nama ?? null) : null;
+    if (b.nomor == null) {
+      const t = String(b.tanggal ?? new Date().toISOString().slice(0, 10));
+      const pfx = `KRM-${t.slice(2, 4)}${t.slice(5, 7)}-`;
+      await k.c.query("SELECT slot FROM kunci_aplikasi WHERE slot = CRC32('nomor_kiriman') % 4096 FOR UPDATE");
+      const [r] = await q(k, "SELECT COALESCE(MAX(CAST(SUBSTRING(nomor, CHAR_LENGTH(?) + 1) AS SIGNED)), 0) + 1 n FROM kiriman WHERE nomor LIKE CONCAT(?, '%')", [pfx, pfx]);
+      b.nomor = pfx + String(r.n).padStart(3, "0");
+    }
+  },
   // public.isi_nama_manual
   penjualan_manual: async (k, b) => {
     b.nama_pembuat = k.uid ? ((await q(k, "SELECT nama FROM pengguna WHERE id = ?", [k.uid]))[0]?.nama ?? null) : null;
