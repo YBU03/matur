@@ -7,7 +7,7 @@ import { kelompokkanMenuAdmin } from "@/lib/sidebar-navigation";
 import { CURRENT_STAGE, type MenuItem } from "@/lib/roles";
 import { IkonMenu } from "./menu-ikon";
 import { useSidebar } from "./sidebar-ctx";
-import { FITUR_BARU, belumDibaca, sudahDibaca, tandaiDibaca } from "@/lib/yang-baru";
+import { belumDibaca, sudahDibaca, tandaiDibaca } from "@/lib/yang-baru";
 
 // cocokkan tanpa beda huruf besar/kecil & tanda baca: "stok gud" → "Stok Gudang"
 const normal = (s: string) =>
@@ -39,7 +39,7 @@ export function SideNav({
     : [{ title: "", items: tampil }];
   const firstResult = groups[0]?.items[0];
 
-  // indikator "Baru": titik merah di menu yang punya fitur baru belum dibaca; hilang setelah menu dibuka / daftar dibaca
+  // Indikator dan isi "Yang baru" hanya menampilkan fitur yang belum dibaca.
   const [dibaca, setDibaca] = useState<Set<string> | null>(null);
   const [bukaBaru, setBukaBaru] = useState(false);
   useEffect(() => {
@@ -54,7 +54,7 @@ export function SideNav({
   }, []);
   const hrefMenu = items.map((m) => m.href);
   const baru = dibaca ? belumDibaca(hrefMenu, dibaca) : [];
-  const relevan = FITUR_BARU.filter((f) => hrefMenu.includes(f.href));
+  const relevan = baru;
   const adaBaru = (href: string) => baru.some((f) => f.href === href);
   useEffect(() => {
     if (!dibaca) return;
