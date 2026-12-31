@@ -1269,7 +1269,7 @@ CREATE TABLE IF NOT EXISTS `mutasi_stok` (
   `created_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   `hpp_gudang` DECIMAL(38,10),
   CONSTRAINT `mutasi_stok_mutasi_stok_hpp_gudang_check` CHECK (hpp_gudang >= (0)),
-  CONSTRAINT `mutasi_stok_mutasi_stok_jenis_check` CHECK (`jenis` IN ('kiriman_keluar', 'kiriman_masuk', 'kiriman_batal', 'opname', 'pembelian', 'pemakaian', 'koreksi', 'void', 'waste', 'transfer_keluar', 'transfer_masuk')),
+  CONSTRAINT `mutasi_stok_mutasi_stok_jenis_check` CHECK (`jenis` IN ('kiriman_keluar', 'kiriman_masuk', 'kiriman_batal', 'opname', 'pembelian', 'pemakaian', 'koreksi', 'void', 'waste', 'transfer_keluar', 'transfer_masuk', 'marketing')),
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 

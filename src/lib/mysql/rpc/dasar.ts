@@ -71,3 +71,18 @@ export function keUtcMikro(v: unknown): string | null {
   const ms = Date.parse(`${tgl}T${hh}:${mm}:${ss}Z`) - menit * 60000;
   return new Date(ms).toISOString().slice(0, 19).replace("T", " ") + "." + frac.padEnd(6, "0");
 }
+
+/** Ekspresi SQL MySQL setara public.tgl_op(kolom) (kolom DATETIME UTC). */
+export function tglOpSql(kol: string, a: { jam: number; mulai: string }): string {
+  const mulaiUtc = mysqlDt(tambahJam(`${a.mulai}T00:00:00Z`, -WIB_JAM));
+  return `DATE(${kol} + INTERVAL 7 HOUR - INTERVAL IF(${kol} < '${mulaiUtc}', 0, ${Number(a.jam)}) HOUR)`;
+}
+/** Tengah malam WIB tanggal `tgl` sebagai DATETIME UTC ((tgl)::timestamp at time zone 'Asia/Jakarta'). */
+export const tengahMalamWib = (tgl: string) => mysqlDt(tambahJam(`${tgl}T00:00:00Z`, -WIB_JAM));
+/** (now() at time zone 'Asia/Jakarta')::date */
+export const hariIniWib = () => tglStr(tambahJam(new Date().toISOString(), WIB_JAM));
+/** date_trunc('month', d)::date dan awal bulan berikutnya */
+export const awalBulan = (d: string) => `${d.slice(0, 7)}-01`;
+export const bulanDepan = (d: string) => { const [y, m] = d.slice(0, 7).split("-").map(Number); return m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, "0")}-01`; };
+/** selisih hari b - a (tanggal) */
+export const selisihHari = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 864e5);

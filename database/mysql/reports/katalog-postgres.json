@@ -15980,7 +15980,7 @@
                     "ref_schema": null
                 },
                 {
-                    "def": "CHECK ((jenis = ANY (ARRAY['kiriman_keluar'::text, 'kiriman_masuk'::text, 'kiriman_batal'::text, 'opname'::text, 'pembelian'::text, 'pemakaian'::text, 'koreksi'::text, 'void'::text, 'waste'::text, 'transfer_keluar'::text, 'transfer_masuk'::text])))",
+                    "def": "CHECK ((jenis = ANY (ARRAY['kiriman_keluar'::text, 'kiriman_masuk'::text, 'kiriman_batal'::text, 'opname'::text, 'pembelian'::text, 'pemakaian'::text, 'koreksi'::text, 'void'::text, 'waste'::text, 'transfer_keluar'::text, 'transfer_masuk'::text, 'marketing'::text])))",
                     "cols": [
                         "jenis"
                     ],

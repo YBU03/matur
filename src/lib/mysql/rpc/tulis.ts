@@ -23,7 +23,16 @@ const pemicu = (t: string) => {
 };
 
 /** Trigger BEFORE UPDATE yang mengubah kolom baris baru. */
-const SEBELUM_UBAH: Record<string, (k: Konteks, lama: Baris, baru: Baris) => void | Promise<void>> = {
+const SEBELUM_UBAH: Record<string, (k: Konteks, lama: Baris, baru: Baris, set: Baris) => void | Promise<void>> = {
+  // trigger BEFORE UPDATE menu (urutan nama trigger PG): isi_nama_produsen, menu_outlet_ids_ikut_induk, usaha_menu_guard
+  menu: async (k, lama, baru, set) => {
+    if ("produsen_id" in set) await namaProdusen(k, baru, lama);
+    if (("induk_id" in set || "outlet_ids" in set) && baru.induk_id != null) baru.outlet_ids = (await q(k, "SELECT outlet_ids FROM menu WHERE id = ?", [baru.induk_id]))[0]?.outlet_ids ?? null;
+    if (String(baru.outlet_id) !== String(lama.outlet_id)) throw new GalatRpc("Pindah outlet tidak diperbolehkan; salin menu melalui pengaturan usaha");
+    await jagaIndukMenu(k, baru);
+  },
+  // public.isi_nama_manual (BEFORE INSERT OR UPDATE)
+  penjualan_manual: (_k, _lama, baru) => { baru.updated_at = kiniMysql(); },
   outlet: (_k, lama, baru) => { // gudang_internal.versi_profil_outlet
     if (lama.nama !== baru.nama || lama.alamat !== baru.alamat || lama.telepon !== baru.telepon) baru.profil_versi = Number(lama.profil_versi) + 1;
   },
@@ -50,7 +59,17 @@ const SEBELUM_UBAH: Record<string, (k: Konteks, lama: Baris, baru: Baris) => voi
 };
 
 /** Trigger AFTER UPDATE selain log (dijalankan per baris yang berubah). */
-const SESUDAH_UBAH: Record<string, (k: Konteks, lama: Baris, baru: Baris) => Promise<void>> = {
+const SESUDAH_UBAH: Record<string, (k: Konteks, lama: Baris, baru: Baris, set: Baris) => Promise<void>> = {
+  // AFTER UPDATE menu: menu_outlet_ids_ke_anak, sinkron_kemasan (kemasan anak ikut induk)
+  menu: async (k, lama, baru, set) => {
+    if ("outlet_ids" in set && baru.induk_id == null && JSON.stringify(jsonV(lama.outlet_ids)) !== JSON.stringify(jsonV(baru.outlet_ids)))
+      await ubah(k, "menu", "induk_id = ? AND NOT (outlet_ids <=> CAST(? AS JSON))", [baru.id, baru.outlet_ids == null ? null : JSON.stringify(jsonV(baru.outlet_ids))], { outlet_ids: jsonV(baru.outlet_ids) });
+    if (baru.induk_id != null) return;
+    if (["nama", "kategori_id", "foto_url", "urutan"].some((c) => String(lama[c]) !== String(baru[c])))
+      await ubah(k, "menu", "induk_id = ? AND deleted_at IS NULL", [baru.id], (a) => ({ nama: `${baru.nama} (${a.kemasan})`, kategori_id: baru.kategori_id, foto_url: baru.foto_url, urutan: baru.urutan }));
+    if (baru.deleted_at != null && lama.deleted_at == null) await ubah(k, "menu", "induk_id = ? AND deleted_at IS NULL", [baru.id], { deleted_at: baru.deleted_at });
+    else if (baru.deleted_at == null && lama.deleted_at != null) await ubah(k, "menu", "induk_id = ? AND deleted_at = ?", [baru.id, lama.deleted_at], { deleted_at: null });
+  },
   transaksi: async (k, lama, baru) => {
     // rekonsiliasi_internal.batalkan_verifikasi: verifikasi harian batal bila baris transaksi berubah
     if (JSON.stringify(lama) !== JSON.stringify(baru)) await k.c.query("UPDATE rekonsiliasi_internal__verifikasi_transaksi SET batal_at = UTC_TIMESTAMP(6) WHERE transaksi_id = ? AND batal_at IS NULL", [lama.id]);
@@ -69,6 +88,19 @@ const SESUDAH_UBAH: Record<string, (k: Konteks, lama: Baris, baru: Baris) => Pro
   },
   promo_internal__pesanan: async (k, lama, baru) => { if (lama.status !== baru.status) await catatanReservasi(k, lama, baru); },
 };
+
+const jsonV = (v: unknown) => (typeof v === "string" ? JSON.parse(v) : v ?? null);
+const kiniMysql = () => new Date().toISOString().replace("T", " ").replace("Z", "").padEnd(26, "0");
+/** public.isi_nama_produsen */
+async function namaProdusen(k: Konteks, baru: Baris, lama: Baris | null) {
+  if (baru.produsen_id != null) baru.produsen = (await q(k, "SELECT nama FROM produsen_titipan WHERE id = ?", [baru.produsen_id]))[0]?.nama ?? null;
+  else if (lama && lama.produsen_id != null) baru.produsen = null;
+}
+/** usaha_internal.jaga_menu: kemasan satu katalog dengan induk */
+async function jagaIndukMenu(k: Konteks, b: Baris) {
+  if (b.induk_id != null && !(await q(k, "SELECT 1 FROM menu WHERE id = ? AND outlet_id <=> ?", [b.induk_id, b.outlet_id])).length)
+    throw new GalatRpc("Kemasan harus satu katalog dengan menu induk");
+}
 
 /** promo_internal.catatan_reservasi (AFTER INSERT OR UPDATE OF status). */
 async function catatanReservasi(k: Konteks, lama: Baris | null, baru: Baris) {
@@ -102,6 +134,30 @@ const nilai = (v: unknown) => (v !== null && typeof v === "object" && !(v instan
 /** INSERT satu baris (id UUID dibuat bila tabel punya kolom id dan belum diisi). Kembalikan baris tersimpan. */
 /** Trigger BEFORE INSERT + default kolom `auth.uid()` (MySQL tidak punya fungsi pengguna sesi sebagai DEFAULT). */
 const SEBELUM_SISIP: Record<string, (k: Konteks, baru: Baris) => void | Promise<void>> = {
+  // trigger BEFORE INSERT menu: isi_nama_produsen, menu_outlet_ids_ikut_induk, metadata_kemasan, usaha_menu_guard
+  menu: async (k, b) => {
+    await namaProdusen(k, b, null);
+    const induk = b.induk_id != null ? (await q(k, "SELECT * FROM menu WHERE id = ?", [b.induk_id]))[0] : undefined;
+    if (b.induk_id != null) b.outlet_ids = induk?.outlet_ids ?? null;
+    if (b.induk_id != null) {
+      const km = String(b.kemasan ?? "").trim().toLowerCase();
+      b.penyajian ??= km === "ice" ? "ice" : km === "hot" ? "hot" : induk?.penyajian ?? null;
+      b.jenis_kemasan ??= km === "ice" || km === "hot" ? "Cup" : b.kemasan ?? induk?.jenis_kemasan ?? null;
+      if (b.outlet_id == null) b.outlet_id = induk?.outlet_id ?? null;
+    }
+    await jagaIndukMenu(k, b);
+  },
+  // matur_internal.cek_titipan + public.isi_nama_titipan
+  titipan_masuk: async (k, b) => {
+    const { cekTitipanMasuk } = await import("./titipan-tulis");
+    await cekTitipanMasuk(k, b);
+    b.nama_pembuat = k.uid ? ((await q(k, "SELECT nama FROM pengguna WHERE id = ?", [k.uid]))[0]?.nama ?? null) : null;
+  },
+  // public.isi_nama_manual
+  penjualan_manual: async (k, b) => {
+    b.nama_pembuat = k.uid ? ((await q(k, "SELECT nama FROM pengguna WHERE id = ?", [k.uid]))[0]?.nama ?? null) : null;
+    b.updated_at = kiniMysql();
+  },
   // public.isi_nama_draft + default dibuat_oleh = auth.uid()
   pesanan_draft: async (k, baru) => {
     if (baru.dibuat_oleh === undefined) baru.dibuat_oleh = k.uid;
@@ -109,8 +165,18 @@ const SEBELUM_SISIP: Record<string, (k: Konteks, baru: Baris) => void | Promise<
   },
 };
 
+/** Kolom DEFAULT auth.uid() di PostgreSQL (katalog produksi). */
+const DEFAULT_UID: Record<string, string> = {
+  biaya_outlet: "dibuat_oleh", desain_proyek: "diunggah_oleh", dokumen_proyek: "diunggah_oleh", draft_opname_outlet: "pengguna_id", foto_progres: "diunggah_oleh",
+  kiriman: "dibuat_oleh", komentar_proyek: "pengguna_id", mutasi_stok: "dibuat_oleh", opname: "dibuat_oleh", otorisasi: "oleh", pembelian: "dibuat_oleh",
+  penggajian: "dibuat_oleh", penjualan_manual: "dibuat_oleh", pesanan_draft: "dibuat_oleh", produk_keluar: "dibuat_oleh", push_langganan: "pengguna_id",
+  titipan_masuk: "dibuat_oleh", transaksi: "dibuat_oleh", transfer_stok: "oleh", usulan_tanggal: "diusulkan_oleh",
+};
+
 export async function sisip(k: Konteks, tabel: string, baris: Baris, opsi: { tanpaId?: boolean } = {}): Promise<Baris> {
   const b = { ...baris };
+  const kolUid = DEFAULT_UID[tabel];
+  if (kolUid && b[kolUid] === undefined) b[kolUid] = k.uid;
   if (!opsi.tanpaId && b.id === undefined) b.id = randomUUID();
   await SEBELUM_SISIP[tabel]?.(k, b);
   const c = kolom(b);
@@ -132,12 +198,12 @@ export async function ubah(k: Konteks, tabel: string, where: string, params: unk
   for (const lama of lamaRows) {
     const perubahan = typeof set === "function" ? set(lama) : set;
     const baru = { ...lama, ...perubahan };
-    await SEBELUM_UBAH[tabel]?.(k, lama, baru);
+    await SEBELUM_UBAH[tabel]?.(k, lama, baru, perubahan);
     const c = Object.keys(baru).filter((x) => baru[x] !== lama[x] || x in perubahan);
     if (c.length) await k.c.query(`UPDATE \`${tabel}\` SET ${c.map((x) => `\`${x}\` = ?`).join(", ")} WHERE \`${kunciPk}\` = ?`, [...c.map((x) => nilai(baru[x])), lama[kunciPk]]);
     const [simpan] = await q(k, `SELECT * FROM \`${tabel}\` WHERE \`${kunciPk}\` = ?`, [lama[kunciPk]]);
     await log(k, tabel, "upd", lama, simpan);
-    await SESUDAH_UBAH[tabel]?.(k, lama, simpan);
+    await SESUDAH_UBAH[tabel]?.(k, lama, simpan, perubahan);
     hasil.push(simpan);
   }
   return hasil;

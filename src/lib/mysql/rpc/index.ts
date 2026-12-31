@@ -23,6 +23,8 @@ import * as PP from "./pos-panel";
 import * as PB from "./promo-baca";
 import * as PW from "./promo-tulis";
 import * as KP from "./koreksi-penjualan";
+import * as TB from "./titipan-baca";
+import * as TW from "./titipan-tulis";
 
 type Args = Record<string, unknown>;
 type Port = (k: Konteks, a: Args) => Promise<unknown>;
@@ -126,6 +128,20 @@ export const REGISTRI: Record<string, Port> = {
   omzet_hari_ini: (k, a) => J.omzetHariIni(k, a as never, new Date()),
   ringkasan_penjualan: (k, a) => J.ringkasanPenjualan(k, a as never),
   buat_transaksi: (k, a) => C.buatTransaksi({ ...k, sekarang: new Date() }, a.p as Args),
+  // ---- M3 titipan ----
+  stok_titipan: (k, a) => TB.stokTitipan(k, a as never),
+  rekap_titipan: (k, a) => TB.rekapTitipan(k, a as never),
+  rekap_titipan_barang: (k, a) => TB.rekapTitipanBarang(k, a as never),
+  rekap_titipan_rentang: (k, a) => TB.rekapTitipanRentang(k, a as never),
+  pergerakan_titipan_harian: (k, a) => TB.pergerakanTitipanHarian(k, a as never),
+  simpan_barang_titipan: (k, a) => TW.simpanBarangTitipan(k, a as never),
+  hapus_barang_titipan: (k, a) => TW.hapusBarangTitipan(k, a as never),
+  simpan_isi_titipan: (k, a) => TW.simpanIsiTitipan(k, a as never),
+  jadikan_titipan: (k, a) => TW.jadikanTitipan(k, a as never),
+  keluarkan_titipan: (k, a) => TW.keluarkanTitipan(k, a as never),
+  edit_hpp_titipan: (k, a) => TW.editHppTitipan(k, a as never),
+  catat_produk_keluar: (k, a) => TW.catatProdukKeluar(k, a as never),
+  hapus_produk_keluar: (k, a) => TW.hapusProdukKeluar(k, a as never),
 };
 
 let HAK: Record<string, { anon: boolean; authenticated: boolean }> | null = null;
