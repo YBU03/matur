@@ -29,6 +29,7 @@ import * as SO from "./stok-outlet";
 import * as SK from "./stok-kelola";
 import * as MR from "./menu-resep";
 import * as GD from "./gudang";
+import * as OS from "./operasional-stok";
 
 type Args = Record<string, unknown>;
 type Port = (k: Konteks, a: Args) => Promise<unknown>;
@@ -164,6 +165,9 @@ export const REGISTRI: Record<string, Port> = {
   atur_buffer_forecast: (k, a) => GD.aturBufferForecast(k, a as never),
   atur_dokumen_gudang_lengkap: (k, a) => GD.aturDokumenGudangLengkap(k, a as never),
   laporan_laba_gudang: (k, a) => GD.laporanLabaGudang(k, a as never),
+  simpan_opname_terukur: (k, a) => OS.simpanOpnameTerukur(k, a as never),
+  terima_belanja_bahan: (k, a) => OS.terimaBelanjaBahan(k, a as never),
+  salin_katalog_outlet: (k, a) => OS.salinKatalogOutlet(k, a as never),
 };
 
 let HAK: Record<string, { anon: boolean; authenticated: boolean }> | null = null;
