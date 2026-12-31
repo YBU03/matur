@@ -103,7 +103,7 @@ export async function rekapProdukPos(k: Konteks, a: { p_outlet: string | null; p
 
 // ---------------- hak pembayaran laporan ----------------
 /** laporan_lanjut_internal.boleh(l) */
-async function bolehLaporan(k: Konteks, l: string) {
+export async function bolehLaporan(k: Konteks, l: string) {
   if (!k.uid) return false;
   const x = await satu(k, "SELECT outlet_id, mitra_disetujui, mitra_buka_at <= UTC_TIMESTAMP(6) buka FROM laporan_bulanan WHERE id = ? AND mode = 'asli' AND deleted_at IS NULL", [l]);
   if (!x) return false;

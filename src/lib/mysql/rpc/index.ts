@@ -34,6 +34,7 @@ import * as AS from "./analisis-stok";
 import * as AD from "./akunting-dasar";
 import * as AH from "./akunting-harian";
 import * as JM from "./jadwal-marketing";
+import * as LL from "./laporan-lanjut";
 
 type Args = Record<string, unknown>;
 type Port = (k: Konteks, a: Args) => Promise<unknown>;
@@ -191,6 +192,10 @@ export const REGISTRI: Record<string, Port> = {
   kelola_jadwal_harian: (k, a) => JM.kelolaJadwalHarian(k, a as never),
   laporan_marketing_diskon: (k, a) => JM.laporanMarketingDiskon(k, a as never),
   analisis_penjualan: (k, a) => JM.analisisPenjualan(k, a as never),
+  kelola_laporan_lanjut: (k, a) => LL.kelolaLaporanLanjut(k, a as never),
+  peserta_meeting_laporan: (k, a) => LL.pesertaMeetingLaporan(k, a as never),
+  kontak_mitra_laporan: (k, a) => LL.kontakMitraLaporan(k, a as never),
+  simpan_rekening_mitra_laporan: (k, a) => LL.simpanRekeningMitraLaporan(k, a as never),
 };
 
 let HAK: Record<string, { anon: boolean; authenticated: boolean }> | null = null;

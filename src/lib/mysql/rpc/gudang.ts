@@ -112,7 +112,7 @@ export async function aturDokumenGudangLengkap(k: Konteks, a: { p_alamat: string
 }
 
 /** storage.objects — berkas dipindah pada M5; sebelum itu belum ada objek. */
-async function objekAda(k: Konteks, bucket: string, nama: string) {
+export async function objekAda(k: Konteks, bucket: string, nama: string) {
   if (!(await satu(k, "SELECT 1 FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'storage__objects'"))) return false;
   return Boolean(await satu(k, "SELECT 1 FROM storage__objects WHERE bucket_id = ? AND name = ?", [bucket, nama]));
 }
