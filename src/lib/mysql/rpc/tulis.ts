@@ -23,6 +23,45 @@ const pemicu = (t: string) => {
 };
 
 /** Trigger BEFORE UPDATE yang mengubah kolom baris baru. */
+
+// ---- pemicu biaya_outlet: jaga_belanja (BEFORE UPDATE/DELETE), tempel_sesi_biaya (BEFORE INSERT/UPDATE), zz_jaga_biaya_tutup (BEFORE semua) ----
+const beda = (x: unknown, y: unknown) => String(x ?? "\u0000") !== String(y ?? "\u0000");
+async function jagaBelanja(k: Konteks, lama: Baris, baru: Baris | null) {
+  if ((await q(k, "SELECT 1 FROM belanja_bahan_outlet WHERE biaya_id = ? LIMIT 1", [lama.id])).length
+    && (!baru || ["jumlah", "kategori_id", "outlet_id", "tanggal", "deleted_at", "mode"].some((c) => beda(baru[c], lama[c]))))
+    throw new GalatRpc("Pembelian terkait penerimaan: nominal, kategori, tanggal dan penghapusannya dilindungi. Gunakan koreksi terpisah agar riwayat stok tetap cocok.");
+}
+async function tempelSesiBiaya(k: Konteks, lama: Baris | null, b: Baris) {
+  if (k.biayaFinal) return;
+  if (b.sumber === "pusat") { b.sesi_kas_id = null; return; }
+  if (lama && (beda(b.tanggal, lama.tanggal) || beda(b.sumber, lama.sumber)) && !beda(b.sesi_kas_id, lama.sesi_kas_id)) b.sesi_kas_id = null;
+  const { cocokSesi } = await import("./rekonsiliasi");
+  const tgl = b.tanggal == null ? null : String(b.tanggal instanceof Date ? (b.tanggal as Date).toISOString() : b.tanggal).slice(0, 10);
+  if (b.sesi_kas_id != null) {
+    const s = (await q(k, "SELECT id FROM sesi_kas s WHERE s.id = ? AND s.outlet_id = ? AND s.mode = ?", [b.sesi_kas_id, b.outlet_id, b.mode]))[0];
+    if (!s || !(await cocokSesi(k, String(s.id), tgl))) throw new GalatRpc("Pilih shift yang sesuai tanggal pengeluaran");
+  }
+  if (b.sesi_kas_id == null) {
+    const pilihan: string[] = [];
+    for (const s of await q(k, "SELECT id FROM sesi_kas s WHERE s.outlet_id = ? AND s.mode = ? AND s.ditutup_at IS NULL", [b.outlet_id, b.mode])) if (await cocokSesi(k, String(s.id), tgl)) pilihan.push(String(s.id));
+    if (pilihan.length === 1) b.sesi_kas_id = pilihan[0];
+  }
+  if (b.sesi_kas_id == null && (!lama || beda(b.tanggal, lama.tanggal) || beda(b.sumber, lama.sumber) || beda(b.sesi_kas_id, lama.sesi_kas_id)))
+    throw new GalatRpc("Pilih shift untuk pengeluaran laci; gunakan Akunting untuk tanggal lama");
+}
+async function jagaBiayaTutup(k: Konteks, op: "INSERT" | "UPDATE" | "DELETE", lama: Baris | null, baru: Baris | null) {
+  if (k.biayaFinal) return;
+  if (op === "UPDATE" && lama!.sesi_kas_id != null) {
+    const s = (await q(k, "SELECT pos_tim, ditutup_at FROM sesi_kas WHERE id = ? FOR UPDATE", [lama!.sesi_kas_id]))[0];
+    if (s && Number(s.pos_tim) === 1 && s.ditutup_at != null) throw new GalatRpc("Pengeluaran sesi kas final tidak dapat diubah");
+  }
+  const sid = op === "DELETE" ? lama!.sesi_kas_id : baru!.sesi_kas_id;
+  if (sid == null) return;
+  const s = (await q(k, "SELECT outlet_id, mode, pos_tim, ditutup_at FROM sesi_kas WHERE id = ? FOR UPDATE", [sid]))[0];
+  if (op !== "DELETE" && (beda(s?.outlet_id, baru!.outlet_id) || beda(s?.mode, baru!.mode))) throw new GalatRpc("Sesi pengeluaran tidak sesuai outlet");
+  if (s && Number(s.pos_tim) === 1 && s.ditutup_at != null) throw new GalatRpc("Pengeluaran sesi kas final tidak dapat diubah; minta pemeriksaan Akunting");
+}
+
 const SEBELUM_UBAH: Record<string, (k: Konteks, lama: Baris, baru: Baris, set: Baris) => void | Promise<void>> = {
   // trigger BEFORE UPDATE menu (urutan nama trigger PG): isi_nama_produsen, menu_outlet_ids_ikut_induk, usaha_menu_guard
   menu: async (k, lama, baru, set) => {
@@ -41,6 +80,7 @@ const SEBELUM_UBAH: Record<string, (k: Konteks, lama: Baris, baru: Baris, set: B
     if (baru.password_hash !== lama.password_hash || baru.deleted_at != null) { await hapusRahasia(k.c, lama.password_secret_id as string | null); baru.password_secret_id = null; }
   },
   // jadwal_internal.jaga_riwayat: jadwal yang sudah dipakai absensi tidak boleh dipindah; versi selalu naik
+  biaya_outlet: async (k, lama, baru) => { await jagaBelanja(k, lama, baru); await tempelSesiBiaya(k, lama, baru); await jagaBiayaTutup(k, "UPDATE", lama, baru); },
   jadwal_shift: async (k, lama, baru) => {
     await kunci(k, `sdm:${lama.outlet_id}`);
     if (["shift_id", "pengguna_id", "tanggal", "outlet_id"].some((c) => String(baru[c]) !== String(lama[c]))
@@ -156,6 +196,7 @@ async function notifIzin(k: Konteks, lama: Baris | null, b: Baris) {
 
 /** Trigger BEFORE DELETE. */
 const SEBELUM_HAPUS: Record<string, (k: Konteks, lama: Baris) => Promise<void>> = {
+  biaya_outlet: async (k, lama) => { await jagaBelanja(k, lama, null); await jagaBiayaTutup(k, "DELETE", lama, null); },
   // jadwal_internal.jaga_riwayat (DELETE)
   jadwal_shift: async (k, lama) => {
     await kunci(k, `sdm:${lama.outlet_id}`);
@@ -214,6 +255,7 @@ const SEBELUM_SISIP: Record<string, (k: Konteks, baru: Baris) => void | Promise<
     }
   },
   // jadwal_internal.isi_posisi: posisi terakhir staf di outlet
+  biaya_outlet: async (k, b) => { await tempelSesiBiaya(k, null, b); await jagaBiayaTutup(k, "INSERT", null, b); },
   // jadwal_internal.jaga_absen
   absensi: async (k, b) => {
     await kunci(k, `sdm:${b.outlet_id}`);

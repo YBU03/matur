@@ -202,6 +202,7 @@ export async function koreksiBiayaFinal(k: Konteks, a: { p_id: string | null; p_
   const belanja = await satu(k, "SELECT 1 FROM belanja_bahan_outlet WHERE biaya_id = ?", [b.id]);
   if (belanja && (hapus || jml !== Number(b.jumlah) || a.p_kategori !== b.kategori_id))
     throw new GalatRpc("Pembelian terkait penerimaan: nominal, kategori, tanggal dan penghapusannya dilindungi. Gunakan koreksi terpisah agar riwayat stok tetap cocok.");
+  k.biayaFinal = true;
   if (hapus) await ubah(k, "biaya_outlet", "id = ?", [b.id], { deleted_at: kini() });
   else await ubah(k, "biaya_outlet", "id = ?", [b.id], { kategori_id: a.p_kategori, keterangan: ket, jumlah: jml, sumber, sesi_kas_id: sumber === "pusat" ? null : b.sesi_kas_id });
   if (s && s.ditutup_at != null && laciLama !== laciBaru) await geserKas(k, String(s.id), laciLama - laciBaru);

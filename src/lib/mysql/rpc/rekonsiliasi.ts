@@ -185,6 +185,7 @@ export async function koreksiRekonsiliasiKas(k: Konteks, a: { p: Json | null }) 
     // matur.biaya_final = 1 → tempel_sesi_biaya & jaga_biaya_tutup dilewati; jaga_belanja tetap berlaku.
     if ((await satu(k, "SELECT 1 FROM belanja_bahan_outlet WHERE biaya_id = ?", [b.id])) && (jumlah !== Number(b.jumlah) || tanggal !== String(b.tanggal)))
       throw new GalatRpc("Pembelian terkait penerimaan: nominal, kategori, tanggal dan penghapusannya dilindungi. Gunakan koreksi terpisah agar riwayat stok tetap cocok.");
+    k.biayaFinal = true;
     await ubah(k, "biaya_outlet", "id = ?", [b.id], { tanggal, jumlah, sumber, sesi_kas_id: target });
     for (const s of daftarSesi) {
       const h = (await kasRingkas(k, s.id as string))!;

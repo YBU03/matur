@@ -38,6 +38,7 @@ import * as LL from "./laporan-lanjut";
 import * as LP from "./laporan-proyeksi";
 import * as HR from "./hrd";
 import * as HJ from "./hrd-jadwal";
+import * as GF from "./gaji-final";
 
 type Args = Record<string, unknown>;
 type Port = (k: Konteks, a: Args) => Promise<unknown>;
@@ -220,6 +221,10 @@ export const REGISTRI: Record<string, Port> = {
   daftar_foto_absen_hapus: (k, a) => HJ.daftarFotoAbsenHapus(k, a as never),
   pengaturan_retensi_foto: (k, a) => HJ.pengaturanRetensiFoto(k, a as never),
   id_staf_outlet: (k) => HJ.idStafOutlet(k),
+  buka_penggajian: (k, a) => GF.bukaPenggajian(k, a as never),
+  finalkan_penggajian: (k, a) => GF.finalkanPenggajian(k, a as never),
+  ubah_manual_slip: (k, a) => GF.ubahManualSlip(k, a as never),
+  simpan_rekening_sendiri: (k, a) => GF.simpanRekeningSendiri(k, a as never),
   jadwal_marketing_hari_ini: (k) => HJ.jadwalMarketingHariIni(k),
   karyawan_outlet_saya: (k) => HJ.karyawanOutletSaya(k),
 };
