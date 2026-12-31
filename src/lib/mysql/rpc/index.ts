@@ -31,6 +31,7 @@ import * as MR from "./menu-resep";
 import * as GD from "./gudang";
 import * as OS from "./operasional-stok";
 import * as AS from "./analisis-stok";
+import * as AD from "./akunting-dasar";
 
 type Args = Record<string, unknown>;
 type Port = (k: Konteks, a: Args) => Promise<unknown>;
@@ -172,6 +173,14 @@ export const REGISTRI: Record<string, Port> = {
   cek_resep_menu: (k, a) => AS.cekResepMenu(k, a as never),
   analisis_menu_jam: (k, a) => AS.analisisMenuJam(k, a as never),
   persediaan_bulanan: (k, a) => AS.persediaanBulanan(k, a as never),
+  atur_tabel_harian: (k, a) => AD.aturTabelHarian(k, a as never),
+  ganti_nama_kategori_biaya: (k, a) => AD.gantiNamaKategoriBiaya(k, a as never),
+  tambah_kategori_biaya: (k, a) => AD.tambahKategoriBiaya(k, a as never),
+  simpan_laporan_internal: (k, a) => AD.simpanLaporanInternal(k, a as never),
+  hapus_laporan_internal: (k, a) => AD.hapusLaporanInternal(k, a as never),
+  karyawan_laporan: (k, a) => AD.karyawanLaporan(k, a as never),
+  periode_laporan: (k, a) => AD.periodeLaporan(k, a as never),
+  jam_penjualan_tanggal: (k, a) => AD.jamPenjualanTanggal(k, a as never),
 };
 
 let HAK: Record<string, { anon: boolean; authenticated: boolean }> | null = null;

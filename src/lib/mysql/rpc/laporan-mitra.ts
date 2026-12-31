@@ -21,7 +21,7 @@ export function samaJsonb(a: unknown, b: unknown): boolean {
 }
 
 /** laporan_reimburse_internal.validasi(d) */
-function validasiReimburse(d: Json) {
+export function validasiReimburse(d: Json) {
   let rows = d.reimburse ?? [];
   if (rows === null) rows = [];
   if (!Array.isArray(rows)) throw new GalatRpc("Rincian reimburse harus berupa daftar");
