@@ -5,6 +5,7 @@ import type { SnapState } from "./snap-sandbox-model";
 export async function snapAction(action:string,data:Record<string,unknown>={}):Promise<{state?:SnapState;generated?:Record<string,unknown>;error?:string}> {
  const s=await getSession();if(!s?.active||!["owner","admin_pusat","finance"].includes(s.active.role))return {error:"Tidak berwenang."};
  if(!['status','save','toggle','result','prepare'].includes(action)||JSON.stringify(data).length>16000)return {error:"Permintaan tidak valid atau terlalu besar."};
+ if(process.env.MATOER_DB==="mysql")return {error:"Panel uji SNAP/BNI sandbox belum tersedia di server database baru."};
  try {
   const db=await supabaseServer();const {data:session}=await db.auth.getSession();const token=session.session?.access_token;
   if(!token)return {error:"Sesi habis. Masuk kembali."};
@@ -32,6 +33,7 @@ export async function snapLihatBukti(path:string):Promise<{url?:string;error?:st
 export async function bniAction(action:"bni-snap-status"|"bni-snap-save"|"bni-snap-token"|"bni-snap-generate"|"bni-snap-query"|"bni-kunci"|"bni-kunci-buat"|"bni-signature"|"bni-oauth-simpan"|"bni-token-tes"|"bni-generate"|"bni-query"|"bni-notif-sim",data:Record<string,unknown>={}):Promise<{data?:Record<string,unknown>;error?:string}> {
  const s=await getSession();if(!s?.active||!["owner","admin_pusat","finance"].includes(s.active.role))return {error:"Tidak berwenang."};
  if(!["bni-snap-status","bni-snap-save","bni-snap-token","bni-snap-generate","bni-snap-query","bni-kunci","bni-kunci-buat","bni-signature","bni-oauth-simpan","bni-token-tes","bni-generate","bni-query","bni-notif-sim"].includes(action)||JSON.stringify(data).length>2000)return {error:"Permintaan tidak valid."};
+ if(process.env.MATOER_DB==="mysql")return {error:"Panel uji SNAP/BNI sandbox belum tersedia di server database baru."};
  try {
   const db=await supabaseServer();const {data:session}=await db.auth.getSession();const token=session.session?.access_token;
   if(!token)return {error:"Sesi habis. Masuk kembali."};

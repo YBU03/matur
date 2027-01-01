@@ -49,6 +49,8 @@ import * as LN from "./lain";
 import * as SM from "./simulasi";
 import * as TP from "./terlewat-pos";
 import * as TT from "./terlewat-pos-tim";
+import * as TG from "./terlewat-gudang";
+import * as LO from "./laporan-operasional";
 
 type Args = Record<string, unknown>;
 type Port = (k: Konteks, a: Args) => Promise<unknown>;
@@ -286,6 +288,23 @@ export const REGISTRI: Record<string, Port> = {
   setujui_jam_gaji: (k, a) => TP.setujuiJamGaji(k, a as never),
   tolak_pengguna: (k, a) => TP.tolakPengguna(k, a as never),
   tolak_staf: (k, a) => TP.tolakStaf(k, a as never),
+  laporan_operasional: (k, a) => LO.laporanOperasional(k, a as never),
+  kirim_kiriman: (k, a) => TG.kirimKiriman(k, a as never),
+  terima_kiriman: (k, a) => TG.terimaKiriman(k, a as never),
+  batal_kiriman: (k, a) => TG.batalKiriman(k, a as never),
+  periksa_kiriman: (k, a) => TG.periksaKiriman(k, a as never),
+  selesaikan_selisih_kiriman: (k, a) => TG.selesaikanSelisihKiriman(k, a as never),
+  atur_harga_jual_gudang: (k, a) => TG.aturHargaJualGudang(k, a as never),
+  atur_pemeriksa_kiriman: (k, a) => TG.aturPemeriksaKiriman(k, a as never),
+  atur_penyesuaian_invoice: (k, a) => TG.aturPenyesuaianInvoice(k, a as never),
+  atur_telepon_gudang: (k, a) => TG.aturTeleponGudang(k, a as never),
+  editor_dokumen_gudang: (k, a) => TG.editorDokumenGudang(k, a as never),
+  outlet_dokumen_gudang: (k, a) => TG.outletDokumenGudang(k, a as never),
+  proses_biaya_gudang: (k, a) => TG.prosesBiayaGudang(k, a as never),
+  proses_opname_gudang: (k, a) => TG.prosesOpnameGudang(k, a as never),
+  batal_bayar_subsidi: (k, a) => TG.batalBayarSubsidi(k, a as never),
+  bayar_tagihan_subsidi: (k, a) => TG.bayarTagihanSubsidi(k, a as never),
+  edit_tagihan_subsidi: (k, a) => TG.editTagihanSubsidi(k, a as never),
   akses_pos_staf: (k, a) => TT.aksesPosStaf(k, a as never),
   atur_tablet_pos: (k, a) => TT.aturTabletPos(k, a as never),
   email_login_staf: (k, a) => TT.emailLoginStaf(k, a as never),

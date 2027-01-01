@@ -46,7 +46,37 @@ function galat(e: unknown): GalatPg {
 }
 
 // ---------------- filter ----------------
+/** Filter jalur JSON PostgREST (kolom->a->>b): ->> dibandingkan sebagai teks, -> sebagai JSON. */
+function kondisiJson(kolom: string, jalur: [string, string][], op: string, val: unknown): Filter {
+  return (t) => {
+    const tipe = infoTabel(t).kolom.get(kolom);
+    if (!tipe) throw Object.assign(new Error(`column ${t}.${kolom} does not exist`), { kodePg: "42703" });
+    const path = "$" + jalur.map(([, k]) => (/^\d+$/.test(k) ? `[${k}]` : `."${k}"`)).join("");
+    const ex = `JSON_EXTRACT(${kol(t, kolom)}, '${path}')`;
+    const teks = jalur[jalur.length - 1][0] === "->>";
+    const c = teks ? `IF(JSON_TYPE(${ex}) = 'NULL', NULL, IF(JSON_TYPE(${ex}) = 'STRING', JSON_UNQUOTE(${ex}), CAST(${ex} AS CHAR)))` : ex;
+    if (!teks) {
+      if (op === "eq") return [`JSON_EQUALS(${c}, ?)`, [JSON.stringify(val)]];
+      if (op === "is" && (val === null || val === "null")) return [`(${c} IS NULL OR JSON_TYPE(${c}) = 'NULL')`, []];
+      throw new GalatRpc(`operator ${op} untuk kolom JSON ${kolom} belum didukung`);
+    }
+    switch (op) {
+      case "eq": return [`${c} = ? COLLATE utf8mb4_bin`, [String(val)]];
+      case "neq": return [`${c} <> ? COLLATE utf8mb4_bin`, [String(val)]];
+      case "like": return [`${c} LIKE BINARY ?`, [String(val).replace(/\*/g, "%")]];
+      case "ilike": return [`LOWER(${c}) LIKE LOWER(?)`, [String(val).replace(/\*/g, "%")]];
+      case "is": if (val === null || val === "null") return [`${c} IS NULL`, []]; break;
+      case "in": {
+        const arr = Array.isArray(val) ? val : String(val).replace(/^\(|\)$/g, "").split(",").map((x) => x.trim().replace(/^"(.*)"$/, "$1"));
+        return arr.length ? [`${c} COLLATE utf8mb4_bin IN (?)`, [arr.map(String)]] : ["FALSE", []];
+      }
+    }
+    throw new GalatRpc(`operator ${op} untuk ${kolom}->> belum didukung`);
+  };
+}
 function kondisi(kolom: string, op: string, val: unknown): Filter {
+  const jj = kolom.match(/^([a-z_0-9]+)((?:->>?[a-z_0-9]+)+)$/);
+  if (jj) return kondisiJson(jj[1], [...jj[2].matchAll(/(->>?)([a-z_0-9]+)/g)].map((m) => [m[1], m[2]] as [string, string]), op, val);
   return (t) => {
     const tipe = infoTabel(t).kolom.get(kolom);
     if (!tipe) throw Object.assign(new Error(`column ${t}.${kolom} does not exist`), { kodePg: "42703" });

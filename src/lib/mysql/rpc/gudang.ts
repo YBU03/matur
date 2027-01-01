@@ -120,7 +120,7 @@ export async function objekAda(k: Konteks, bucket: string, nama: string) {
 /** trim_scale(numeric) sebagai teks */
 const trimScale = (v: unknown) => { if (v == null) return "null"; const s = String(v); return s.includes(".") ? s.replace(/0+$/, "").replace(/\.$/, "") : s; };
 /** gudang_internal.basis_dokumen(kid): md5 teks jsonb [[id, qty, harga], …] */
-async function basisDokumen(k: Konteks, kid: string) {
+export async function basisDokumen(k: Konteks, kid: string) {
   const r = await q(k, `SELECT i.id, IF(k.status = 'diterima' OR k.pemeriksaan_status IN ('selesai','selisih'), COALESCE(i.qty_diterima, i.qty), i.qty) qty, i.harga
     FROM kiriman k JOIN item_kiriman i ON i.kiriman_id = k.id WHERE k.id = ? ORDER BY i.id`, [kid]);
   const teks = r.length ? `[${r.map((x) => `["${x.id}", ${trimScale(x.qty)}, ${x.harga == null ? "null" : String(x.harga)}]`).join(", ")}]` : "[]";

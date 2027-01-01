@@ -10,6 +10,7 @@ export async function proxyBni(req: Request, path: "get-token" | "callback") {
       { status: 413, headers: { "Cache-Control": "no-store" } },
     );
   }
+  if (process.env.MATOER_DB === "mysql") return bniLokal(req, path, raw);
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
   if (!base)
     return Response.json({ error: "integration_unavailable" }, { status: 503 });
@@ -53,5 +54,26 @@ export async function proxyBni(req: Request, path: "get-token" | "callback") {
       { error: "temporarily_unavailable" },
       { status: 503, headers: { "Cache-Control": "no-store" } },
     );
+  }
+}
+
+/** Mode MariaDB: jalankan handler fungsi Edge matoer-bni di proses Next.js dengan adaptor RPC lokal (tanpa lompatan ke Supabase). */
+async function bniLokal(req: Request, path: "get-token" | "callback", raw: string) {
+  try {
+    const [{ handleBni }, { handleInbound }, { adaptorBni, adaptorBniInbound }] = await Promise.all([
+      import("../../supabase/functions/_shared/bni-gateway"),
+      import("../../supabase/functions/_shared/bni-inbound"),
+      import("./mysql/tugas"),
+    ]);
+    const salinan = new Request("http://lokal/matoer-bni/" + path, { method: "POST", headers: req.headers, body: raw });
+    const inbound = req.headers.has("x-client-key") || req.headers.has("x-partner-id");
+    const r = inbound ? await handleInbound(salinan, adaptorBniInbound as never) : await handleBni(salinan, adaptorBni as never);
+    const h = new Headers(r.headers);
+    h.set("Cache-Control", "no-store");
+    h.set("X-Content-Type-Options", "nosniff");
+    if (r.status === 429) h.set("Retry-After", "60");
+    return new Response(await r.text(), { status: r.status, headers: h });
+  } catch {
+    return Response.json({ error: "temporarily_unavailable" }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
 }

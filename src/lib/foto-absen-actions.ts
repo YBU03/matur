@@ -13,6 +13,14 @@ export async function hapusFotoAbsen(paths: string[]) {
     paths.some((p) => typeof p !== "string")
   )
     return { error: "Pilih 1–100 foto" };
+  if (process.env.MATOER_DB === "mysql") {
+    // Mode MariaDB: port jalur manual fungsi Edge retensi-foto-absen dijalankan langsung di server.
+    const { hapusFotoAbsenManual } = await import("./mysql/tugas");
+    const h = await hapusFotoAbsenManual(s.userId, paths).catch(() => ({ status: 500, body: { error: "Foto belum dapat dihapus. Catatan absensi tetap utuh." } as Record<string, unknown> }));
+    if (h.status !== 200) return { error: typeof h.body?.error === "string" ? h.body.error : "Foto belum dapat dihapus. Catatan absensi tetap utuh." };
+    for (const r of ["/pengaturan/foto-absen", "/pengaturan/maintenance", "/absensi", "/karyawan/absen"]) revalidatePath(r);
+    return { jumlah: Number((h.body as Record<string, unknown>)?.removed) || 0 };
+  }
   const db = await supabaseServer();
   const { data: auth } = await db.auth.getSession();
   const token = auth.session?.access_token;

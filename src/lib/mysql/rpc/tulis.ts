@@ -346,6 +346,13 @@ const DEFAULT_UID: Record<string, string> = {
 };
 
 const KOLOM_ID = new Map<string, boolean>();
+const PK_TABEL = new Map<string, string[]>();
+/** Kunci default "id"; tabel tanpa kolom id memakai PRIMARY KEY-nya (komposit) agar pembaruan per baris tepat. */
+async function kunciTabel(k: Konteks, tabel: string, diminta: string | string[]) {
+  if (diminta !== "id" || (await punyaKolomId(k, tabel))) return Array.isArray(diminta) ? diminta : [diminta];
+  if (!PK_TABEL.has(tabel)) PK_TABEL.set(tabel, (await q(k, "SELECT column_name c FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = ? AND index_name = 'PRIMARY' ORDER BY seq_in_index", [tabel])).map((r) => String(r.c)));
+  return PK_TABEL.get(tabel)!;
+}
 /** Tabel dengan PK komposit/tanpa kolom `id` (mis. setelan_stok_outlet) tidak boleh diberi id acak. */
 async function punyaKolomId(k: Konteks, tabel: string) {
   if (!KOLOM_ID.has(tabel)) KOLOM_ID.set(tabel, (await q(k, "SELECT 1 FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = ? AND column_name = 'id'", [tabel])).length > 0);
@@ -373,7 +380,7 @@ export async function sisip(k: Konteks, tabel: string, baris: Baris, opsi: { tan
  * Kembalikan baris sesudah ubah (urutan kunci). Trigger log dijalankan per baris seperti PostgreSQL.
  */
 export async function ubah(k: Konteks, tabel: string, where: string, params: unknown[], set: Baris | ((lama: Baris) => Baris), kunciPk: string | string[] = "id"): Promise<Baris[]> {
-  const pk = Array.isArray(kunciPk) ? kunciPk : [kunciPk];
+  const pk = await kunciTabel(k, tabel, kunciPk);
   const wPk = pk.map((x) => `\`${x}\` = ?`).join(" AND "), nPk = (r: Baris) => pk.map((x) => r[x]);
   const lamaRows = await q(k, `SELECT * FROM \`${tabel}\` WHERE ${where} ORDER BY ${pk.map((x) => `\`${x}\``).join(", ")} FOR UPDATE`, params);
   const hasil: Baris[] = [];
@@ -394,7 +401,7 @@ export async function ubah(k: Konteks, tabel: string, where: string, params: unk
 
 /** DELETE baris yang cocok `where`; kembalikan baris yang terhapus. */
 export async function hapus(k: Konteks, tabel: string, where: string, params: unknown[], kunciPk: string | string[] = "id"): Promise<Baris[]> {
-  const pk = Array.isArray(kunciPk) ? kunciPk : [kunciPk];
+  const pk = await kunciTabel(k, tabel, kunciPk);
   const rows = await q(k, `SELECT * FROM \`${tabel}\` WHERE ${where} ORDER BY ${pk.map((x) => `\`${x}\``).join(", ")} FOR UPDATE`, params);
   for (const r of rows) {
     await SEBELUM_HAPUS[tabel]?.(k, r);
