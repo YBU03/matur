@@ -4,23 +4,20 @@ Disiapkan 2 Januari 2027 sesudah gladi M6 lulus penuh (157 tabel, 105.963 baris,
 Rp211.564.100 transaksi identik). Target waktu kerja **±1 jam** di jam sepi (mis. 01.00–05.30 WIB,
 sebelum absen pagi 06.30). Supabase **tidak dihapus**: tetap jadi cadangan/rollback.
 
-## A. Siapkan sebelum malam cutover (tanpa mengganggu operasional)
+## A. Nilai env (sudah disiapkan 2 Jan 2027)
 
-| Nilai | Dari mana | Catatan |
-|---|---|---|
-| `PIN_PEPPER` | env Hostinger yang sekarang / catatan pemilik | **Harus sama persis**. Kalau beda, semua PIN kasir gagal. |
-| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `PUSH_SECRET` | env sekarang | Notifikasi push. |
-| `BREVO_API_KEY`, `EMAIL_PENGIRIM` | akun Brevo | Email (reset sandi, dll). |
-| `MATOER_KUNCI_RAHASIA` | buat baru: `openssl rand -base64 32` | Kunci enkripsi pengganti Vault. **Simpan**: hilang = rahasia tak terbaca. |
-| `MATOER_TUGAS_KUNCI` | buat baru: `openssl rand -hex 32` | Kunci cron `/api/tugas/*`. |
-| `MYSQL_URL` | `mysql://u382922861_matoer:<sandi-baru>@127.0.0.1:3306/u382922861_matoer` | **Ganti sandi DB Hostinger dulu** (sandi lama pernah terlihat). |
-| `MATOER_BERKAS_DIR` | `/home/u382922861/berkas` | Folder file (foto absen, bukti, dokumen). Di luar `public_html`. |
-| Secret key Supabase | Supabase → Settings → API Keys → secret key | Hanya untuk salin file Storage; ditaruh di file sementara, dihapus sesudahnya. |
-| Session pooler URI Supabase | Supabase → Connect → Session pooler | Untuk salin data (baca-saja). Sandi ter-URL-encode (`#` → `%23`). |
+- **Sudah terpasang di Hostinger sejak 13 Des, JANGAN diubah/dihapus:** `PIN_PEPPER`, `VAPID_PRIVATE_KEY`,
+  `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `PUSH_SECRET`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (rollback),
+  `NODE_OPTIONS`, `NEXT_TELEMETRY_DISABLED`. (Cadangan nilainya juga ada di Supabase Vault: `pin_pepper`, `vapid_private_key`, `push_secret`.)
+- **Env baru ada di file privat `~/env-m7.txt` di server Hostinger** (chmod 600, di luar `public_html`; lihat lewat
+  hPanel → File Manager): `MATOER_DB`, `NEXT_PUBLIC_MATOER_DB`, `MYSQL_URL` (berisi **sandi DB baru**, sandi lama sudah
+  ditolak), `MATOER_KUNCI_RAHASIA`, `MATOER_TUGAS_KUNCI`, `MATOER_BERKAS_DIR` (folder `~/berkas` sudah dibuat).
+  Salin `MATOER_KUNCI_RAHASIA` ke tempat aman (hilang = rahasia PIN outlet di database baru tidak terbaca). Hapus file sesudah cutover.
+- **Masih perlu dari pemilik:** `BREVO_API_KEY` + `EMAIL_PENGIRIM` (akun Brevo) bila email dipakai;
+  secret key Supabase (Settings → API Keys) untuk salin file Storage; Session pooler URI Supabase (baca-saja) untuk salin data.
 
-Env `NEXT_PUBLIC_SUPABASE_URL`/`NEXT_PUBLIC_SUPABASE_ANON_KEY` **jangan dihapus** (dipakai rollback).
-Ubah env lewat **hPanel → Website → Node.js → Environment variables** (tambah/ubah satu-satu). Jangan pakai
-operasi "replace" API, karena nilai lama tersembunyi dan akan ikut terhapus.
+Ubah env lewat **hPanel → Website → Node.js → Environment variables** (tambah satu-satu). Jangan pakai operasi
+"replace" API: nilai lama tersembunyi dan akan ikut terhapus. Kredensial DB untuk skrip (`~/migrasi/my.cnf`) dibuat dari `MYSQL_URL`.
 
 ## B. Urutan malam cutover
 
