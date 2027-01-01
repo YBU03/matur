@@ -157,7 +157,14 @@ for (const t of [...TAMBAHAN, ...katalog]) {
       if (normal(c, a[i]) !== normal(c, b[i])) beda.push({ pk: k, kolom: c.name, pg: a[i]?.slice(0, 80), mysql: b[i]?.slice(0, 80) });
     });
   }
-  for (const k of target.keys()) if (!sumber.has(k)) beda.push({ pk: k, masalah: "lebih di MySQL" });
+  // Baris yang sudah dihapus di sumber sejak salinan sebelumnya (REPLACE tidak menghapus): buang dari target agar identik.
+  const lebih = [...target.keys()].filter((k) => !sumber.has(k));
+  for (let i = 0; i < lebih.length; i += 500) {
+    const kunciSql = lebih.slice(i, i + 500).map((k) => "(" + JSON.parse(k).map((v) => v == null ? "NULL" : "'" + String(v).replace(/\\/g, "\\\\").replace(/'/g, "''") + "'").join(",") + ")").join(",");
+    my(`SET FOREIGN_KEY_CHECKS=0; DELETE FROM ${mid(nama)} WHERE (${pk.map(mid).join(",")}) IN (${kunciSql});`);
+  }
+  for (const k of lebih) target.delete(k);
+  if (lebih.length) console.log(`  ${nama}: ${lebih.length} baris yang sudah dihapus di sumber ikut dihapus di target`);
   const uang = kol.filter((c) => c.type === "bigint").map((c) => c.name);
   const totalPg = uang.length ? pg(`select ${uang.map((u) => `coalesce(sum(${pid(u)}),0)::text`).join("||'|'||")} from ${src};`).trim() : "";
   const totalMy = uang.length ? my(`SELECT CONCAT_WS('|', ${uang.map((u) => `CAST(COALESCE(SUM(${mid(u)}),0) AS CHAR)`).join(",")}) FROM ${mid(nama)};`).trim() : "";
