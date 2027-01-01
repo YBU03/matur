@@ -1,11 +1,10 @@
 "use server";
 
-import { createClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { getSession } from "./session";
 import { buktiTablet, statusPos } from "./pos-tim";
 import { idSesiPerangkat } from "./shift";
-import { supabaseServer } from "./supabase/server";
+import { supabaseServer, klienTerpisah } from "./supabase/server";
 
 export type CartLine = {
   menu_id: string;
@@ -126,11 +125,7 @@ export async function ubahStatus(
 async function klienAtasan(login: string, rahasia: string) {
   const l = login.trim().toLowerCase();
   if (!l || !rahasia) return null;
-  const c = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    { auth: { persistSession: false, autoRefreshToken: false } },
-  );
+  const c = klienTerpisah();
   const { error } = l.includes("@")
     ? await c.auth.signInWithPassword({ email: l, password: rahasia })
     : await c.auth.signInWithPassword({

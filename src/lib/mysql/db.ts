@@ -3,7 +3,10 @@
 // dan zona waktu sesi UTC (kolom DATETIME(6) menyimpan UTC, sama seperti timestamptz).
 import mysql, { type Pool, type PoolConnection } from "mysql2/promise";
 
-let pool: Pool | null = null;
+// Satu pool per proses: Next.js memuat modul ini di beberapa lapisan (RSC, route, action) dan HMR memuat ulang
+// modul saat pengembangan — simpan di globalThis agar koneksi tidak berlipat.
+const G = globalThis as unknown as { __matoerPool?: Pool | null };
+let pool: Pool | null = G.__matoerPool ?? null;
 
 export function ambilPool(url = process.env.MYSQL_URL): Pool {
   if (pool) return pool;
@@ -21,6 +24,7 @@ export function ambilPool(url = process.env.MYSQL_URL): Pool {
     // TLS: "wajib" = verifikasi sertifikat (produksi lintas jaringan); "sandbox" = sertifikat self-signed lokal; kosong = tanpa TLS (localhost)
     ssl: process.env.MYSQL_SSL === "wajib" ? { rejectUnauthorized: true } : process.env.MYSQL_SSL === "sandbox" ? { rejectUnauthorized: false } : undefined,
   });
+  G.__matoerPool = pool;
   pool.on("connection", (c) => {
     c.query("SET time_zone = '+00:00', SESSION group_concat_max_len = 16777216");
   });
@@ -30,6 +34,7 @@ export function ambilPool(url = process.env.MYSQL_URL): Pool {
 export async function tutupPool() {
   await pool?.end();
   pool = null;
+  G.__matoerPool = null;
 }
 
 /** Jalankan fn dengan koneksi ber-@uid. uid null = tamu tanpa login. @uid selalu direset sebelum koneksi kembali ke pool. */

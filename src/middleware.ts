@@ -6,6 +6,8 @@ export async function middleware(request: NextRequest) {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-matur-pathname", request.nextUrl.pathname);
   let response = NextResponse.next({ request: { headers: requestHeaders } });
+  // MariaDB Hostinger: sesi = cookie acak yang diperiksa di server (getSession), tidak perlu refresh token di sini
+  if (process.env.MATOER_DB === "mysql") return response;
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,

@@ -298,6 +298,7 @@ export async function panggilRpc(k: Konteks, nama: string, argumen: Args = {}) {
  * realtime SETELAH COMMIT berhasil (rollback = tidak ada siaran, sama seperti realtime.send di PG).
  */
 export async function rpcMysql(uid: string | null, nama: string, argumen: Args = {}) {
+  if (process.env.KLIEN_DEBUG) console.log("[rpc] mulai", nama);
   const { transaksiPengguna } = await import("../db");
   let topik: string[] = [];
   const hasil = await transaksiPengguna(uid, async (c) => {

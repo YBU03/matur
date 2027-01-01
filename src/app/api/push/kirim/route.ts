@@ -1,4 +1,4 @@
-import { createClient } from "@supabase/supabase-js";
+import { klienTerpisah } from "@/lib/supabase/server";
 import webpush from "web-push";
 
 // Dipanggil pg_cron (Supabase) tiap 10 menit dengan daftar pengingat shift yang siap dikirim.
@@ -23,7 +23,7 @@ export async function POST(req: Request) {
     }),
   );
   if (mati.length) {
-    const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
+    const db = klienTerpisah();
     await db.rpc("hapus_langganan_mati", { p_secret: secret, p_endpoints: mati });
   }
   return Response.json({ terkirim, mati: mati.length });

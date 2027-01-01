@@ -1,11 +1,10 @@
 "use server";
 import { randomBytes } from "node:crypto";
-import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { POS_DEVICE, POS_UNLOCK } from "./pos-tim";
 import { setActive } from "./session";
 import { COOKIE_SESI } from "./shift";
-import { supabaseServer } from "./supabase/server";
+import { supabaseServer, klienTerpisah } from "./supabase/server";
 
 // Authenticate the shared outlet credential, then provision a separate hidden Auth identity for this browser.
 export type HasilMasuk = { error?: string; ok?: boolean };
@@ -24,17 +23,7 @@ export async function masukPos(
   const c = await cookies();
   const rahasia = c.get(POS_DEVICE)?.value ?? randomBytes(32).toString("hex");
   const sandi = randomBytes(24).toString("base64url");
-  const anon = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-        detectSessionInUrl: false,
-      },
-    },
-  );
+  const anon = klienTerpisah();
   const { data, error } = await anon.rpc("masuk_pos_outlet", {
     p_username: username,
     p_sandi: password,
