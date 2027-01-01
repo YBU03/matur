@@ -41,6 +41,7 @@ import * as HJ from "./hrd-jadwal";
 import { jalankanTunda } from "./tulis";
 import * as GF from "./gaji-final";
 import * as PL from "./proyek-lanjut";
+import * as PG_ from "./pengaturan";
 
 type Args = Record<string, unknown>;
 type Port = (k: Konteks, a: Args) => Promise<unknown>;
@@ -104,6 +105,12 @@ export const REGISTRI: Record<string, Port> = {
   simpan_belanja_proyek: (k, a) => PL.simpanBelanjaProyek(k, a as never),
   batalkan_belanja_proyek: (k, a) => PL.batalkanBelanjaProyek(k, a as never),
   hapus_belanja_proyek: (k, a) => PL.hapusBelanjaProyek(k, a as never),
+  atur_maintenance: (k, a) => PG_.aturMaintenance(k, a as never),
+  status_maintenance: (k) => PG_.statusMaintenance(k),
+  atur_mode_hemat: (k, a) => PG_.aturModeHemat(k, a as never),
+  setelan_mode_hemat: (k) => PG_.setelanModeHemat(k),
+  atur_skema_outlet: (k, a) => PG_.aturSkemaOutlet(k, a as never),
+  sidik_dashboard: (k) => PG_.sidikDashboard(k),
   koreksi_bayar_belanja_proyek: (k, a) => PY.koreksiBayarBelanjaProyek(k, a as never),
   panel_alur_shift_pos: (k) => SH.panelAlurShiftPos(k),
   status_pos_tim: (k, a) => SH.statusPosTim(k, a as never),
