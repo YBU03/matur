@@ -124,6 +124,7 @@ ${snapshotPgSql("A")}
 select set_config('request.jwt.claims', '${klaim}', true), set_config('request.jwt.claim.sub', '${uid ?? ""}', true) \\g /dev/null
 set local role ${opsi.peran ?? (uid ? "authenticated" : "anon")};
 select '@@H\u001f' || coalesce(to_jsonb(h)::text, 'null') from (${sql.replace(/;\s*$/, "")}) h;
+set constraints all immediate;
 reset role;
 ${snapshotPgSql("B")}
 rollback;`;

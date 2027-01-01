@@ -97,6 +97,8 @@ const runId = randomUUID();
 my(readFileSync(resolve(root, "database/mysql/control/001_migration_control.sql"), "utf8").replace(/^(CREATE DATABASE|USE)\b.*$/gim, "").replace(/CREATE TABLE /g, "CREATE TABLE IF NOT EXISTS "));
 my(`INSERT INTO migration_run(id, source_revision, status) VALUES ('${runId}', 'gladi-lokal', 'running');`);
 const hasil = { run_id: runId, mulai: new Date().toISOString(), tabel: [], fk_yatim: [], ringkas: {} };
+// Kolom GENERATED di MySQL (schema/005_kolom_turunan.sql): nilainya dihitung MySQL, data sumber dibuang ke variabel.
+const KOLOM_TURUNAN = { belanja_proyek_item: ["jumlah"] };
 const t0 = Date.now();
 
 for (const t of [...TAMBAHAN, ...katalog]) {
@@ -112,7 +114,7 @@ for (const t of [...TAMBAHAN, ...katalog]) {
     const rows = baris(data);
     if (!rows.length) break;
     // mysql reads the statement from -e and the data from stdin
-    jalan([...MY, "-e", `SET FOREIGN_KEY_CHECKS=0; SET time_zone='+00:00'; LOAD DATA LOCAL INFILE '/dev/stdin' REPLACE INTO TABLE ${mid(nama)} CHARACTER SET utf8mb4 FIELDS TERMINATED BY '\\t' ESCAPED BY '\\\\' LINES TERMINATED BY '\\n' (${kol.map((c) => mid(c.name)).join(",")});`], data);
+    jalan([...MY, "-e", `SET FOREIGN_KEY_CHECKS=0; SET time_zone='+00:00'; LOAD DATA LOCAL INFILE '/dev/stdin' REPLACE INTO TABLE ${mid(nama)} CHARACTER SET utf8mb4 FIELDS TERMINATED BY '\\t' ESCAPED BY '\\\\' LINES TERMINATED BY '\\n' (${kol.map((c) => (KOLOM_TURUNAN[nama]?.includes(c.name) ? "@abaikan" : mid(c.name))).join(",")});`], data);
     disalin += rows.length;
     const last = rows.at(-1).split("\t");
     kunci = pk.map((k) => unescape(last[kol.findIndex((c) => c.name === k)]));

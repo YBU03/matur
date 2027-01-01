@@ -38,7 +38,9 @@ import * as LL from "./laporan-lanjut";
 import * as LP from "./laporan-proyeksi";
 import * as HR from "./hrd";
 import * as HJ from "./hrd-jadwal";
+import { jalankanTunda } from "./tulis";
 import * as GF from "./gaji-final";
+import * as PL from "./proyek-lanjut";
 
 type Args = Record<string, unknown>;
 type Port = (k: Konteks, a: Args) => Promise<unknown>;
@@ -95,6 +97,13 @@ export const REGISTRI: Record<string, Port> = {
   void_pos_langsung: (k, a) => PT.voidPosLangsung(k, a as never),
   draft_pos_tim: (k, a) => PT.draftPosTim(k, a as never),
   bayar_belanja_proyek: (k, a) => PY.bayarBelanjaProyek(k, a as never),
+  ajukan_progres: (k, a) => PL.ajukanProgres(k, a as never),
+  periksa_progres: (k, a) => PL.periksaProgres(k, a as never),
+  selesaikan_proyek: (k, a) => PL.selesaikanProyek(k, a as never),
+  simpan_urutan_timeline: (k, a) => PL.simpanUrutanTimeline(k, a as never),
+  simpan_belanja_proyek: (k, a) => PL.simpanBelanjaProyek(k, a as never),
+  batalkan_belanja_proyek: (k, a) => PL.batalkanBelanjaProyek(k, a as never),
+  hapus_belanja_proyek: (k, a) => PL.hapusBelanjaProyek(k, a as never),
   koreksi_bayar_belanja_proyek: (k, a) => PY.koreksiBayarBelanjaProyek(k, a as never),
   panel_alur_shift_pos: (k) => SH.panelAlurShiftPos(k),
   status_pos_tim: (k, a) => SH.statusPosTim(k, a as never),
@@ -242,5 +251,7 @@ export async function panggilRpc(k: Konteks, nama: string, argumen: Args = {}) {
   if (!bolehEksekusi(nama, k.uid)) throw new GalatRpc(`permission denied for function ${nama}`);
   const port = REGISTRI[nama];
   if (!port) throw new GalatRpc(`RPC ${nama} belum diport ke MySQL`);
-  return port(k, argumen);
+  const hasil = await port(k, argumen);
+  await jalankanTunda(k);
+  return hasil;
 }

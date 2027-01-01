@@ -16,6 +16,7 @@ let LOG: Record<string, Pemicu> | null = null;
 const LOG_KHUSUS: Record<string, Pemicu> = {
   belanja_proyek: { fn: "proyek_internal.log_belanja", ins: true, del: true, upd: true },
   belanja_proyek_bayar: { fn: "proyek_internal.log_belanja", ins: true, del: true, upd: true },
+  belanja_proyek_item: { fn: "proyek_internal.log_belanja", ins: true, del: true, upd: true },
 };
 const pemicu = (t: string) => {
   LOG ??= { ...JSON.parse(readFileSync(path.join(process.cwd(), "database/mysql/akses/trigger-log.json"), "utf8")), ...LOG_KHUSUS };
@@ -136,6 +137,12 @@ const SESUDAH_UBAH: Record<string, (k: Konteks, lama: Baris, baru: Baris, set: B
   promo_internal__pesanan: async (k, lama, baru) => { if (lama.status !== baru.status) await catatanReservasi(k, lama, baru); },
   pengajuan_izin: (k, lama, baru) => notifIzin(k, lama, baru),
   tukar_shift: (k, lama, baru) => notifTukar(k, lama, baru),
+  belanja_proyek_item: (k, lama, baru) => statusRabItem(k, lama, baru),
+  belanja_proyek: (k, lama, baru) => statusRabNota(k, lama, baru),
+  // proyek_internal.status_rab_manual: ubah status langsung (pg_trigger_depth()=1) melepas tanda otomatis
+  item_rab: async (k, lama, baru) => {
+    if (!k.dalamPemicu && String(lama.status) !== String(baru.status)) await k.c.query("DELETE FROM proyek_internal__status_rab_otomatis WHERE item_rab_id = ?", [baru.id]);
+  },
   // matur_internal.keluar_tim
   absensi: async (k, lama, baru) => {
     if (baru.pulang_at != null && String(lama.pulang_at) !== String(baru.pulang_at))
@@ -169,6 +176,8 @@ const SESUDAH_SISIP: Record<string, (k: Konteks, baru: Baris) => Promise<void>> 
   promo_internal__pesanan: (k, baru) => catatanReservasi(k, null, baru),
   pengajuan_izin: (k, baru) => notifIzin(k, null, baru),
   tukar_shift: (k, baru) => notifTukar(k, null, baru),
+  belanja_proyek_item: (k, baru) => statusRabItem(k, null, baru),
+  belanja_proyek: (k, baru) => statusRabNota(k, null, baru),
 };
 
 /** public.notif_tukar (AFTER INSERT OR UPDATE tukar_shift) */
@@ -193,6 +202,50 @@ async function notifIzin(k: Konteks, lama: Baris | null, b: Baris) {
   await sisip(k, "notifikasi", { pengguna_id: b.pengguna_id, judul: `${jenis}${b.status === "disetujui" ? " disetujui" : " ditolak"}`,
     isi: `${jenis} tanggal ${t.slice(8, 10)}-${t.slice(5, 7)}-${t.slice(0, 4)}${b.status === "ditolak" && b.alasan_tolak != null ? `. Alasan: ${b.alasan_tolak}` : ""}`, tautan: "/karyawan/izin" });
 }
+
+
+/** proyek_internal.sinkron_status_rab(item) */
+async function sinkronStatusRab(k: Konteks, item: unknown) {
+  const pr = (await q(k, "SELECT proyek_id FROM item_rab WHERE id = ?", [item]))[0]?.proyek_id;
+  if (pr == null) return;
+  await kunci(k, `rab:${pr}`);
+  const r = (await q(k, "SELECT status, deleted_at FROM item_rab WHERE id = ? FOR UPDATE", [item]))[0];
+  if (!r) return;
+  if (r.deleted_at != null || !["rencana", "dibeli"].includes(String(r.status))) { await k.c.query("DELETE FROM proyek_internal__status_rab_otomatis WHERE item_rab_id = ?", [item]); return; }
+  const ada = (await q(k, `SELECT 1 FROM belanja_proyek_item i JOIN belanja_proyek b ON b.id = i.belanja_id WHERE i.item_rab_id = ? AND i.qty > 0 AND b.batal_at IS NULL AND b.proyek_id = ? LIMIT 1`, [item, pr])).length > 0;
+  if (ada && r.status === "rencana") {
+    await ubah({ ...k, dalamPemicu: true }, "item_rab", "id = ?", [item], { status: "dibeli" });
+    await k.c.query("INSERT IGNORE INTO proyek_internal__status_rab_otomatis (item_rab_id) VALUES (?)", [item]);
+  } else if (!ada && r.status === "dibeli" && (await q(k, "SELECT 1 FROM proyek_internal__status_rab_otomatis WHERE item_rab_id = ?", [item])).length) {
+    await ubah({ ...k, dalamPemicu: true }, "item_rab", "id = ?", [item], { status: "rencana" });
+    await k.c.query("DELETE FROM proyek_internal__status_rab_otomatis WHERE item_rab_id = ?", [item]);
+  }
+}
+/** proyek_internal.status_rab_dari_realisasi (AFTER INSERT/UPDATE/DELETE belanja_proyek_item & belanja_proyek) */
+// Pemicu CONSTRAINT ... DEFERRABLE INITIALLY DEFERRED → antre di k.tunda, dijalankan saat akhir RPC.
+const tundaRab = (k: Konteks, item: string) => { (k.tunda ??= new Map()).set(`rab:${item}`, (kk: Konteks) => sinkronStatusRab(kk, item)); };
+async function statusRabItem(k: Konteks, lama: Baris | null, baru: Baris | null) {
+  for (const i of [...new Set([lama?.item_rab_id, baru?.item_rab_id].filter((x) => x != null).map(String))].sort()) tundaRab(k, i);
+}
+async function statusRabNota(k: Konteks, lama: Baris | null, baru: Baris | null) {
+  if (lama && baru && String(lama.batal_at) === String(baru.batal_at) && lama.proyek_id === baru.proyek_id) return;
+  const ids = [lama?.id, baru?.id].filter((x) => x != null).map(String);
+  (k.tunda ??= new Map()).set(`nota:${ids.join(",")}`, async (kk: Konteks) => {
+    for (const r of await q(kk, "SELECT DISTINCT item_rab_id FROM belanja_proyek_item WHERE belanja_id IN (?) AND item_rab_id IS NOT NULL ORDER BY item_rab_id", [ids])) await sinkronStatusRab(kk, r.item_rab_id);
+  });
+}
+/** Jalankan semua pemicu tertunda (setara SET CONSTRAINTS ALL IMMEDIATE / COMMIT di PG). */
+export async function jalankanTunda(k: Konteks) {
+  while (k.tunda?.size) {
+    const antre = [...k.tunda.values()];
+    k.tunda.clear();
+    for (const f of antre) await f(k);
+  }
+}
+const SESUDAH_HAPUS: Record<string, (k: Konteks, lama: Baris) => Promise<void>> = {
+  belanja_proyek_item: (k, lama) => statusRabItem(k, lama, null),
+  belanja_proyek: (k, lama) => statusRabNota(k, lama, null),
+};
 
 /** Trigger BEFORE DELETE. */
 const SEBELUM_HAPUS: Record<string, (k: Konteks, lama: Baris) => Promise<void>> = {
@@ -328,6 +381,7 @@ export async function hapus(k: Konteks, tabel: string, where: string, params: un
     await SEBELUM_HAPUS[tabel]?.(k, r);
     await k.c.query(`DELETE FROM \`${tabel}\` WHERE \`${kunciPk}\` = ?`, [r[kunciPk]]);
     await log(k, tabel, "del", r, null);
+    await SESUDAH_HAPUS[tabel]?.(k, r);
   }
   return rows;
 }
