@@ -19,44 +19,31 @@ sebelum absen pagi 06.30). Supabase **tidak dihapus**: tetap jadi cadangan/rollb
 Ubah env lewat **hPanel → Website → Node.js → Environment variables** (tambah satu-satu). Jangan pakai operasi
 "replace" API: nilai lama tersembunyi dan akan ikut terhapus. Kredensial DB untuk skrip (`~/migrasi/my.cnf`) dibuat dari `MYSQL_URL`.
 
-## B. Urutan malam cutover
+## B. Status persiapan (2 Jan 2027 ±06.30 WIB) & urutan malam cutover
 
-Semua perintah di server Hostinger (aktifkan SSH di hPanel, matikan lagi sesudahnya), folder `~/migrasi`
-berisi `scripts/` + `database/` dari branch ini dan `npm install pg@8.16.3 pg-copy-streams@7.0.0`.
+Sudah jadi di server (tanpa mengganggu operasional):
+- `~/migrasi/` berisi alat salin + `node_modules` (pg). **`sh ~/migrasi/jalankan.sh semua`** menjalankan salin data →
+  rahasia Vault → file Storage sekaligus (log `~/migrasi/jalan.log`, `salin.log`, `berkas.log`). Salinan uji 2 Jan 23.22 UTC:
+  157 tabel / 105.963 baris lulus, 23 rahasia Vault terenkripsi dan bisa dibaca ulang.
+- `~/migrasi-supabase.txt` (pooler URI baca-saja) — hapus sesudah cutover.
+- Cron Hostinger sudah terpasang (UTC, server pakai UTC): `23 * * * *` tutup-kas-otomatis, `15 19 * * *` kosongkan-sampah,
+  `0 20 * * *` bersihkan-foto-absen-30-hari → `sh ~/tugas.sh <nama>`. **Belum aktif**: `tugas.sh` diam selama file
+  `~/.matoer-tugas-kunci` belum ada.
+- File Storage: menunggu secret key Supabase di `~/migrasi-kunci-storage.txt` (buat lewat hPanel File Manager, satu baris).
 
-1. **Kunci total (±15 menit).** Tambah env `MATOER_KUNCI_TULIS=1` → redeploy. Semua halaman jadi layar
-   "Sedang pindah server" (503), semua POST/API/cron ditolak. Cek: `curl -I https://www.matoer.id/login` → 503.
-   Tunggu 1–2 menit agar request yang sedang berjalan selesai.
-2. **Kredensial sementara.** `~/migrasi-supabase.txt` (pooler URI, chmod 600), `~/migrasi/my.cnf`
-   (`[client] user/password/host=127.0.0.1`, chmod 600), `~/migrasi-kunci-storage.txt` (secret key, chmod 600).
-3. **Salin data final (±3 menit):**
-   ```bash
-   cd ~/migrasi
-   PG_CMD="node $HOME/migrasi/scripts/migration/psql-baca.mjs" \
-   MY_CMD="mariadb --defaults-file=$HOME/migrasi/my.cnf --default-character-set=utf8mb4 u382922861_matoer" \
-   node scripts/migration/salin-data.mjs > salin.log 2>&1; tail -1 salin.log
-   ```
-   Harus berakhir `"lulus":true`. Kalau tidak: **berhenti, rollback (C)**.
-4. **Rahasia Vault (detik):** `MATOER_KUNCI_RAHASIA` sama dengan yang akan dipasang di env:
-   `PG_CMD=… MY_CMD=… MATOER_KUNCI_RAHASIA='…' node scripts/migration/salin-rahasia.mjs` → `disalin` = jumlah vault.
-5. **File Storage (±2 menit, 210 file ±35 MB per 2 Jan):**
-   `PG_CMD=… MY_CMD=… SUPABASE_URL=https://qocejvxjfrmlpnejtcwh.supabase.co KUNCI_FILE=~/migrasi-kunci-storage.txt MATOER_BERKAS_DIR=/home/u382922861/berkas node scripts/migration/salin-berkas.mjs`
-   → `gagal: []`, `metadata` = total (daftar file `storage__objects` ikut terisi; dipakai retensi foto absen & cek bukti).
-   Bisa dijalankan lebih awal (idempoten, hanya file baru yang diunduh); jalankan sekali lagi sesudah langkah 3.
-6. **Kode & env (±15 menit).** Merge branch `claude/migrasi-mysql-m0-m6` ke `ccr-2427af56-yvuskv` (merge, bukan rebase).
-   Set env: `MATOER_DB=mysql`, `NEXT_PUBLIC_MATOER_DB=mysql` (dipakai saat build), `MYSQL_URL`, `MATOER_KUNCI_RAHASIA`,
-   `MATOER_TUGAS_KUNCI`, `MATOER_BERKAS_DIR`, `BREVO_API_KEY`, `EMAIL_PENGIRIM`; **hapus** `MATOER_KUNCI_TULIS`. Push → build.
-   Pantau `hosting_get-deployment` sampai commit terbaru `completed`.
-7. **Cron Hostinger** (hPanel → Advanced → Cron Jobs), semua `curl -s -X POST -H "x-tugas-kunci: <MATOER_TUGAS_KUNCI>" https://www.matoer.id/api/tugas/<nama>`:
-   - `tutup-kas-otomatis`: menit 23 tiap jam (`23 * * * *`)
-   - `kosongkan-sampah`: `15 19 * * *` (UTC) = 02.15 WIB
-   - `bersihkan-foto-absen-30-hari`: `0 20 * * *` (UTC) = 03.00 WIB
-   Cron Supabase lama biarkan; database lama tidak dipakai lagi oleh aplikasi.
-8. **Cek penuh (±20 menit):** `./scripts/cek-produksi.sh`; login admin (email), login kasir PIN, transaksi POS uji
-   lalu void, absen uji dengan foto (file muncul di `MATOER_BERKAS_DIR/absensi`), dashboard omzet = angka sebelum kunci,
-   push, laporan Catatan Harian satu hari. Hapus transaksi/absen uji lewat fitur aplikasi (tong sampah).
-9. **Bersihkan:** `shred -u ~/migrasi-supabase.txt ~/migrasi/my.cnf ~/migrasi-kunci-storage.txt`, matikan SSH,
-   sarankan pemilik reset sandi DB Supabase.
+Urutan malam cutover (±1 jam), SSH dinyalakan dulu:
+1. **Kunci total (±15 menit).** Tambah env `MATOER_KUNCI_TULIS=1` → redeploy. Cek: `curl -I https://www.matoer.id/login` → 503.
+2. **Salin final (±4 menit):** `sh ~/migrasi/jalankan.sh semua; cat ~/migrasi/jalan.log` → data `"lulus":true`,
+   rahasia `disalin` = jumlah vault, berkas `gagal: []`. Kalau tidak lulus: **berhenti, rollback (C)**.
+3. **Kode & env (±15 menit).** Merge `claude/migrasi-mysql-m0-m6` → `ccr-2427af56-yvuskv` (merge, bukan rebase).
+   Tambah env dari `~/env-m7.txt` (MATOER_DB, NEXT_PUBLIC_MATOER_DB, MYSQL_URL, MATOER_KUNCI_RAHASIA, MATOER_TUGAS_KUNCI,
+   MATOER_BERKAS_DIR, + BREVO bila ada); **hapus** `MATOER_KUNCI_TULIS`. Push → build sampai `completed`.
+4. **Aktifkan cron:** `sed -n 's/^MATOER_TUGAS_KUNCI=//p' ~/env-m7.txt > ~/.matoer-tugas-kunci; chmod 600 ~/.matoer-tugas-kunci`;
+   uji `sh ~/tugas.sh tutup-kas-otomatis` → `200`.
+5. **Cek penuh (±20 menit):** `./scripts/cek-produksi.sh`; login admin (email), login kasir PIN, transaksi POS uji lalu void,
+   absen uji dengan foto (file muncul di `~/berkas/absensi`), dashboard omzet = angka sebelum kunci, push, Catatan Harian.
+6. **Bersihkan:** `shred -u ~/migrasi-supabase.txt ~/migrasi-kunci-storage.txt ~/env-m7.txt` (sesudah MATOER_KUNCI_RAHASIA
+   disimpan pemilik), matikan SSH, reset sandi DB Supabase.
 
 ## C. Rollback (±15 menit)
 
