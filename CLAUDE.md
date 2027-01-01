@@ -8,7 +8,7 @@
 
 # Peta project (ringkas — baca ini dulu, hindari menelusuri ulang)
 
-**Matoer**: sistem coffeeshop terpadu CV. Hazna Berkah Indonesia (Ruma Kopi). Next.js 15 App Router + React 19 + Tailwind v4 + Supabase (project `qocejvxjfrmlpnejtcwh`). Produksi: matoer.id di **Hostinger** (website `matoer.id`, akun `u382922861`, Git auto-deploy branch `ccr-2427af56-yvuskv`) sejak 13 Des 2026; Vercel project `matoer` hanya cadangan rollback s.d. 17 Des. Baca `docs/migrasi-hosting-hostinger-2026-12-13.md`.
+**Matoer**: sistem coffeeshop terpadu CV. Hazna Berkah Indonesia (Ruma Kopi). Next.js 15 App Router + React 19 + Tailwind v4 + **MariaDB Hostinger** `u382922861_matoer` (sejak 2 Jan 2027 06.50 WIB; Supabase `qocejvxjfrmlpnejtcwh` hanya arsip, tidak ditulis lagi — baca `docs/migrasi-database-hostinger-2027-01-02.md`). Produksi: matoer.id di **Hostinger** (website `matoer.id`, akun `u382922861`, Git auto-deploy branch `ccr-2427af56-yvuskv`) sejak 13 Des 2026; Vercel project `matoer` hanya cadangan rollback s.d. 17 Des. Baca `docs/migrasi-hosting-hostinger-2026-12-13.md`.
 
 ## Folder penting
 - `src/app/(app)/` — dashboard admin/manajemen. `dashboard/` (Beranda per peran: `page.tsx`, `sales.tsx` = SalesDashboard/SalesView, `filters.tsx`, `omzet-hari-ini.tsx`), `dashboard-pos/` (POS lengkap Owner/Admin Pusat), `pantau-pos/` (Pemantau POS), `portal/` (Mitra), `gudang/`, `proyek/`, `laporan*/`, `pengaturan/`, `master/[tabel]` (master data generik).
@@ -16,7 +16,8 @@
 - `src/app/kasir/` & `src/app/pos/` — aplikasi POS (tablet outlet, antrean, struk, kas shift).
 - `src/lib/` — `roles.ts` (peran & menu), `session.ts` (getSession, peran aktif via cookie), `*-actions.ts` (server actions), `dashboard-navigation.ts`.
 - `src/components/` — `ui-halaman.tsx` (HeaderHalaman, Kartu, KartuAngka, Badge, tabel), `charts.tsx`, `kartu-omzet.tsx`, `lipat-hp.tsx`, `lonceng*.tsx`, `app-shell.tsx`.
-- `supabase/migrations/` — SQL (`00xx_nama.sql` dan bertimestamp). Akses data via RLS (`boleh_outlet`, `punya_peran`) & RPC security definer.
+- `src/lib/mysql/` — adaptor MariaDB: klien pengganti supabase-js, `auth.ts`, `akses.ts` (pengganti RLS `boleh_outlet`/`punya_peran`), `rpc/index.ts` (semua RPC di TypeScript), `siaran.ts`, `tugas.ts`, `berkas/`. Kode aplikasi tetap memanggil `.from()/.rpc()` seperti dulu.
+- `database/mysql/schema/` — skema MariaDB; perubahan skema baru = file SQL baru di sini, diterapkan via SSH. `supabase/migrations/` hanya riwayat (jangan diterapkan).
 
 ## Peran
 owner, admin_pusat, finance, hrd, admin_gudang, manajer_area, spv, kasir, barista, mitra, pic, pemantau_pos, tablet (tersembunyi). Owner & Admin Pusat = `isAdminDashboardRole`.
@@ -27,7 +28,7 @@ owner, admin_pusat, finance, hrd, admin_gudang, manajer_area, spv, kasir, barist
 ## Cek & deploy
 - Cek: `rm -rf .next; npx tsc --noEmit -p .; npx eslint src --quiet; npx vitest run --maxWorkers=1; npm run build`.
 - Uji tampilan: halaman sementara `src/app/zz` + tambah `zz|` di matcher `src/middleware.ts`, dev port 3005, Playwright `executablePath: /opt/pw-browsers/chromium`. Hapus sebelum commit.
-- DB lewat Supabase MCP. Deploy: push → Hostinger auto-build; pantau lewat Hostinger MCP `hosting_get-deployment` (domain `matoer.id`) sampai commit terbaru `completed`, lalu cek `https://www.matoer.id/login` 200. DNS juga di Hostinger: membuat situs/domain baru di Hostinger bisa mengubah DNS otomatis — cek zona sesudahnya. Rahasia (PIN_PEPPER, VAPID, PUSH_SECRET) di Supabase Vault, bukan Git.
+- DB produksi: MariaDB via SSH Hostinger (`hosting_ssh_enable` → `hosting_shell_run` klien `mysql` dengan `--defaults-extra-file` sementara dari `~/.matoer-env-cadangan` → `hosting_ssh_disable`). Supabase MCP BUKAN data produksi lagi. Deploy: push → Hostinger auto-build; pantau lewat Hostinger MCP `hosting_get-deployment` (domain `matoer.id`) sampai commit terbaru `completed`, lalu cek `https://www.matoer.id/login` 200. DNS juga di Hostinger: membuat situs/domain baru di Hostinger bisa mengubah DNS otomatis — cek zona sesudahnya. Rahasia (PIN_PEPPER, VAPID, PUSH_SECRET, BNI) di tabel `rahasia_app` (AES, kunci env `MATOER_KUNCI_RAHASIA`) + env Hostinger, bukan Git. Env Hostinger API = ganti total: kirim semua kunci sekaligus. Pengunci darurat: env `MATOER_KUNCI_TULIS=1`.
 - **Setelah SETIAP deploy** (pesan pemilik 13 Des 2026): jangan hanya cek fitur yang diubah. Jalankan `./scripts/cek-produksi.sh` (login, POS, pengalihan masuk, API transaksi POS, push, BNI) dan cek data transaksi terbaru; semua harus OK sebelum melapor. Fitur yang dirombak (mis. realtime) dicek juga di alur yang memakainya (POS, antrean, dashboard). Di Hostinger `req.url` = alamat internal `0.0.0.0:3000`: jangan bentuk URL absolut darinya (pakai `src/lib/url-publik.ts`).
 - Git: merge (bukan rebase/force). Hemat token: satu topik per sesi; baca potongan file, jangan ulang baca.
 
@@ -75,7 +76,7 @@ Hari operasional 3 November: tutup buku 03.00 WIB (`tgl_op`/`awal_op`, `src/lib/
 
 Laporan internal & jadwal Mitra 3 November: baca `docs/laporan-internal-jadwal-mitra-2026-11-03.md`. Draft di `laporan_internal`, angka resmi tetap `laporan_bulanan`; akses Mitra wajib persetujuan + waktu buka. Jangan menyimpan draft di tabel resmi atau menerbitkan impor otomatis.
 
-Gateway BNI 3 November: baca `docs/bni-gateway-matoer-2026-11-03.md`. Get Token/public key/callback di `/api/integrasi/bni/`, Edge `matoer-bni` dengan autentikasi mandiri. Inbox privat, belum rekonsiliasi/lunas POS; jangan menandai transaksi dibayar hanya dari penerimaan callback. Rahasia hanya Vault, tidak di Git.
+Gateway BNI 3 November: baca `docs/bni-gateway-matoer-2026-11-03.md`. Get Token/public key/callback di `/api/integrasi/bni/`, Edge `matoer-bni` dengan autentikasi mandiri. Inbox privat, belum rekonsiliasi/lunas POS; jangan menandai transaksi dibayar hanya dari penerimaan callback. Rahasia hanya `rahasia_app`/env, tidak di Git; sejak 2 Jan 2027 route BNI diproses lokal (`bniLokal`), bukan Edge.
 
 UX dialog & tablet 3 November: pakai `tanya/minta/kabar` dari `src/components/dialog-tanya.tsx`, bukan confirm/prompt/alert. Baca `docs/ux-dialog-tablet-2026-11-03.md`.
 
@@ -145,7 +146,7 @@ Optimasi dashboard & laporan 2 Desember: `/dashboard`, `/dashboard-pos`, `/panta
 
 Loading Akunting 4 Desember: `src/components/memuat.tsx` (Link spinner, PenandaMemuat/usePindah, loading.tsx/error.tsx Coba lagi) di rute Akunting; `rekap_harian` SECURITY DEFINER + guard `boleh_outlet`, hasil identik, ±10× lebih cepat. Jangan tampilkan angka parsial bila sumber gagal. Baca `docs/akunting-loading-cepat-2026-12-04.md`.
 
-Realtime Broadcast 13 Desember: `postgres_changes` diganti siaran trigger `siar_perubahan` + `src/lib/siaran.ts` (topik privat `t:<tabel>[:outlet|:pengguna|:id]`), publikasi `supabase_realtime` kosong. Jangan pakai postgres_changes lagi. Baca `docs/realtime-broadcast-2026-12-13.md`.
+Realtime Broadcast 13 Desember: `postgres_changes` diganti siaran trigger `siar_perubahan` + `src/lib/siaran.ts` (topik privat `t:<tabel>[:outlet|:pengguna|:id]`), publikasi `supabase_realtime` kosong. Jangan pakai postgres_changes lagi. Baca `docs/realtime-broadcast-2026-12-13.md`. Sejak 2 Jan 2027 siaran lewat `src/lib/mysql/siaran.ts` (SSE `/api/siaran`, topik sama).
 
 Laporan UHB November & rumus label 15 Desember: laporan resmi UHB Nov terbit dari Excel pemilik; `hitung()` membaca total arsip Excel menurut label baris, bukan alamat sel tetap. Proyeksi bulan pertama (persediaan awal 0/HPP minus) masih menunggu gas. Baca `docs/laporan-uhb-november-2026-12-15.md`.
 
@@ -160,3 +161,5 @@ Stok Masuk–Keluar/Titipan/Menu per outlet/Mode Hemat 21 Desember: `/stok-masuk
 Daftar Barang/Posisi/Keluar otomatis 22 Desember: bahan urut PDF 1–37 (`bahan.urutan`, `bahan.kelompok`), satuan PDF (nama tetap), tab Daftar Barang + RPC `daftar_barang_aksi` (ubah satuan = konversi sekali), filter Terapkan; `jadwal_shift.posisi` + `outlet.posisi_jadwal`; keluar otomatis admin (`mode_hemat.keluar_menit`, `bebasKeluar()` untuk POS); pita versi hanya saat Server Action ditolak (versi = commit). Baca `docs/daftar-barang-posisi-keluar-otomatis-2026-12-22.md`.
 
 SO/Analisis Menu & Jam/Catatan akunting 30 Desember: potong susulan stok (`stok_belum_terpotong`/`potong_susulan_stok`, idempoten, sudah dijalankan 1–30 Des: Kominot 62 trx, UHB 49), panel di `/stok/outlet` + rekap awal→akhir SO, `/analisis-penjualan/menu-jam` (RPC `analisis_menu_jam`, Marketing tanpa HPP), Catatan Harian tab Tabel Rinci format akunting + Excel sheet Transaksi/Laporan Keuangan (`src/lib/catatan-rinci.ts`), indikator Baru `src/lib/yang-baru.ts`. Baca `docs/so-analisis-menu-catatan-akunting-2026-12-30.md`.
+
+Database pindah ke MariaDB Hostinger 2 Januari 2027: cutover M7 ±3 menit, data identik (157 tabel, 4.765 transaksi Rp211.564.100). RPC baru/ubah ditulis di `src/lib/mysql/rpc/` (+ daftar di `index.ts`), bukan SQL Postgres. File di `~/berkas` (`/api/berkas/*`), tugas terjadwal cron Hostinger `~/tugas.sh`. Rollback = hapus env `MATOER_DB`/`NEXT_PUBLIC_MATOER_DB` + build (data setelah cutover tidak ikut). Baca `docs/migrasi-database-hostinger-2027-01-02.md`.

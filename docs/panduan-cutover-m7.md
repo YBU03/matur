@@ -1,3 +1,5 @@
+> **SUDAH DILAKSANAKAN 2 Jan 2027 06.47–06.50 WIB.** Catatan hasil: `docs/migrasi-database-hostinger-2027-01-02.md`. Dokumen ini arsip runbook.
+
 # Panduan Cutover M7 — Supabase → MariaDB Hostinger
 
 Disiapkan 2 Januari 2027 sesudah gladi M6 lulus penuh (157 tabel, 105.963 baris, 0 beda, 0 FK yatim,
