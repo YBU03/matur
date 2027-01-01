@@ -93,7 +93,7 @@ export async function terimaBelanjaBahan(k: Konteks, a: { p: unknown }) {
   const ct = teks(ambil(p, "catatan"));
   const catatan = ct == null ? null : kiri(trimPg(ct), 500);
   if (r.diterima_at != null) {
-    const sama = pItems === undefined ? r.hasil == null : r.hasil != null && Number((await satu(k, "SELECT CAST(? AS JSON) = CAST(? AS JSON) s", [typeof r.hasil === "string" ? r.hasil : JSON.stringify(r.hasil), JSON.stringify(pItems)]))!.s) === 1;
+    const sama = pItems === undefined ? r.hasil == null : r.hasil != null && Number((await satu(k, "SELECT JSON_EQUALS(?, ?) s", [typeof r.hasil === "string" ? r.hasil : JSON.stringify(r.hasil), JSON.stringify(pItems)]))!.s) === 1;
     if (!sama || (r.catatan ?? "") !== (catatan ?? "")) throw new GalatRpc("Penerimaan sudah dikonfirmasi dengan hasil berbeda");
     return null;
   }
@@ -127,7 +127,7 @@ export async function salinKatalogOutlet(k: Konteks, a: { p: unknown }) {
   if (k.uid == null || !(await punyaPeran(k, ["owner", "admin_pusat"]))) throw new GalatRpc("Hanya Admin Pusat/Owner");
   if (req == null) throw new GalatRpc("Identitas permintaan wajib");
   await kunci(k, `usaha-request:${req}`);
-  const prev = await satu(k, "SELECT pengguna_id, hasil, payload = CAST(? AS JSON) sama FROM usaha_internal__perintah WHERE id = ?", [JSON.stringify(p), req]);
+  const prev = await satu(k, "SELECT pengguna_id, hasil, JSON_EQUALS(payload, ?) sama FROM usaha_internal__perintah WHERE id = ?", [JSON.stringify(p), req]);
   if (prev) {
     if (prev.pengguna_id !== k.uid || !Number(prev.sama)) throw new GalatRpc("ID permintaan sudah dipakai");
     return typeof prev.hasil === "string" ? JSON.parse(prev.hasil) : prev.hasil;

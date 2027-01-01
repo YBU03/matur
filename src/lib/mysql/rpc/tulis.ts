@@ -112,7 +112,12 @@ const SESUDAH_UBAH: Record<string, (k: Konteks, lama: Baris, baru: Baris, set: B
   // AFTER UPDATE menu: menu_outlet_ids_ke_anak, sinkron_kemasan (kemasan anak ikut induk)
   menu: async (k, lama, baru, set) => {
     if ("outlet_ids" in set && baru.induk_id == null && JSON.stringify(jsonV(lama.outlet_ids)) !== JSON.stringify(jsonV(baru.outlet_ids)))
-      await ubah(k, "menu", "induk_id = ? AND NOT (outlet_ids <=> CAST(? AS JSON))", [baru.id, baru.outlet_ids == null ? null : JSON.stringify(jsonV(baru.outlet_ids))], { outlet_ids: jsonV(baru.outlet_ids) });
+      {
+      // jsonb IS DISTINCT FROM (MariaDB: JSON_EQUALS = kesamaan nilai JSON, bukan teks)
+      const j = baru.outlet_ids == null ? null : JSON.stringify(jsonV(baru.outlet_ids));
+      const beda = j == null ? "outlet_ids IS NOT NULL" : "(outlet_ids IS NULL OR NOT JSON_EQUALS(outlet_ids, ?))";
+      await ubah(k, "menu", `induk_id = ? AND ${beda}`, j == null ? [baru.id] : [baru.id, j], { outlet_ids: jsonV(baru.outlet_ids) });
+    }
     if (baru.induk_id != null) return;
     if (["nama", "kategori_id", "foto_url", "urutan"].some((c) => String(lama[c]) !== String(baru[c])))
       await ubah(k, "menu", "induk_id = ? AND deleted_at IS NULL", [baru.id], (a) => ({ nama: `${baru.nama} (${a.kemasan})`, kategori_id: baru.kategori_id, foto_url: baru.foto_url, urutan: baru.urutan }));

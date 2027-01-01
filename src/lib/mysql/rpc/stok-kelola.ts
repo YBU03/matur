@@ -55,7 +55,7 @@ export async function kelolaStokOutlet(k: Konteks, a: { p: unknown }) {
   const pTeks = JSON.stringify(p);
   if (Buffer.byteLength(pTeks) > 50000 || req == null || panjang(als ?? "") < 3 || panjang(als!) > 1000) throw new GalatRpc("Isi alasan/catatan minimal 3 huruf");
   await kunci(k, `stok-outlet:${req}`);
-  const ada = await satu(k, "SELECT hasil FROM stok_outlet_internal__perintah WHERE id = ? AND pengguna = ? AND payload = CAST(? AS JSON)", [req, k.uid, pTeks]);
+  const ada = await satu(k, "SELECT hasil FROM stok_outlet_internal__perintah WHERE id = ? AND pengguna = ? AND JSON_EQUALS(payload, ?)", [req, k.uid, pTeks]);
   if (ada?.hasil != null) return typeof ada.hasil === "string" ? JSON.parse(ada.hasil) : ada.hasil;
   if (await satu(k, "SELECT 1 FROM stok_outlet_internal__perintah WHERE id = ?", [req])) throw new GalatRpc("Permintaan sudah dipakai untuk isi berbeda");
   let x: Json | undefined, tr: Json | undefined;

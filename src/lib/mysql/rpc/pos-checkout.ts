@@ -290,7 +290,7 @@ async function buatTransaksiInti(k: KonteksPos, p: Json) {
   await batalkanVerifikasi(k, id);
   await catatOutlet(k, outlet, ["transaksi", "item_transaksi", "pembayaran", "sesi_kas"], { antrean: true });
   // kasir → gudang: potong stok sesuai resep (agregat per bahan)
-  const pakai = await q(k, `SELECT r.bahan_id, SUM(r.takaran * x.qty * IF(r.varian_id IS NULL, 1, ((CHAR_LENGTH(CAST(x.varian_ids AS CHAR)) - CHAR_LENGTH(REPLACE(CAST(x.varian_ids AS CHAR), r.varian_id, ''))) DIV 36))) jml
+  const pakai = await q(k, `SELECT r.bahan_id, SUM(r.takaran * x.qty * IF(r.varian_id IS NULL, 1, ((CHAR_LENGTH(CAST(x.varian_ids AS CHAR)) - CHAR_LENGTH(REPLACE(CAST(x.varian_ids AS CHAR), CAST(r.varian_id AS CHAR), ''))) DIV 36))) jml
     FROM item_transaksi x JOIN resep r ON r.menu_id = x.menu_id AND r.deleted_at IS NULL AND (r.varian_id IS NULL OR JSON_CONTAINS(x.varian_ids, JSON_QUOTE(r.varian_id)))
     WHERE x.transaksi_id = ? GROUP BY r.bahan_id`, [id]);
   for (const r of pakai) await geserStok(k, "asli", outlet, r.bahan_id as string, `-${String(r.jml).replace(/^-/, "")}`, "pemakaian", id, "POS #" + nomor);

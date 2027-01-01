@@ -114,7 +114,7 @@ export async function simpanBelanjaProyek(k: Konteks, a: { p_id: string | null; 
       throw new GalatRpc("Jumlah atau harga barang tidak valid (maksimal 3 desimal untuk jumlah)");
     const rab = uuidTeks(i.item_rab_id);
     if (rab != null) {
-      if (!(await satu(k, "SELECT 1 FROM item_rab WHERE id = ? AND proyek_id = ? AND deleted_at IS NULL FOR SHARE", [rab, a.p_proyek]))) throw new GalatRpc("Barang RAB tidak tersedia pada proyek ini");
+      if (!(await satu(k, "SELECT 1 FROM item_rab WHERE id = ? AND proyek_id = ? AND deleted_at IS NULL LOCK IN SHARE MODE", [rab, a.p_proyek]))) throw new GalatRpc("Barang RAB tidak tersedia pada proyek ini");
     } else if (teks(i.nama) == null || trimPg(teks(i.nama)!) === "") throw new GalatRpc("Nama barang manual wajib diisi");
     total += bulat(qty * harga);
   }

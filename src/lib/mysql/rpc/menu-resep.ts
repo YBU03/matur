@@ -159,7 +159,7 @@ export async function tambahHpp(k: Konteks, a: { p: unknown }) {
   if (new Set(kunciB).size !== kunciB.length) throw new GalatRpc("Bahan tidak boleh berulang");
   const komponen: Json[] = []; const takaranAll: string[] = []; const harga: string[] = [];
   for (const x of bahan as unknown[]) {
-    const b = await satu(k, "SELECT * FROM bahan WHERE id = ? AND mode = 'asli' AND deleted_at IS NULL FOR SHARE", [uuidPg(ambil(x, "id"))]);
+    const b = await satu(k, "SELECT * FROM bahan WHERE id = ? AND mode = 'asli' AND deleted_at IS NULL LOCK IN SHARE MODE", [uuidPg(ambil(x, "id"))]);
     if (!b) throw new GalatRpc("Bahan tidak ditemukan");
     const tt = teks(ambil(x, "qty")); const t = numericPg(tt);
     if (t == null || t <= 0 || t > 1e6) throw new GalatRpc("Takaran tidak valid");

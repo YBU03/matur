@@ -2,19 +2,21 @@
 name: matoer-mysql-migration
 services:
   mysql:
-    image: mysql:8.4
+    # Sama dengan server database hosting Hostinger (cek SSH 1 Jan 2027: MariaDB 12.3.4, READ-COMMITTED, local-infile 0).
+    image: mariadb:12.3
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set a unique sandbox root password}
-      MYSQL_DATABASE: matoer_mysql_sandbox
-      MYSQL_USER: matoer_migration
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set a unique sandbox application password}
+      MARIADB_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set a unique sandbox root password}
+      MARIADB_DATABASE: matoer_mysql_sandbox
+      MARIADB_USER: matoer_migration
+      MARIADB_PASSWORD: ${MYSQL_PASSWORD:?Set a unique sandbox application password}
       TZ: UTC
     command:
       [
         "--character-set-server=utf8mb4",
-        "--collation-server=utf8mb4_0900_ai_ci",
         "--default-time-zone=+00:00",
+        "--transaction-isolation=READ-COMMITTED",
+        "--local-infile=0",
       ]
     ports:
       - "127.0.0.1:3307:3306"
@@ -22,7 +24,7 @@ services:
       - mysql_sandbox:/var/lib/mysql
       - ../../database/mysql/control:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 10s
       timeout: 5s
       retries: 15

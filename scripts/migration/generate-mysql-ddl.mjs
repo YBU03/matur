@@ -80,9 +80,10 @@ export function petaCheck(def) {
   let s = def.replace(/^CHECK \(/, "").replace(/\)( NOT VALID)?$/, "");
   s = s.replace(/\(\((\w+) = ANY \(ARRAY\[(.*?)\]\)\)\)/g, (_, c, arr) => `(${q(c)} IN (${arr.replace(/::[\w ]+/g, "")}))`);
   s = s.replace(/\((\w+) = ANY \(ARRAY\[(.*?)\]\)\)/g, (_, c, arr) => `(${q(c)} IN (${arr.replace(/::[\w ]+/g, "")}))`);
-  // Ekspresi PG umum → padanan MySQL 8 (fungsi deterministik yang diizinkan di CHECK).
+  // Ekspresi PG umum → padanan MariaDB/MySQL (fungsi deterministik yang diizinkan di CHECK).
+  // MariaDB menolak REGEXP_LIKE di CHECK: pakai operator REGEXP (PCRE) + flag (?-i)/(?i) = ~ / ~* PG.
   const strMy = (lit) => "'" + lit.replace(/\\/g, "\\\\") + "'"; // isi literal PG (tanpa escape backslash) → literal MySQL
-  s = s.replace(/(?:\((\w+)\)|\b(\w+)) (~\*?) '((?:[^']|'')*)'::text/g, (_, c1, c2, op, pat) => `REGEXP_LIKE(${q(c1 ?? c2)}, ${strMy(pat)}, '${op === "~*" ? "i" : "c"}')`);
+  s = s.replace(/(?:\((\w+)\)|\b(\w+)) (~\*?) '((?:[^']|'')*)'::text/g, (_, c1, c2, op, pat) => `(${q(c1 ?? c2)} REGEXP ${strMy((op === "~*" ? "(?i)" : "(?-i)") + pat)})`);
   s = s.replace(/(?:\((\w+)\)|\b(\w+)) ~~ '((?:[^']|'')*)'::text/g, (_, c1, c2, pat) => `(${q(c1 ?? c2)} LIKE ${strMy(pat)})`);
   s = s.replace(/length\(TRIM\(BOTH FROM (\w+)\)\)/g, (_, c) => `CHAR_LENGTH(TRIM(${q(c)}))`);
   s = s.replace(/octet_length\(\((\w+)\)::text\)/g, (_, c) => `LENGTH(CAST(${q(c)} AS CHAR))`);

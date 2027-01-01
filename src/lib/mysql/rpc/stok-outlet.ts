@@ -126,7 +126,7 @@ export async function kartuStokHarian(k: Konteks, a: { p_outlet: string | null; 
 
 /** stok_susulan.kandidat(p_outlet, p_dari, p_sampai) sebagai SQL turunan (jumlah DECIMAL utuh). */
 const KANDIDAT = `SELECT t.id transaksi_id, CAST(t.nomor AS CHAR) nomor, t.created_at waktu, ri.bahan_id,
-    SUM(ri.takaran * x.qty * IF(ri.varian_id IS NULL, 1, (CHAR_LENGTH(CAST(x.varian_ids AS CHAR)) - CHAR_LENGTH(REPLACE(CAST(x.varian_ids AS CHAR), ri.varian_id, ''))) DIV 36)) jumlah
+    SUM(ri.takaran * x.qty * IF(ri.varian_id IS NULL, 1, (CHAR_LENGTH(CAST(x.varian_ids AS CHAR)) - CHAR_LENGTH(REPLACE(CAST(x.varian_ids AS CHAR), CAST(ri.varian_id AS CHAR), ''))) DIV 36)) jumlah
   FROM transaksi t JOIN item_transaksi x ON x.transaksi_id = t.id
   JOIN resep ri ON ri.menu_id = x.menu_id AND ri.deleted_at IS NULL AND (ri.varian_id IS NULL OR JSON_CONTAINS(x.varian_ids, JSON_QUOTE(ri.varian_id)))
   WHERE t.outlet_id = ? AND t.mode = 'asli' AND t.status = 'lunas' AND DATE(t.created_at + INTERVAL 7 HOUR) BETWEEN ? AND ?

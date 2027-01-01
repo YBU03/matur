@@ -27,12 +27,13 @@ export function pesanGalat(e: unknown): string {
   const g = e as { errno?: number; message?: string; sqlMessage?: string };
   const m = g.sqlMessage ?? g.message ?? String(e);
   switch (g.errno) {
-    case 3819: { // Check constraint 'x' is violated.
-      const n = m.match(/'([^']+)'/)?.[1] ?? "";
+    case 4025: // MariaDB: CONSTRAINT `x` failed for `db`.`t`
+    case 3819: { // MySQL: Check constraint 'x' is violated.
+      const n = m.match(/CONSTRAINT `([^`]+)`/)?.[1] ?? m.match(/'([^']+)'/)?.[1] ?? "";
       const k = peta().get(n);
       return k ? `new row for relation "${k.tabelPg}" violates check constraint "${k.nama}"` : m;
     }
-    case 1062: { // Duplicate entry 'v' for key 'tabel.kunci'
+    case 1062: { // MySQL: Duplicate entry 'v' for key 'tabel.kunci'; MariaDB: … for key 'kunci' (tanpa tabel)
       const n = m.match(/for key '([^']+)'/)?.[1] ?? "";
       const k = peta().get(n);
       // indeks unik parsial (006_unik_parsial.sql) memakai nama indeks PG apa adanya

@@ -1,6 +1,6 @@
 {
-  "run_id": "2a22c41e-8272-4d1f-bdd5-cee128680212",
-  "mulai": "2026-12-30T14:33:46.440Z",
+  "run_id": "83f2842b-aba3-4aae-ab60-48018c2b33eb",
+  "mulai": "2027-01-01T14:22:08.291Z",
   "tabel": [
     {
       "tabel": "akun",
@@ -1737,7 +1737,7 @@
     "tabel_beda": 0,
     "json_presisi_berisiko": 0,
     "fk_yatim": 0,
-    "detik": 177,
+    "detik": 143,
     "lulus": true
   },
   "fk_yatim_sumber": [

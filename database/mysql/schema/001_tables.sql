@@ -73,7 +73,7 @@ CREATE TABLE IF NOT EXISTS `bni_internal__snap_client` (
   `created_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   CONSTRAINT `bni_internal__snap_client_snap_client_check` CHECK (partner_id = client_id),
   CONSTRAINT `bni_internal__snap_client_snap_client_check1` CHECK ((NOT active) OR ((`bank_public_key` LIKE '-----BEGIN PUBLIC KEY-----%'))),
-  CONSTRAINT `bni_internal__snap_client_snap_client_client_id_check` CHECK (REGEXP_LIKE(`client_id`, '^[A-Za-z0-9_-]{3,100}$', 'c')),
+  CONSTRAINT `bni_internal__snap_client_snap_client_client_id_check` CHECK ((`client_id` REGEXP '(?-i)^[A-Za-z0-9_-]{3,100}$')),
   CONSTRAINT `bni_internal__snap_client_snap_client_environment_check` CHECK (environment = 'sandbox'),
   UNIQUE KEY `snap_client_partner_id_key` (`partner_id`),
   PRIMARY KEY (`client_id`)
@@ -87,9 +87,9 @@ CREATE TABLE IF NOT EXISTS `bni_internal__snap_inbox` (
   `environment` LONGTEXT NOT NULL DEFAULT ('sandbox'),
   `processing_status` LONGTEXT NOT NULL DEFAULT ('RECEIVED_NOT_RECONCILED'),
   `received_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  CONSTRAINT `bni_internal__snap_inbox_snap_inbox_body_hash_check` CHECK (REGEXP_LIKE(`body_hash`, '^[a-f0-9]{64}$', 'c')),
+  CONSTRAINT `bni_internal__snap_inbox_snap_inbox_body_hash_check` CHECK ((`body_hash` REGEXP '(?-i)^[a-f0-9]{64}$')),
   CONSTRAINT `bni_internal__snap_inbox_snap_inbox_environment_check` CHECK (environment = 'sandbox'),
-  CONSTRAINT `bni_internal__snap_inbox_snap_inbox_external_id_check` CHECK (REGEXP_LIKE(`external_id`, '^[A-Za-z0-9_-]{1,36}$', 'c')),
+  CONSTRAINT `bni_internal__snap_inbox_snap_inbox_external_id_check` CHECK ((`external_id` REGEXP '(?-i)^[A-Za-z0-9_-]{1,36}$')),
   CONSTRAINT `bni_internal__snap_inbox_snap_inbox_payload_check` CHECK (LENGTH(CAST(`payload` AS CHAR)) <= 16384),
   PRIMARY KEY (`client_id`, `external_id`),
   CONSTRAINT `bni_internal__snap_inbox_snap_inbox_processing_status_check` CHECK (processing_status = 'RECEIVED_NOT_RECONCILED')
@@ -1194,7 +1194,7 @@ CREATE TABLE IF NOT EXISTS `lembar_bantu_harian` (
   `versi` INT NOT NULL DEFAULT 1,
   `updated_by` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin,
   `updated_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  CONSTRAINT `lembar_bantu_harian_lembar_bantu_harian_bulan_check` CHECK (REGEXP_LIKE(`bulan`, '^\\d{4}-\\d{2}$', 'c')),
+  CONSTRAINT `lembar_bantu_harian_lembar_bantu_harian_bulan_check` CHECK ((`bulan` REGEXP '(?-i)^\\d{4}-\\d{2}$')),
   CONSTRAINT `lembar_bantu_harian_lembar_bantu_harian_isi_check` CHECK (JSON_TYPE(`isi`) = 'OBJECT'),
   CONSTRAINT `lembar_bantu_harian_lembar_bantu_harian_kolom_check` CHECK (JSON_TYPE(`kolom`) = 'ARRAY'),
   PRIMARY KEY (`outlet_id`, `bulan`),
@@ -1802,8 +1802,8 @@ CREATE TABLE IF NOT EXISTS `profil_karyawan` (
   `darurat_hp` LONGTEXT,
   `updated_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   CONSTRAINT `profil_karyawan_profil_karyawan_jenis_kelamin_check` CHECK ((jenis_kelamin IS NULL) OR (`jenis_kelamin` IN ('L', 'P'))),
-  CONSTRAINT `profil_karyawan_profil_karyawan_maps_url_check` CHECK ((maps_url IS NULL) OR (REGEXP_LIKE(`maps_url`, '^https://(www\\.)?(google\\.[a-z.]+/maps|maps\\.google\\.[a-z.]+|maps\\.app\\.goo\\.gl|goo\\.gl/maps)', 'i'))),
-  CONSTRAINT `profil_karyawan_profil_karyawan_nik_check` CHECK ((nik IS NULL) OR (REGEXP_LIKE(`nik`, '^[0-9]{16}$', 'c'))),
+  CONSTRAINT `profil_karyawan_profil_karyawan_maps_url_check` CHECK ((maps_url IS NULL) OR ((`maps_url` REGEXP '(?i)^https://(www\\.)?(google\\.[a-z.]+/maps|maps\\.google\\.[a-z.]+|maps\\.app\\.goo\\.gl|goo\\.gl/maps)'))),
+  CONSTRAINT `profil_karyawan_profil_karyawan_nik_check` CHECK ((nik IS NULL) OR ((`nik` REGEXP '(?-i)^[0-9]{16}$'))),
   PRIMARY KEY (`pengguna_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
@@ -2102,7 +2102,7 @@ CREATE TABLE IF NOT EXISTS `support_outlet` (
   `deleted_at` DATETIME(6),
   CONSTRAINT `support_outlet_support_outlet_bagian_check` CHECK ((CHAR_LENGTH(TRIM(`bagian`)) >= 1) AND (CHAR_LENGTH(TRIM(`bagian`)) <= 80)),
   CONSTRAINT `support_outlet_support_outlet_nama_check` CHECK ((CHAR_LENGTH(TRIM(`nama`)) >= 1) AND (CHAR_LENGTH(TRIM(`nama`)) <= 120)),
-  CONSTRAINT `support_outlet_support_outlet_nomor_check` CHECK (REGEXP_LIKE(`nomor`, '^62[1-9][0-9]{7,12}$', 'c')),
+  CONSTRAINT `support_outlet_support_outlet_nomor_check` CHECK ((`nomor` REGEXP '(?-i)^62[1-9][0-9]{7,12}$')),
   PRIMARY KEY (`id`),
   CONSTRAINT `support_outlet_support_outlet_urutan_check` CHECK ((urutan >= 0) AND (urutan <= 9999))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
@@ -2410,7 +2410,7 @@ CREATE TABLE IF NOT EXISTS `snap_sandbox_internal__intent` (
   `amount` LONGTEXT NOT NULL,
   `created_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   `status` LONGTEXT NOT NULL DEFAULT ('pending'),
-  CONSTRAINT `snap_sandbox_internal__intent_intent_amount_check` CHECK (REGEXP_LIKE(`amount`, '^[0-9]{1,12}\\.[0-9]{2}$', 'c')),
+  CONSTRAINT `snap_sandbox_internal__intent_intent_amount_check` CHECK ((`amount` REGEXP '(?-i)^[0-9]{1,12}\\.[0-9]{2}$')),
   PRIMARY KEY (`ref`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 

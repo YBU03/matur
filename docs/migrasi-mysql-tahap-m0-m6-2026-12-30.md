@@ -96,10 +96,11 @@ Total sekitar **3–4 bulan** kerja bertahap tanpa mengganggu operasional.
 ```bash
 npx supabase@latest start -x realtime,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
 # terapkan migrasi repo sesuai urutan produksi + database/postgres-baseline/*.sql
-docker run -d --name matoer-mysql -e MYSQL_ROOT_PASSWORD=sandbox-lokal -e MYSQL_DATABASE=matoer \
-  -p 127.0.0.1:3307:3306 mysql:8.4 --default-time-zone=+00:00 --local-infile=1
+# Target = MariaDB 12.3 (sama dengan Hostinger). Sandbox MySQL 8.4 lama (port 3307) hanya arsip.
+docker run -d --name matoer-maria -e MARIADB_ROOT_PASSWORD=sandbox-lokal -e MARIADB_DATABASE=matoer \
+  -p 127.0.0.1:3308:3306 mariadb:12.3 --transaction-isolation=READ-COMMITTED --local-infile=0 --character-set-server=utf8mb4
 node scripts/migration/generate-mysql-ddl.mjs     # DDL
-# muat database/mysql/schema/001_tables.sql lalu 002_foreign_keys.sql (klien utf8mb4)
+# muat schema/001…006, auth/001…003 (klien --default-character-set=utf8mb4)
 node scripts/migration/salin-data.mjs             # salin + rekonsiliasi → reports/gladi-m6.json
 node scripts/migration/banding-rpc.mjs            # pembanding omzet_hari_ini
 ```
@@ -207,3 +208,25 @@ Tetap hanya sandbox lokal di branch `claude/migrasi-mysql-m0-m6`. Produksi, Supa
 **Belum (di luar M5, sesuai arahan):** mengalihkan halaman aplikasi ke MySQL, memasang route `/api/berkas/*`, `/api/siaran`, `/api/tugas/*`, memindahkan file produksi, memilih tempat file (disk vs S3).
 
 Hitungan (1 Jan 2027): **217 RPC** terdaftar; suite penuh **45 berkas uji / 139 tes pembanding PG vs MySQL lolos semua** (±14 menit).
+
+## Penyesuaian ke MariaDB Hostinger (1 Januari 2027)
+
+Cek server lewat SSH (SSH dinyalakan sementara lalu **dimatikan lagi**): database paket Hostinger `u382922861` adalah **MariaDB 12.3.4**, bukan MySQL 8. Setelan penting: `transaction-isolation = READ-COMMITTED` (sama dengan PostgreSQL), `local-infile = 0`. Belum ada database yang dibuat di akun.
+
+Sandbox baru `matoer-maria` (MariaDB 12.3.4, setelan sama dengan Hostinger) dipakai sebagai target. Perubahan:
+
+| Bagian | MySQL 8 (lama) | MariaDB (sekarang) |
+|---|---|---|
+| CHECK pola teks (8 buah) | `REGEXP_LIKE(x, pola, 'c')` | `x REGEXP '(?-i)pola'` / `'(?i)…'` (MariaDB menolak REGEXP_LIKE di CHECK) |
+| 11 indeks unik parsial | indeks fungsional | kolom `VIRTUAL INVISIBLE _u_<nama>` + UNIQUE INDEX bernama PG; uuid dibungkus `RTRIM()` (kolom CHAR tidak boleh langsung di kolom virtual berindeks) |
+| 4096 slot kunci aplikasi | CTE rekursif + `cte_max_recursion_depth` | perkalian 16×16×16 (portabel) |
+| Alat salin data | `LOAD DATA LOCAL INFILE` | `REPLACE … VALUES` per ±4 MB (local-infile dimatikan di Hostinger) |
+| Kesamaan JSON (idempotensi perintah, outlet_ids) | `CAST(? AS JSON)` | `JSON_EQUALS()` (JSON MariaDB = teks, dibandingkan nilainya) |
+| Kunci baca | `FOR SHARE` | `LOCK IN SHARE MODE` |
+| Subkueri berkorelasi di tabel turunan | didukung | ditulis ulang (`JSON_ARRAYAGG(DISTINCT …)`) |
+| Campuran kolasi uuid ascii × teks CAST | otomatis | `CAST(kolom AS CHAR)` eksplisit (2 kueri potong stok resep varian) |
+| Galat CHECK | errno 3819 | errno 4025 ikut diterjemahkan ke pesan PostgreSQL |
+
+Hasil: salin data sandbox **157 tabel / 10.748 baris, 0 selisih, 0 FK yatim**; suite pembanding PG vs MariaDB **45 berkas / 139 tes lulus**. Keuntungan MariaDB: angka desimal di JSON disimpan apa adanya (tidak jadi double seperti MySQL). Driver `mysql2` membaca kolom JSON MariaDB sebagai objek (diverifikasi).
+
+Catatan: kode kini menargetkan MariaDB (`JSON_EQUALS` tidak ada di MySQL 8). Dokumen/komentar yang menyebut "MySQL" berarti keluarga MySQL/MariaDB.

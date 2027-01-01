@@ -118,7 +118,7 @@ export async function karyawanOutletSaya(k: Konteks) {
   if (k.uid == null) return [];
   const r = await q(k, `SELECT u.id, u.nama, o.id outlet_id, o.nama outlet, p.foto_path, u.no_hp, p.alamat_domisili, p.alamat_ktp,
       (SELECT DATE_FORMAT(MIN(kk.tgl_masuk), '%Y-%m-%d') FROM karyawan kk WHERE kk.pengguna_id = u.id AND kk.deleted_at IS NULL) tgl_masuk,
-      (SELECT JSON_ARRAYAGG(x.p) FROM (SELECT DISTINCT CAST(t2.peran AS CHAR) p FROM penugasan t2 WHERE t2.pengguna_id = u.id AND t2.outlet_id = o.id AND t2.peran IN ('kasir','barista','spv')) x) peran
+      (SELECT JSON_ARRAYAGG(DISTINCT CAST(t2.peran AS CHAR)) FROM penugasan t2 WHERE t2.pengguna_id = u.id AND t2.outlet_id = o.id AND t2.peran IN ('kasir','barista','spv')) peran
     FROM (SELECT DISTINCT t.pengguna_id, t.outlet_id FROM penugasan t WHERE t.peran IN ('kasir','barista','spv') AND t.outlet_id IS NOT NULL) t
     JOIN pengguna u ON u.id = t.pengguna_id AND u.status = 'aktif' AND NOT u.akun_tablet
     JOIN outlet o ON o.id = t.outlet_id AND o.deleted_at IS NULL LEFT JOIN profil_karyawan p ON p.pengguna_id = u.id

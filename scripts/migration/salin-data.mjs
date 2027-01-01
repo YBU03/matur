@@ -4,8 +4,9 @@
 //   PG_CMD="psql <dsn>"  MY_CMD="mysql -h ... -u ... matoer"  node scripts/migration/salin-data.mjs [--hanya t1,t2] [--chunk 5000]
 //
 // Default PG_CMD/MY_CMD menunjuk sandbox Docker lokal. Kredensial produksi TIDAK pernah ditulis di file ini.
-// - Ekspor: COPY ... TO STDOUT (format teks; escape \t \n \\ \N cocok dengan LOAD DATA MySQL).
-// - Muat: LOAD DATA LOCAL INFILE ... REPLACE (ulang = menimpa nilai yang sama → idempoten), FK dicek setelah semua tabel.
+// - Ekspor: COPY ... TO STDOUT (format teks; escape \t \n \\ \N).
+// - Muat: REPLACE INTO … VALUES per ±4 MB (ulang = menimpa nilai yang sama → idempoten), FK dicek setelah semua tabel.
+//   Tidak memakai LOAD DATA LOCAL INFILE: di hosting Hostinger (MariaDB) local-infile dimatikan.
 // - Rekonsiliasi: ekspor ulang dari MySQL lalu dibandingkan per PK & per kolom dengan normalisasi tipe; plus jumlah baris,
 //   jumlah total kolom uang (bigint) dan cek yatim FK. Hasil ke tabel migration_* dan reports/gladi-m6.json.
 import { readFileSync, writeFileSync } from "node:fs";
@@ -18,7 +19,7 @@ import { namaTabel } from "./generate-mysql-ddl.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : d; };
 const PG = (process.env.PG_CMD ?? "docker exec -i supabase_db_sblocal psql -U postgres -X -q").split(" ");
-const MY = (process.env.MY_CMD ?? "docker exec -i matoer-mysql mysql --default-character-set=utf8mb4 --local-infile=1 -uroot -psandbox-lokal matoer").split(" ");
+const MY = (process.env.MY_CMD ?? "docker exec -i matoer-maria mariadb --default-character-set=utf8mb4 -uroot -psandbox-lokal matoer").split(" ");
 const CHUNK = Number(arg("--chunk", "5000"));
 const hanya = arg("--hanya", "")?.split(",").filter(Boolean);
 const katalog = JSON.parse(readFileSync(resolve(root, "database/mysql/reports/katalog-postgres.json"), "utf8")).tables;
@@ -90,6 +91,26 @@ function presisiJsonHilang(c, v) {
   return (v.replace(/"(?:[^"\\]|\\.)*"/g, '""').match(/-?\d+\.\d+(e[+-]?\d+)?|-?\d{16,}/gi) ?? []).some((n) => String(Number(n)) !== n.replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, ""));
 }
 
+// Literal SQL dari satu sel COPY (\N = NULL). Semua nilai dikirim sebagai string; MariaDB/MySQL mengonversi
+// ke tipe kolom (angka, tanggal, JSON) — sama seperti LOAD DATA sebelumnya, tanpa pembulatan JavaScript.
+const literal = (v) => (v === null ? "NULL" : "'" + v.replace(/\\/g, "\\\\").replace(/'/g, "''").replace(/\0/g, "\\0") + "'");
+const BATAS_PERNYATAAN = 4 << 20; // ±4 MB per pernyataan, di bawah max_allowed_packet hosting bersama
+function muat(nama, kol, rows) {
+  const pakai = kol.map((c, i) => [c, i]).filter(([c]) => !KOLOM_TURUNAN[nama]?.includes(c.name));
+  const kepala = `REPLACE INTO ${mid(nama)} (${pakai.map(([c]) => mid(c.name)).join(",")}) VALUES `;
+  const awal = "SET FOREIGN_KEY_CHECKS=0; SET time_zone='+00:00'; SET NAMES utf8mb4;\n";
+  let sql = awal, isi = [], ukuran = 0;
+  const kirim = () => { if (isi.length) { sql += kepala + isi.join(",") + ";\n"; isi = []; ukuran = 0; } };
+  for (const r of rows) {
+    const v = r.split("\t").map(unescape);
+    const t = "(" + pakai.map(([, i]) => literal(v[i])).join(",") + ")";
+    if (ukuran + t.length > BATAS_PERNYATAAN) kirim();
+    isi.push(t); ukuran += t.length;
+  }
+  kirim();
+  jalan(MY, sql);
+}
+
 const pkOf = (t) => (t.constraints ?? []).find((c) => c.type === "p").cols;
 const baris = (txt) => txt.split("\n").filter((l) => l.length);
 
@@ -113,8 +134,8 @@ for (const t of [...TAMBAHAN, ...katalog]) {
     const data = pg(`copy (select ${kol.map(pgEkspr).join(", ")} from ${src} ${where} order by ${pk.map(pid).join(",")} limit ${CHUNK}) to stdout;`);
     const rows = baris(data);
     if (!rows.length) break;
-    // mysql reads the statement from -e and the data from stdin
-    jalan([...MY, "-e", `SET FOREIGN_KEY_CHECKS=0; SET time_zone='+00:00'; LOAD DATA LOCAL INFILE '/dev/stdin' REPLACE INTO TABLE ${mid(nama)} CHARACTER SET utf8mb4 FIELDS TERMINATED BY '\\t' ESCAPED BY '\\\\' LINES TERMINATED BY '\\n' (${kol.map((c) => (KOLOM_TURUNAN[nama]?.includes(c.name) ? "@abaikan" : mid(c.name))).join(",")});`], data);
+    // Muat dengan REPLACE … VALUES bertahap (hosting Hostinger mematikan local-infile, jadi LOAD DATA tidak dipakai).
+    muat(nama, kol, rows);
     disalin += rows.length;
     const last = rows.at(-1).split("\t");
     kunci = pk.map((k) => unescape(last[kol.findIndex((c) => c.name === k)]));
