@@ -43,8 +43,9 @@ berisi `scripts/` + `database/` dari branch ini dan `npm install pg@8.16.3 pg-co
 4. **Rahasia Vault (detik):** `MATOER_KUNCI_RAHASIA` sama dengan yang akan dipasang di env:
    `PG_CMD=… MY_CMD=… MATOER_KUNCI_RAHASIA='…' node scripts/migration/salin-rahasia.mjs` → `disalin` = jumlah vault.
 5. **File Storage (±2 menit, 210 file ±35 MB per 2 Jan):**
-   `PG_CMD=… SUPABASE_URL=https://qocejvxjfrmlpnejtcwh.supabase.co KUNCI_FILE=~/migrasi-kunci-storage.txt MATOER_BERKAS_DIR=/home/u382922861/berkas node scripts/migration/salin-berkas.mjs`
-   → `gagal: []`. Bisa dijalankan lebih awal (idempoten, hanya file baru yang diunduh).
+   `PG_CMD=… MY_CMD=… SUPABASE_URL=https://qocejvxjfrmlpnejtcwh.supabase.co KUNCI_FILE=~/migrasi-kunci-storage.txt MATOER_BERKAS_DIR=/home/u382922861/berkas node scripts/migration/salin-berkas.mjs`
+   → `gagal: []`, `metadata` = total (daftar file `storage__objects` ikut terisi; dipakai retensi foto absen & cek bukti).
+   Bisa dijalankan lebih awal (idempoten, hanya file baru yang diunduh); jalankan sekali lagi sesudah langkah 3.
 6. **Kode & env (±15 menit).** Merge branch `claude/migrasi-mysql-m0-m6` ke `ccr-2427af56-yvuskv` (merge, bukan rebase).
    Set env: `MATOER_DB=mysql`, `NEXT_PUBLIC_MATOER_DB=mysql` (dipakai saat build), `MYSQL_URL`, `MATOER_KUNCI_RAHASIA`,
    `MATOER_TUGAS_KUNCI`, `MATOER_BERKAS_DIR`, `BREVO_API_KEY`, `EMAIL_PENGIRIM`; **hapus** `MATOER_KUNCI_TULIS`. Push → build.
