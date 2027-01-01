@@ -47,6 +47,7 @@ import * as PL from "./proyek-lanjut";
 import * as PG_ from "./pengaturan";
 import * as LN from "./lain";
 import * as SM from "./simulasi";
+import * as TP from "./terlewat-pos";
 
 type Args = Record<string, unknown>;
 type Port = (k: Konteks, a: Args) => Promise<unknown>;
@@ -273,6 +274,14 @@ export const REGISTRI: Record<string, Port> = {
   simpan_rekening_sendiri: (k, a) => GF.simpanRekeningSendiri(k, a as never),
   jadwal_marketing_hari_ini: (k) => HJ.jadwalMarketingHariIni(k),
   karyawan_outlet_saya: (k) => HJ.karyawanOutletSaya(k),
+  // RPC bernama dinamis yang terlewat (ditemukan saat aplikasi disambungkan, 1 Jan 2027)
+  catat_pengeluaran_pos: (k, a) => TP.catatPengeluaranPos(k, a as never),
+  catat_belanja_bahan: (k, a) => TP.catatBelanjaBahan(k, a as never),
+  buat_setoran: (k, a) => TP.buatSetoran(k, a as never),
+  panel_akses_pos_outlet: (k) => TP.panelAksesPosOutlet(k),
+  catat_kasbon: (k, a) => TP.catatKasbon(k, a as never),
+  verifikasi_setoran: (k, a) => TP.verifikasiSetoran(k, a as never),
+  koreksi_rekonsiliasi: (k, a) => TP.koreksiRekonsiliasi(k, a as never),
 };
 
 let HAK: Record<string, { anon: boolean; authenticated: boolean }> | null = null;

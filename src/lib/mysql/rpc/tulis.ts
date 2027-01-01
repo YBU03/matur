@@ -38,6 +38,7 @@ async function tempelSesiBiaya(k: Konteks, lama: Baris | null, b: Baris) {
   if (b.sumber === "pusat") { b.sesi_kas_id = null; return; }
   if (lama && (beda(b.tanggal, lama.tanggal) || beda(b.sumber, lama.sumber)) && !beda(b.sesi_kas_id, lama.sesi_kas_id)) b.sesi_kas_id = null;
   const { cocokSesi } = await import("./rekonsiliasi");
+  if (b.mode === undefined) b.mode = "asli"; // default kolom (NEW di pemicu PG sudah berisi default)
   const tgl = b.tanggal == null ? null : String(b.tanggal instanceof Date ? (b.tanggal as Date).toISOString() : b.tanggal).slice(0, 10);
   if (b.sesi_kas_id != null) {
     const s = (await q(k, "SELECT id FROM sesi_kas s WHERE s.id = ? AND s.outlet_id = ? AND s.mode = ?", [b.sesi_kas_id, b.outlet_id, b.mode]))[0];
@@ -344,11 +345,18 @@ const DEFAULT_UID: Record<string, string> = {
   titipan_masuk: "dibuat_oleh", transaksi: "dibuat_oleh", transfer_stok: "oleh", usulan_tanggal: "diusulkan_oleh",
 };
 
+const KOLOM_ID = new Map<string, boolean>();
+/** Tabel dengan PK komposit/tanpa kolom `id` (mis. setelan_stok_outlet) tidak boleh diberi id acak. */
+async function punyaKolomId(k: Konteks, tabel: string) {
+  if (!KOLOM_ID.has(tabel)) KOLOM_ID.set(tabel, (await q(k, "SELECT 1 FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = ? AND column_name = 'id'", [tabel])).length > 0);
+  return KOLOM_ID.get(tabel)!;
+}
+
 export async function sisip(k: Konteks, tabel: string, baris: Baris, opsi: { tanpaId?: boolean } = {}): Promise<Baris> {
   const b = { ...baris };
   const kolUid = DEFAULT_UID[tabel];
   if (kolUid && b[kolUid] === undefined) b[kolUid] = k.uid;
-  if (!opsi.tanpaId && b.id === undefined) b.id = randomUUID();
+  if (!opsi.tanpaId && b.id === undefined && (await punyaKolomId(k, tabel))) b.id = randomUUID();
   await SEBELUM_SISIP[tabel]?.(k, b);
   const c = kolom(b);
   await k.c.query(`INSERT INTO \`${tabel}\` (${c.map((x) => `\`${x}\``).join(", ")}) VALUES (${c.map(() => "?").join(", ")})`, c.map((x) => nilai(b[x])));
@@ -364,16 +372,18 @@ export async function sisip(k: Konteks, tabel: string, baris: Baris, opsi: { tan
  * UPDATE baris yang cocok `where` (SQL dengan placeholder `?`). `set` boleh objek nilai atau fungsi (lama → perubahan).
  * Kembalikan baris sesudah ubah (urutan kunci). Trigger log dijalankan per baris seperti PostgreSQL.
  */
-export async function ubah(k: Konteks, tabel: string, where: string, params: unknown[], set: Baris | ((lama: Baris) => Baris), kunciPk = "id"): Promise<Baris[]> {
-  const lamaRows = await q(k, `SELECT * FROM \`${tabel}\` WHERE ${where} ORDER BY \`${kunciPk}\` FOR UPDATE`, params);
+export async function ubah(k: Konteks, tabel: string, where: string, params: unknown[], set: Baris | ((lama: Baris) => Baris), kunciPk: string | string[] = "id"): Promise<Baris[]> {
+  const pk = Array.isArray(kunciPk) ? kunciPk : [kunciPk];
+  const wPk = pk.map((x) => `\`${x}\` = ?`).join(" AND "), nPk = (r: Baris) => pk.map((x) => r[x]);
+  const lamaRows = await q(k, `SELECT * FROM \`${tabel}\` WHERE ${where} ORDER BY ${pk.map((x) => `\`${x}\``).join(", ")} FOR UPDATE`, params);
   const hasil: Baris[] = [];
   for (const lama of lamaRows) {
     const perubahan = typeof set === "function" ? set(lama) : set;
     const baru = { ...lama, ...perubahan };
     await SEBELUM_UBAH[tabel]?.(k, lama, baru, perubahan);
     const c = Object.keys(baru).filter((x) => baru[x] !== lama[x] || x in perubahan);
-    if (c.length) await k.c.query(`UPDATE \`${tabel}\` SET ${c.map((x) => `\`${x}\` = ?`).join(", ")} WHERE \`${kunciPk}\` = ?`, [...c.map((x) => nilai(baru[x])), lama[kunciPk]]);
-    const [simpan] = await q(k, `SELECT * FROM \`${tabel}\` WHERE \`${kunciPk}\` = ?`, [lama[kunciPk]]);
+    if (c.length) await k.c.query(`UPDATE \`${tabel}\` SET ${c.map((x) => `\`${x}\` = ?`).join(", ")} WHERE ${wPk}`, [...c.map((x) => nilai(baru[x])), ...nPk(lama)]);
+    const [simpan] = await q(k, `SELECT * FROM \`${tabel}\` WHERE ${wPk}`, pk.map((x) => (x in perubahan ? nilai(baru[x]) : lama[x])));
     await log(k, tabel, "upd", lama, simpan);
     await catatUbah(k, tabel, lama, simpan);
     await SESUDAH_UBAH[tabel]?.(k, lama, simpan, perubahan);
@@ -383,11 +393,12 @@ export async function ubah(k: Konteks, tabel: string, where: string, params: unk
 }
 
 /** DELETE baris yang cocok `where`; kembalikan baris yang terhapus. */
-export async function hapus(k: Konteks, tabel: string, where: string, params: unknown[], kunciPk = "id"): Promise<Baris[]> {
-  const rows = await q(k, `SELECT * FROM \`${tabel}\` WHERE ${where} ORDER BY \`${kunciPk}\` FOR UPDATE`, params);
+export async function hapus(k: Konteks, tabel: string, where: string, params: unknown[], kunciPk: string | string[] = "id"): Promise<Baris[]> {
+  const pk = Array.isArray(kunciPk) ? kunciPk : [kunciPk];
+  const rows = await q(k, `SELECT * FROM \`${tabel}\` WHERE ${where} ORDER BY ${pk.map((x) => `\`${x}\``).join(", ")} FOR UPDATE`, params);
   for (const r of rows) {
     await SEBELUM_HAPUS[tabel]?.(k, r);
-    await k.c.query(`DELETE FROM \`${tabel}\` WHERE \`${kunciPk}\` = ?`, [r[kunciPk]]);
+    await k.c.query(`DELETE FROM \`${tabel}\` WHERE ${pk.map((x) => `\`${x}\` = ?`).join(" AND ")}`, pk.map((x) => r[x]));
     await log(k, tabel, "del", r, null);
     await catatUbah(k, tabel, r, null);
     await SESUDAH_HAPUS[tabel]?.(k, r);

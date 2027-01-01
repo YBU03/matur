@@ -94,7 +94,7 @@ export async function hapusBarangTitipan(k: Konteks, a: { p_id: string }) {
     return { ok: "Barang sudah punya riwayat setoran, jadi dinonaktifkan (riwayat tetap utuh)." };
   }
   for (const m of await q(k, "SELECT menu_id FROM isi_titipan WHERE barang_id = ?", [a.p_id])) {
-    await hapus(k, "isi_titipan", "menu_id = ? AND barang_id = ?", [m.menu_id, a.p_id], "menu_id");
+    await hapus(k, "isi_titipan", "menu_id = ? AND barang_id = ?", [m.menu_id, a.p_id], ["menu_id", "barang_id"]);
     await sinkronHargaTitip(k, String(m.menu_id));
   }
   await hapus(k, "barang_titipan", "id = ?", [a.p_id]);
@@ -111,7 +111,7 @@ export async function simpanIsiTitipan(k: Konteks, a: { p_menu: string; p_isi: u
   const isi = a.p_isi ?? [];
   if (!Array.isArray(isi)) throw new GalatRpc("Isi tidak valid");
   const lama = await isiLama(k, a.p_menu);
-  await hapus(k, "isi_titipan", "menu_id = ?", [a.p_menu], "barang_id");
+  await hapus(k, "isi_titipan", "menu_id = ?", [a.p_menu], ["menu_id", "barang_id"]);
   for (const x of isi as Json[]) {
     const qn = numericPg(teks(x?.qty));
     if ((qn ?? 0) <= 0) throw new GalatRpc("Jumlah isi harus lebih dari 0");
@@ -166,7 +166,7 @@ export async function keluarkanTitipan(k: Konteks, a: { p_menu: string; p_arsip_
   const isi = await isiLama(k, String(m.id));
   let hapusN = 0, nonaktif = 0, pulih = 0;
   for (const { barang_id: br } of isi) {
-    await hapus(k, "isi_titipan", "menu_id = ? AND barang_id = ?", [m.id, br], "barang_id");
+    await hapus(k, "isi_titipan", "menu_id = ? AND barang_id = ?", [m.id, br], ["menu_id", "barang_id"]);
     if (await satu(k, "SELECT 1 FROM isi_titipan WHERE barang_id = ? LIMIT 1", [br])) continue;
     if (await satu(k, "SELECT 1 FROM titipan_masuk WHERE barang_id = ? LIMIT 1", [br])) {
       await ubah(k, "barang_titipan", "id = ? AND aktif", [br], { aktif: false, updated_at: kini() }); nonaktif++;

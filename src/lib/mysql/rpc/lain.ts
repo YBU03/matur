@@ -57,7 +57,7 @@ export async function simpanLembarBantu(k: Konteks, a: { p_outlet: string | null
   if (r && Number(r.versi) !== (a.p_versi ?? 0)) throw new GalatRpc("Lembar sudah diubah orang lain. Muat ulang halaman lalu ulangi.");
   let v: number;
   if (!r) { await sisip(k, "lembar_bantu_harian", { outlet_id: a.p_outlet, bulan: a.p_bulan, kolom, isi, rumus, versi: 1, updated_by: k.uid, updated_at: jamKini() }, { tanpaId: true }); v = 1; }
-  else { v = Number(r.versi) + 1; await ubah(k, "lembar_bantu_harian", "outlet_id = ? AND bulan = ?", [a.p_outlet, a.p_bulan], { kolom, isi, rumus, versi: v, updated_by: k.uid, updated_at: jamKini() }, "outlet_id"); }
+  else { v = Number(r.versi) + 1; await ubah(k, "lembar_bantu_harian", "outlet_id = ? AND bulan = ?", [a.p_outlet, a.p_bulan], { kolom, isi, rumus, versi: v, updated_by: k.uid, updated_at: jamKini() }, ["outlet_id", "bulan"]); }
   await catatLog(k, "simpan_lembar_bantu", "lembar_bantu_harian", `${a.p_outlet}:${a.p_bulan}`,
     r ? { kolom: jsonCol(r.kolom), isi: jsonCol(r.isi), rumus: jsonCol(r.rumus), versi: Number(r.versi) } : null,
     { kolom: a.p_kolom ?? null, isi: a.p_isi ?? null, rumus: a.p_rumus ?? null, versi: v });

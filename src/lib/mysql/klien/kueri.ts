@@ -439,18 +439,18 @@ export class Kueri<T = unknown> implements PromiseLike<Hasil<T>> {
         const w = [`${kunci.map((x) => `${kol(this.tabel, x)} = ?`).join(" AND ")}`];
         if (!this.ctx.layanan) w.push(`(${filterAkses(this.tabel, "SELECT")})`, `(${filterAkses(this.tabel, "UPDATE")})`);
         const set = Object.fromEntries(Object.entries(b).filter(([x]) => !kunci.includes(x)));
-        const r = await ubah(k, this.tabel, w.join(" AND "), kunci.map((x) => b[x]), set, info.pk[0] ?? "id");
+        const r = await ubah(k, this.tabel, w.join(" AND "), kunci.map((x) => b[x]), set, info.pk.length ? info.pk : "id");
         if (!r.length) throw Object.assign(new Error(`new row violates row-level security policy for table "${this.tabel}"`), { kodePg: "42501" });
         await this.cekCheck(k, "UPDATE", r);
         hasil.push(...r);
       }
     } else if (this.op === "update") {
       const [w, p] = this.whereTulis("UPDATE");
-      hasil = await ubah(k, this.tabel, w, p, this.konversi(this.set), info.pk[0] ?? "id");
+      hasil = await ubah(k, this.tabel, w, p, this.konversi(this.set), info.pk.length ? info.pk : "id");
       await this.cekCheck(k, "UPDATE", hasil);
     } else {
       const [w, p] = this.whereTulis("DELETE");
-      hasil = await hapus(k, this.tabel, w, p, info.pk[0] ?? "id");
+      hasil = await hapus(k, this.tabel, w, p, info.pk.length ? info.pk : "id");
     }
     const count = this.hitung ? hasil.length : null;
     if (this.op === "delete") {

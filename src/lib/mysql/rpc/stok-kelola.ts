@@ -79,7 +79,7 @@ export async function kelolaStokOutlet(k: Konteks, a: { p: unknown }) {
       const min = await des(k, D, [mt!.trim()]);
       const kini = new Date().toISOString().replace("T", " ").replace("Z", "").padEnd(26, "0");
       if (await satu(k, "SELECT 1 FROM setelan_stok_outlet WHERE outlet_id = ? AND bahan_id = ?", [o, b]))
-        await ubah(k, "setelan_stok_outlet", "outlet_id = ? AND bahan_id = ?", [o, b], { aktif, minimum: min, alasan: als, diubah_oleh: k.uid, diubah_at: kini }, "id");
+        await ubah(k, "setelan_stok_outlet", "outlet_id = ? AND bahan_id = ?", [o, b], { aktif, minimum: min, alasan: als, diubah_oleh: k.uid, diubah_at: kini }, ["outlet_id", "bahan_id"]);
       else await sisip(k, "setelan_stok_outlet", { outlet_id: o, bahan_id: b, aktif, minimum: min, alasan: als, diubah_oleh: k.uid });
     } else {
       const jt = teks(get("jumlah")); const qn = numericPg(jt);
