@@ -93,7 +93,7 @@ function presisiJsonHilang(c, v) {
 
 // Literal SQL dari satu sel COPY (\N = NULL). Semua nilai dikirim sebagai string; MariaDB/MySQL mengonversi
 // ke tipe kolom (angka, tanggal, JSON) — sama seperti LOAD DATA sebelumnya, tanpa pembulatan JavaScript.
-const literal = (v) => (v === null ? "NULL" : "'" + v.replace(/\\/g, "\\\\").replace(/'/g, "''").replace(/\0/g, "\\0") + "'");
+const literal = (v) => (v === null ? "NULL" : "'" + v.replace(/\\/g, "\\\\").replace(/'/g, "''").replace(/\0/g, "\\0").replace(/\r/g, "\\r").replace(/\n/g, "\\n") + "'");
 const BATAS_PERNYATAAN = 4 << 20; // ±4 MB per pernyataan, di bawah max_allowed_packet hosting bersama
 function muat(nama, kol, rows) {
   const pakai = kol.map((c, i) => [c, i]).filter(([c]) => !KOLOM_TURUNAN[nama]?.includes(c.name));
@@ -131,7 +131,7 @@ for (const t of [...TAMBAHAN, ...katalog]) {
   // keyset chunk on the full PK (row-value comparison works for composite keys too)
   for (;;) {
     const where = kunci ? `where (${pk.map(pid).join(",")}) > (${kunci.map((v) => `'${v.replace(/'/g, "''")}'`).join(",")})` : "";
-    const data = pg(`copy (select ${kol.map(pgEkspr).join(", ")} from ${src} ${where} order by ${pk.map(pid).join(",")} limit ${CHUNK}) to stdout;`);
+    const data = pg(`copy (select ${kol.map(pgEkspr).join(", ")} from ${src} ${where} order by ${pk.map((k) => `${src}.${pid(k)}`).join(",")} limit ${CHUNK}) to stdout;`);
     const rows = baris(data);
     if (!rows.length) break;
     // Muat dengan REPLACE … VALUES bertahap (hosting Hostinger mematikan local-infile, jadi LOAD DATA tidak dipakai).
@@ -186,18 +186,27 @@ for (const t of katalog) for (const c of t.columns) {
   hasil.urutan.push({ tabel: nama, kolom: c.name, auto_increment: String(target) });
 }
 
-// FK orphan check (FKs were disabled while loading)
+// FK orphan check (FKs were disabled while loading). Semua hitungan dalam SATU koneksi MySQL:
+// hosting bersama menolak ratusan koneksi beruntun (ERROR 2002 saat gladi 1 Jan 2027).
+const cekFk = [];
 for (const t of katalog) for (const c of t.constraints ?? []) {
   if (c.type !== "f" || ["auth", "storage", "vault"].includes(c.ref_schema)) continue;
-  const a = namaTabel(t.schema, t.table), b = namaTabel(c.ref_schema, c.ref_table);
-  const on = c.cols.map((k, i) => `x.${mid(k)} = y.${mid(c.ref_cols[i])}`).join(" AND ");
-  const n = Number(my(`SELECT COUNT(*) FROM ${mid(a)} x LEFT JOIN ${mid(b)} y ON ${on} WHERE ${c.cols.map((k) => `x.${mid(k)} IS NOT NULL`).join(" AND ")} AND y.${mid(c.ref_cols[0])} IS NULL;`).trim());
+  if (hanya.length && !hanya.includes(namaTabel(t.schema, t.table))) continue;
+  cekFk.push({ t, c, a: namaTabel(t.schema, t.table), b: namaTabel(c.ref_schema, c.ref_table) });
+}
+const jumlahFk = cekFk.length ? my(cekFk.map(({ c, a, b }, i) => {
+  const on = c.cols.map((k, j) => `x.${mid(k)} = y.${mid(c.ref_cols[j])}`).join(" AND ");
+  return `SELECT ${i}, COUNT(*) FROM ${mid(a)} x LEFT JOIN ${mid(b)} y ON ${on} WHERE ${c.cols.map((k) => `x.${mid(k)} IS NOT NULL`).join(" AND ")} AND y.${mid(c.ref_cols[0])} IS NULL;`;
+}).join("\n")).split("\n").filter(Boolean).map((l) => l.split("\t").map(Number)) : [];
+for (const [i, n] of jumlahFk) {
   if (!n) continue;
+  const { t, c, a } = cekFk[i];
   // yatim yang memang sudah ada di sumber (data lama/uji) bukan kesalahan salin; laporkan terpisah
-  const onPg = c.cols.map((k, i) => `x.${pid(k)} = y.${pid(c.ref_cols[i])}`).join(" AND ");
+  const onPg = c.cols.map((k, j) => `x.${pid(k)} = y.${pid(c.ref_cols[j])}`).join(" AND ");
   const nPg = Number(pg(`select count(*) from ${pid(t.schema)}.${pid(t.table)} x left join ${pid(c.ref_schema)}.${pid(c.ref_table)} y on ${onPg} where ${c.cols.map((k) => `x.${pid(k)} is not null`).join(" and ")} and y.${pid(c.ref_cols[0])} is null;`).trim());
   (n === nPg ? hasil.fk_yatim_sumber ??= [] : hasil.fk_yatim).push({ tabel: a, fk: c.name, yatim: n, yatim_sumber: nPg });
 }
+if (jumlahFk.length !== cekFk.length) throw new Error(`cek FK tidak lengkap: ${jumlahFk.length}/${cekFk.length}`);
 const ok = hasil.tabel.every((r) => !r.beda && r.total_bigint_sama && r.baris_pg === r.baris_mysql) && !hasil.fk_yatim.length;
 hasil.ringkas = { tabel: hasil.tabel.length, baris: hasil.tabel.reduce((s, r) => s + r.baris_pg, 0), tabel_beda: hasil.tabel.filter((r) => r.beda || !r.total_bigint_sama).length, json_presisi_berisiko: hasil.tabel.reduce((s, r) => s + r.json_presisi_berisiko, 0), fk_yatim: hasil.fk_yatim.length, detik: Math.round((Date.now() - t0) / 1000), lulus: ok };
 my(`UPDATE migration_run SET status='${ok ? "verified" : "failed"}', completed_at=CURRENT_TIMESTAMP(6) WHERE id='${runId}';`);
