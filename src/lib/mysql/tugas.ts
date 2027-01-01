@@ -94,3 +94,22 @@ export async function ruteTugas(nama: string, kunciHeader: string | null) {
   try { return Response.json({ ok: true, hasil: await jalankanTugas(nama as NamaTugas) ?? null }, { headers: { "cache-control": "no-store" } }); }
   catch (e) { console.error("tugas_gagal", nama, e instanceof Error ? e.message : e); return Response.json({ error: "Tugas gagal" }, { status: 500 }); }
 }
+
+/**
+ * Pengganti helper `rpc(nama, body)` di fungsi Edge (matoer-bni, matoer-snap-sandbox): panggilan service_role
+ * langsung ke port MySQL. Saat beralih, `handleBni/handleInbound/handleSnap` (supabase/functions/_shared) dipanggil
+ * dari route Next.js dengan adaptor ini, tanpa lompatan HTTP ke Supabase.
+ */
+export const rpcLayanan = (nama: string, body: Record<string, unknown> = {}) => sebagaiLayanan((k) => panggilRpc(k, nama, body));
+/** Adaptor handleBni / handleInbound (sama persis dengan index.js matoer-bni). */
+export const adaptorBni = {
+  config: () => rpcLayanan("bni_gateway_konfigurasi"),
+  limit: (p_kunci: string, p_limit: number) => rpcLayanan("bni_gateway_batas", { p_kunci, p_limit }),
+  receive: (p: Record<string, unknown>, p_hash: string, p_client: string) => rpcLayanan("bni_gateway_terima", {
+    p_client, p_event: p.eventId, p_kode: p.outletCode, p_ref: p.referenceNo, p_hash, p_payload: p, p_test: p.test === true }),
+};
+export const adaptorBniInbound = {
+  config: (p_id: string) => rpcLayanan("bni_inbound_config", { p_id }),
+  limit: (p_kunci: string, p_limit: number) => rpcLayanan("bni_gateway_batas", { p_kunci, p_limit }),
+  receive: (p_client: string, p_external: string, p_hash: string, p_payload: unknown) => rpcLayanan("bni_inbound_receive", { p_client, p_external, p_hash, p_payload }),
+};

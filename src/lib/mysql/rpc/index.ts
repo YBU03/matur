@@ -40,6 +40,7 @@ import * as HR from "./hrd";
 import * as HJ from "./hrd-jadwal";
 import { jalankanTunda } from "./tulis";
 import * as RT from "./retensi";
+import * as IG from "./integrasi";
 import { ambilTopik, buangTopik, terbitkan } from "../siaran";
 import * as GF from "./gaji-final";
 import * as PL from "./proyek-lanjut";
@@ -256,6 +257,15 @@ export const REGISTRI: Record<string, Port> = {
   foto_absen_selesaikan_hapus: (k, a) => RT.fotoAbsenSelesaikanHapus(k, a as never),
   kosongkan_sampah: (k) => RT.kosongkanSampah(k),
   tutup_kas_otomatis: (k) => RT.tutupKasOtomatis(k),
+  bni_inbound_config: (k, a) => IG.bniInboundConfig(k, a as never),
+  bni_gateway_batas: (k, a) => IG.bniGatewayBatas(k, a as never),
+  bni_inbound_receive: (k, a) => IG.bniInboundReceive(k, a as never),
+  bni_gateway_konfigurasi: (k) => IG.bniGatewayKonfigurasi(k),
+  bni_gateway_terima: (k, a) => IG.bniGatewayTerima(k, a as never),
+  snap_sandbox_service: (k, a) => IG.snapSandboxService(k, a as never),
+  snap_sandbox_admin: (k, a) => IG.snapSandboxAdmin(k, a as never),
+  snap_bni_oauth_service: (k, a) => IG.snapBniOauthService(k, a as never),
+  snap_bni_notif_service: (k, a) => IG.snapBniNotifService(k, a as never),
   id_staf_outlet: (k) => HJ.idStafOutlet(k),
   buka_penggajian: (k, a) => GF.bukaPenggajian(k, a as never),
   finalkan_penggajian: (k, a) => GF.finalkanPenggajian(k, a as never),
