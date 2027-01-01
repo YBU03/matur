@@ -9,11 +9,11 @@ Supabase tetap database utama; **M7 (pindah sungguhan) belum dilakukan**.
 | Tahap | Isi | Status |
 |---|---|---|
 | M0 Fondasi | Salinan skema lokal = produksi, sandbox MySQL 8.4, keputusan tipe, DDL semua tabel | **Selesai** (dengan catatan 28 fungsi, lihat bawah) |
-| M1 Identitas & akses | Pengganti Supabase Auth + RLS di service backend | Belum mulai. Baru dipetakan: 69 fungsi |
-| M2 Inti transaksi POS | Port RPC POS/kas/promo | **Contoh pertama lulus**: `omzet_hari_ini`. 201 fungsi tersisa |
+| M1 Identitas & akses | Pengganti Supabase Auth + RLS di service backend | **30/30 RPC + RLS + auth selesai** (30 Des) |
+| M2 Inti transaksi POS | Port RPC POS/kas/promo | **65/65 RPC selesai** + uji pembanding (30–31 Des) |
 | M3 Stok & gudang | Port RPC stok/resep/gudang | **37/37 RPC dipakai aplikasi selesai** + uji pembanding (31 Des) |
 | M4 Akunting & laporan | Port RPC laporan/rekap | **22/22 RPC dipakai aplikasi selesai** + uji pembanding (31 Des) |
-| M5 HRD, notifikasi, lain-lain | Port RPC sisa, trigger, siaran realtime, file storage | Belum mulai. 109 fungsi |
+| M5 HRD, notifikasi, lain-lain | Port RPC sisa, trigger, siaran realtime, file storage | **Selesai di sandbox** (1 Jan 2027): semua RPC aplikasi + layanan, file 11 bucket, siaran, tugas terjadwal |
 | M6 Gladi salin data | Alat salin bertahap + rekonsiliasi | **Alat selesai dan lulus pada data sintetis.** Gladi dengan data produksi asli terblokir (lihat bawah) |
 | M7 Cutover | Pindah sungguhan | Tidak dikerjakan (sesuai arahan) |
 
@@ -163,3 +163,47 @@ Catatan teknis M3/M4:
 - **Pembanding**: transformasi `hasil` untuk urutan PostgreSQL yang tak tentu (jam, riwayat seri, item/bayar, outlet promo), pembungkus fungsi pengembali tabel, fixture per uji dengan mode replika.
 - **Waktu**: `CURRENT_TIMESTAMP` MySQL per pernyataan, sedangkan `now()` PostgreSQL per transaksi. Dedup riwayat yang mengandalkan "waktu sama dalam satu transaksi" bisa berbeda mikrodetik di data hidup; perlu dicek saat gladi data asli.
 - Angka numeric tanpa batas PostgreSQL disimpan `DECIMAL(38,10)` (perbedaan yang diterima sejak M0).
+
+## Progres M5 (1 Januari 2027)
+
+Tetap hanya sandbox lokal di branch `claude/migrasi-mysql-m0-m6`. Produksi, Supabase dan Hostinger tidak disentuh.
+
+**A. RPC sisa**
+- [x] HRD & absensi, gaji final/buka/slip manual/rekening (`gaji-final.ts`), proyek lanjut (progres, timeline, belanja proyek), pengaturan (maintenance, mode hemat, skema outlet, `sidik_dashboard`), lain-lain (waste, lembar bantu, status pesanan, terima pembelian, izin diskon, daftar barang, QRIS demo, push mati), data simulasi.
+- [x] **Semua 203 RPC yang dipanggil aplikasi/Edge** + 14 RPC layanan (tugas terjadwal, retensi foto, BNI/SNAP) = **217 RPC** terdaftar di `rpc/index.ts`.
+
+**B. File storage (pengganti Supabase Storage)** — `src/lib/mysql/berkas/`
+- [x] Metadata di `storage__objects`; isi file di backend **disk** (`MATOER_BERKAS_DIR`, tulis atomik, anti path traversal). Antarmuka `Backend` siap untuk S3 bila dipilih pemilik.
+- [x] Kebijakan akses 11 bucket = port 36 kebijakan RLS `storage.objects`: **1.161 kasus (14 peran × objek × baca/unggah/ganti/hapus) identik dengan PostgreSQL**.
+- [x] Batas ukuran & tipe file per bucket sama dengan produksi; tautan bertanda HMAC (unduh/unggah, kunci turunan `MATOER_KUNCI_RAHASIA`), URL publik hanya bucket `menu` & `qris`.
+- [x] Penjaga `jaga_foto_absensi`: foto absensi yang dirujuk absensi hanya bisa dihapus lewat proses tercatat (log "dimulai" ≤ 15 menit).
+- Catatan: isi file dihapus setelah metadata; bila transaksi batal setelah file terhapus, dibutuhkan pemeriksa file yatim (dibuat saat beralih).
+
+**C. Realtime** — `src/lib/mysql/siaran.ts`
+- [x] Pengganti `siar_perubahan`, `sinyal_dashboard`, `sinyal_antrean_pos`: topik `t:<tabel>[:outlet|:pengguna|:id]` **sama persis**, disiarkan **setelah COMMIT** (rollback = tidak ada siaran) lewat hub + SSE `GET /api/siaran`. Kebijakan dengar sama (login wajib, notifikasi hanya milik sendiri).
+- [x] Uji pembanding: outlet yang revisinya naik, gudang_revisi, antrean dan himpunan topik identik dengan PG (stok, notifikasi, transaksi, item, belanja proyek, penugasan, RPC kategori biaya).
+- Perbedaan yang disengaja: revisi sinyal naik **sekali per transaksi per outlet** (PG: per baris). Klien hanya memakai revisi sebagai sidik, jadi perilaku sama dengan tulisan database lebih sedikit.
+- Hub berada di memori satu proses Node. Jika kelak lebih dari satu proses/instance, hub perlu diganti Redis/pub-sub.
+
+**D. Tugas terjadwal & fungsi Edge** — `src/lib/mysql/tugas.ts`
+- [x] 3 cron Supabase: `kosongkan-sampah` (19:15 UTC), `tutup-kas-otomatis` (menit 23 tiap jam), `bersihkan-foto-absen-30-hari` (20:00 UTC) → `POST /api/tugas/<nama>` dengan header `x-tugas-kunci` (env `MATOER_TUGAS_KUNCI`), dipanggil cron Hostinger/VPS.
+- [x] Fungsi Edge `retensi-foto-absen` (otomatis + manual) diport; uji ujung ke ujung dengan file sungguhan di disk.
+- [x] Fungsi Edge `matoer-bni` & `matoer-snap-sandbox`: 9 RPC layanan diport + adaptor `adaptorBni`, `adaptorBniInbound`, `rpcLayanan` agar `handleBni/handleInbound/handleSnap` dipanggil langsung dari route Next.js. Inbox tetap inbox: **tidak menandai transaksi POS lunas**.
+- Pengingat shift/notifikasi stok tidak ada di cron Supabase (berjalan lewat pemicu yang sudah diport).
+
+**Celah yang ditemukan & ditutup di M5**
+- **11 indeks unik parsial** PG (mis. satu kas POS tim terbuka per outlet, satu absensi per jadwal, izin aktif unik, kemasan menu unik, anti dobel impor transaksi) sebelumnya hanya "dijaga service". Kini dipasang sebagai **indeks fungsional MySQL** (`database/mysql/schema/006_unik_parsial.sql`) dengan nama indeks PG, sehingga pesan galat sama. Data sandbox lolos semua indeks.
+- **Pemicu biaya_outlet** (jaga belanja langsung, tempel/validasi sesi laci, kunci sesi final) dan **pemicu status RAB tertunda** (DEFERRABLE, dijalankan sebelum commit lewat antrean `tunda`).
+- **Kolom turunan** `belanja_proyek_item.jumlah` (`005_kolom_turunan.sql`; alat salin melewatinya).
+
+**Perbedaan yang diterima (dicatat untuk gladi)**
+- `hapus_langganan_mati`: di MySQL selalu menolak bila rahasia `push_secret` belum disimpan (PG: perilaku tergantung pengaturan). Rahasia wajib diisi ulang di `rahasia_app` saat pindah.
+- `isi_data_simulasi`: angka acak berbeda dari PG (PRNG ber-seed sendiri); struktur data sama. Hanya untuk outlet simulasi.
+- `CURRENT_TIMESTAMP` per pernyataan vs `now()` per transaksi (lihat catatan M3/M4).
+- **Rahasia Vault tidak ikut disalin** (sengaja, rahasia tidak boleh keluar dari Vault lewat alat salin). Saat pindah, pemilik mengisi ulang: PIN_PEPPER, VAPID, PUSH_SECRET, BNI (client secret, private key, API secret), SNAP sandbox, secret retensi foto.
+
+**Env server baru (tanpa nilai di Git):** `MYSQL_URL`, `MATOER_KUNCI_RAHASIA` (32 byte base64), `MATOER_BERKAS_DIR`, `MATOER_TUGAS_KUNCI`.
+
+**Belum (di luar M5, sesuai arahan):** mengalihkan halaman aplikasi ke MySQL, memasang route `/api/berkas/*`, `/api/siaran`, `/api/tugas/*`, memindahkan file produksi, memilih tempat file (disk vs S3).
+
+Hitungan (1 Jan 2027): **217 RPC** terdaftar; suite penuh **45 berkas uji / 139 tes pembanding PG vs MySQL lolos semua** (±14 menit).
