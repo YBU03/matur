@@ -35,7 +35,8 @@ export function pesanGalat(e: unknown): string {
     case 1062: { // Duplicate entry 'v' for key 'tabel.kunci'
       const n = m.match(/for key '([^']+)'/)?.[1] ?? "";
       const k = peta().get(n);
-      return k ? `duplicate key value violates unique constraint "${k.nama}"` : m;
+      // indeks unik parsial (006_unik_parsial.sql) memakai nama indeks PG apa adanya
+      return n ? `duplicate key value violates unique constraint "${k?.nama ?? n.split(".").pop()}"` : m;
     }
     case 1048: { // Column 'c' cannot be null
       const c = m.match(/Column '([^']+)'/)?.[1];

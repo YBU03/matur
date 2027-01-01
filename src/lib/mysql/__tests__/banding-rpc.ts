@@ -30,14 +30,15 @@ export async function siapkanUji(url: string) {
   const o1 = o.find((x) => x.nama === "Ruma Kopiaksa")!.id as string, o2 = o.find((x) => x.nama === "Ruma Outlet 2")!.id as string;
 
   async function banding(nama: string, siapa: string | null, pgSql: string, my: (k: Konteks) => Promise<unknown>, opsi: OpsiBanding = {}) {
-    const uid = siapa ? id[siapa] : null;
+    const layanan = siapa === "layanan"; // service_role (tugas terjadwal / fungsi server)
+    const uid = siapa && !layanan ? id[siapa] : null;
     const mulai = Date.now();
     const abaikanKolom = [...ABAIKAN_DASAR, ...(opsi.abaikan ?? [])];
-    const a = jalankanPg(uid, pgSql, { mulai, abaikanKolom, siapkan: opsi.pg });
+    const a = jalankanPg(uid, pgSql, { mulai, abaikanKolom, siapkan: opsi.pg, peran: layanan ? "service_role" : undefined });
     const fn = pgSql.match(/^select (?:coalesce\(json_agg\(x(?: order by x)?\), '\[\]'\) from (?:\(select \* from )?|\* from )?(\w+)\(/)![1];
     const b = await db.denganPengguna(uid, (c) => jalankanMy(c, async () => {
-      if (!R.bolehEksekusi(fn, uid)) throw new Error(`permission denied for function ${fn}`);
-      return my({ c, uid });
+      if (!layanan && !R.bolehEksekusi(fn, uid)) throw new Error(`permission denied for function ${fn}`);
+      return my({ c, uid, layanan });
     }, { mulai, abaikanKolom, siapkan: opsi.my ? () => opsi.my!(c) : undefined }));
     expect(b.galat, `${nama}: galat`).toBe(a.galat);
     if (opsi.harusOk) { // skenario sukses harus benar-benar sukses (bukan sama-sama galat)

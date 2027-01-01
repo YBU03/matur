@@ -115,8 +115,8 @@ function snapshotPgSql(tag: string) {
 }
 
 /** Jalankan `sql` (mis. "select fungsi(...)") di PG sebagai uid, catat hasil & selisih seluruh tabel. Selalu ROLLBACK. */
-export function jalankanPg(uid: string | null, sql: string, opsi: { mulai: number; abaikanKolom?: string[]; peran?: "authenticated" | "anon"; siapkan?: string }): HasilSisi {
-  const klaim = uid ? JSON.stringify({ sub: uid, role: "authenticated" }) : "";
+export function jalankanPg(uid: string | null, sql: string, opsi: { mulai: number; abaikanKolom?: string[]; peran?: "authenticated" | "anon" | "service_role"; siapkan?: string }): HasilSisi {
+  const klaim = uid ? JSON.stringify({ sub: uid, role: "authenticated" }) : opsi.peran === "service_role" ? JSON.stringify({ role: "service_role" }) : "";
   const skrip = `\\set ON_ERROR_STOP 0
 begin;
 ${opsi.siapkan ? `${opsi.siapkan.replace(/;\s*$/, "")} \\g /dev/null` : ""}

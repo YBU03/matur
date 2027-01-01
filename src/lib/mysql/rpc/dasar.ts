@@ -9,7 +9,9 @@ export type Konteks = { c: PoolConnection; uid: string | null; alasanLepas?: str
   /** Pemicu DEFERRABLE INITIALLY DEFERRED: dijalankan di akhir panggilRpc (setara saat COMMIT di PG). */
   tunda?: Map<string, (k: Konteks) => Promise<void>>;
   /** Penulisan dari dalam pemicu lain (pg_trigger_depth() > 1). */
-  dalamPemicu?: boolean };
+  dalamPemicu?: boolean;
+  /** Peran service_role (tugas terjadwal/fungsi server tepercaya): lolos hak eksekusi RPC & kebijakan file. */
+  layanan?: boolean };
 
 export class GalatRpc extends Error {}
 

@@ -39,6 +39,7 @@ import * as LP from "./laporan-proyeksi";
 import * as HR from "./hrd";
 import * as HJ from "./hrd-jadwal";
 import { jalankanTunda } from "./tulis";
+import * as RT from "./retensi";
 import { ambilTopik, buangTopik, terbitkan } from "../siaran";
 import * as GF from "./gaji-final";
 import * as PL from "./proyek-lanjut";
@@ -250,6 +251,11 @@ export const REGISTRI: Record<string, Port> = {
   jadwal_mitra_mingguan: (k, a) => HJ.jadwalMitraMingguan(k, a as never),
   daftar_foto_absen_hapus: (k, a) => HJ.daftarFotoAbsenHapus(k, a as never),
   pengaturan_retensi_foto: (k, a) => HJ.pengaturanRetensiFoto(k, a as never),
+  antrean_foto_absen_bersih: (k, a) => RT.antreanFotoAbsenBersih(k, a as never),
+  foto_absen_siapkan_hapus: (k, a) => RT.fotoAbsenSiapkanHapus(k, a as never),
+  foto_absen_selesaikan_hapus: (k, a) => RT.fotoAbsenSelesaikanHapus(k, a as never),
+  kosongkan_sampah: (k) => RT.kosongkanSampah(k),
+  tutup_kas_otomatis: (k) => RT.tutupKasOtomatis(k),
   id_staf_outlet: (k) => HJ.idStafOutlet(k),
   buka_penggajian: (k, a) => GF.bukaPenggajian(k, a as never),
   finalkan_penggajian: (k, a) => GF.finalkanPenggajian(k, a as never),
@@ -269,7 +275,7 @@ export function bolehEksekusi(nama: string, uid: string | null) {
 
 /** supabase.rpc(nama, argumen) versi MySQL. */
 export async function panggilRpc(k: Konteks, nama: string, argumen: Args = {}) {
-  if (!bolehEksekusi(nama, k.uid)) throw new GalatRpc(`permission denied for function ${nama}`);
+  if (!k.layanan && !bolehEksekusi(nama, k.uid)) throw new GalatRpc(`permission denied for function ${nama}`);
   const port = REGISTRI[nama];
   if (!port) throw new GalatRpc(`RPC ${nama} belum diport ke MySQL`);
   const hasil = await port(k, argumen);

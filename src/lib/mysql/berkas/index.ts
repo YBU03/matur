@@ -100,10 +100,10 @@ async function jagaFotoAbsensi(k: Konteks, o: Record<string, unknown>, layanan: 
   const log = await satu(k, `SELECT 1 FROM log_aktivitas l WHERE l.entitas = 'storage.absensi' AND l.aksi = 'hapus_foto_absen_dimulai'
     AND JSON_UNQUOTE(JSON_EXTRACT(l.nilai_baru, '$.status')) = 'menunggu' AND l.waktu > UTC_TIMESTAMP(6) - INTERVAL 15 MINUTE
     AND JSON_CONTAINS(JSON_EXTRACT(l.nilai_baru, '$.files'), JSON_OBJECT('path', ?))
-    AND ((JSON_EXTRACT(l.nilai_baru, '$.otomatis') = TRUE AND l.pengguna_id IS NULL AND ? AND EXISTS (SELECT 1 FROM retensi_absen_internal__pengaturan r WHERE r.id AND ? < UTC_TIMESTAMP(6) - INTERVAL r.hari DAY
+    AND ((JSON_UNQUOTE(JSON_EXTRACT(l.nilai_baru, '$.otomatis')) = 'true' AND l.pengguna_id IS NULL AND ? AND EXISTS (SELECT 1 FROM retensi_absen_internal__pengaturan r WHERE r.id AND ? < UTC_TIMESTAMP(6) - INTERVAL r.hari DAY
       AND (r.jadwal = 'harian' OR DATE(UTC_TIMESTAMP() + INTERVAL 7 HOUR) >= LAST_DAY(UTC_TIMESTAMP() + INTERVAL 7 HOUR) - INTERVAL 7 DAY)))
-      OR (JSON_EXTRACT(l.nilai_baru, '$.otomatis') = FALSE AND l.pengguna_id = ? AND ?)
-      OR (JSON_EXTRACT(l.nilai_baru, '$.otomatis') = FALSE AND l.pengguna_id IS NOT NULL AND ?)) LIMIT 1`,
+      OR (JSON_UNQUOTE(JSON_EXTRACT(l.nilai_baru, '$.otomatis')) = 'false' AND l.pengguna_id = ? AND ?)
+      OR (JSON_UNQUOTE(JSON_EXTRACT(l.nilai_baru, '$.otomatis')) = 'false' AND l.pengguna_id IS NOT NULL AND ?)) LIMIT 1`,
   [o.name, layanan ? 1 : 0, o.created_at, k.uid, (await punyaPeran(k, ["owner", "admin_pusat"])) ? 1 : 0, layanan ? 1 : 0]);
   if (!log) throw new GalatRpc("Foto absensi hanya dapat dihapus melalui proses pembersihan yang tercatat");
 }
