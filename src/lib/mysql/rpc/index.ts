@@ -48,6 +48,7 @@ import * as PG_ from "./pengaturan";
 import * as LN from "./lain";
 import * as SM from "./simulasi";
 import * as TP from "./terlewat-pos";
+import * as TT from "./terlewat-pos-tim";
 
 type Args = Record<string, unknown>;
 type Port = (k: Konteks, a: Args) => Promise<unknown>;
@@ -282,6 +283,20 @@ export const REGISTRI: Record<string, Port> = {
   catat_kasbon: (k, a) => TP.catatKasbon(k, a as never),
   verifikasi_setoran: (k, a) => TP.verifikasiSetoran(k, a as never),
   koreksi_rekonsiliasi: (k, a) => TP.koreksiRekonsiliasi(k, a as never),
+  akses_pos_staf: (k, a) => TT.aksesPosStaf(k, a as never),
+  atur_tablet_pos: (k, a) => TT.aturTabletPos(k, a as never),
+  email_login_staf: (k, a) => TT.emailLoginStaf(k, a as never),
+  atur_operasional_outlet: (k, a) => TT.aturOperasionalOutlet(k, a as never),
+  reset_akses_pos: (k, a) => TT.resetAksesPos(k, a as never),
+  gabung_pos_tim: (k, a) => TT.gabungPosTim(k, a as never),
+  kunci_pos_tim: (k, a) => TT.kunciPosTim(k, a as never),
+  tutup_pos_tim: (k, a) => TT.tutupPosTim(k, a as never),
+  perpanjang_pos_tim: (k, a) => TT.perpanjangPosTim(k, a as never),
+  minta_tablet_pos: (k, a) => TT.mintaTabletPos(k, a as never),
+  minta_pindah_pos: (k, a) => TT.mintaPindahPos(k, a as never),
+  selesaikan_pindah_pos: (k, a) => TT.selesaikanPindahPos(k, a as never),
+  batal_pindah_pos: (k, a) => TT.batalPindahPos(k, a as never),
+  tutup_pos_lama: (k, a) => TT.tutupPosLama(k, a as never),
 };
 
 let HAK: Record<string, { anon: boolean; authenticated: boolean }> | null = null;

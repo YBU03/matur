@@ -169,6 +169,23 @@ for (const t of [...TAMBAHAN, ...katalog]) {
   process.stdout.write(`${r.beda || !r.total_bigint_sama ? "✗" : "✓"} ${nama} ${sumber.size}/${target.size}${r.beda ? ` beda=${r.beda}` : ""}${presisi ? ` json-presisi=${presisi}` : ""}\n`);
 }
 
+// Samakan penghitung AUTO_INCREMENT dengan sequence PostgreSQL (identity/serial): ID baru sesudah cutover melanjutkan
+// nomor Supabase, bukan max(id)+1 (PG bisa sudah melompat karena baris terhapus/rollback).
+hasil.urutan = [];
+for (const t of katalog) for (const c of t.columns) {
+  if (!c.identity && !/nextval\(/.test(c.default ?? "")) continue;
+  if (hanya.length && !hanya.includes(namaTabel(t.schema, t.table))) continue;
+  const seq = pg(`select pg_get_serial_sequence('${pid(t.schema)}.${pid(t.table)}', '${c.name}');`).trim();
+  if (!seq) continue;
+  const [nilai, dipanggil] = pg(`select last_value, is_called from ${seq};`).trim().split("|");
+  const lanjut = BigInt(nilai) + (dipanggil === "t" ? 1n : 0n);
+  const nama = namaTabel(t.schema, t.table);
+  const maks = BigInt(my(`SELECT COALESCE(MAX(${mid(c.name)}), 0) FROM ${mid(nama)};`).trim() || "0");
+  const target = lanjut > maks ? lanjut : maks + 1n;
+  my(`ALTER TABLE ${mid(nama)} AUTO_INCREMENT = ${target};`);
+  hasil.urutan.push({ tabel: nama, kolom: c.name, auto_increment: String(target) });
+}
+
 // FK orphan check (FKs were disabled while loading)
 for (const t of katalog) for (const c of t.constraints ?? []) {
   if (c.type !== "f" || ["auth", "storage", "vault"].includes(c.ref_schema)) continue;
