@@ -1,4 +1,5 @@
 // M1: port RPC pengguna, profil & PIN staf (definisi PostgreSQL = salinan lokal = produksi kecuali disebut).
+import { catatUbah } from "../siaran";
 import { randomUUID } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { GalatRpc, q, satu, type Konteks } from "./dasar";
@@ -242,6 +243,7 @@ export async function hapusPengguna(k: Konteks, { p_uid }: { p_uid: string }) {
     // auth.users ON DELETE CASCADE → pengguna → (cascade FK MySQL yang sama dengan PG).
     await hapus(k, "penugasan", "pengguna_id = ?", [p_uid]); // cascade PG ikut memicu log purge penugasan
     await k.c.query("DELETE FROM pengguna WHERE id = ?", [p_uid]);
+    await catatUbah(k, "pengguna", { id: p_uid }, null);
     await k.c.query("DELETE FROM sesi_login WHERE akun_id = ?", [p_uid]);
     await k.c.query("DELETE FROM akun WHERE id = ?", [p_uid]);
     hasil = "dihapus";

@@ -2,6 +2,7 @@
 // Pratinjau (pratinjau=true) menjalankan seluruh perhitungan lalu dibatalkan (SAVEPOINT) dan mengembalikan hasil.
 // Catatan: sidik_preview dihitung dari bahan yang sama dengan PostgreSQL, tetapi teks JSON-nya tidak identik byte
 // (skala numeric), jadi pratinjau dari database lama tidak berlaku sesudah pindah — cukup lihat pratinjau ulang.
+import { catatOutlet } from "../siaran";
 import { createHash, randomUUID } from "node:crypto";
 import { GalatRpc, aturanTutupBuku, awalOp, q, satu, tambahHari, tglOp, type Konteks } from "./dasar";
 import { bolehOutlet, punyaPeran } from "./izin";
@@ -217,6 +218,7 @@ export async function simpanKoreksiPenjualan(k: Konteks, a: { p: Json | null }) 
   const cash = h.seharusnya == null || s.modal_laci == null ? null : Number(h.seharusnya) - Number(s.modal_laci);
   const setoran = s.setoran == null ? null : Number(s.setoran);
   await k.c.query("UPDATE sesi_kas SET seharusnya = ?, kas_seharusnya = ?, selisih = ? WHERE id = ?", [cash, h.seharusnya, setoran == null || cash == null ? null : setoran - cash, s.id]);
+  await catatOutlet(k, String(s.outlet_id), ["transaksi", "item_transaksi", "pembayaran", "sesi_kas"], { antrean: true });
   const sesudah = (await rincianKoreksiPenjualan(k, { tid: tid! })) as Json | null;
   const lamaObj: Json = {};
   for (const [b, j] of stokLama) lamaObj[b] = angka(j);

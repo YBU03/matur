@@ -1,4 +1,5 @@
 // M4a: port atur_tabel_harian, tambah/ganti_nama_kategori_biaya, simpan/hapus_laporan_internal, karyawan_laporan, periode_laporan, jam_penjualan_tanggal.
+import { catatOutlet } from "../siaran";
 import { aturanTutupBuku, awalOp, GalatRpc, keUtcMikro, q, satu, tambahHari, tglOp, tglOpSql, type Konteks } from "./dasar";
 import { bolehOutlet, punyaPeran } from "./izin";
 import { catatLog, jsonbTeks, keJsonPg, peranDiOutlet, urutNama, waktuPgJson } from "./umum";
@@ -26,6 +27,7 @@ export async function aturTabelHarian(k: Konteks, a: { p_susunan?: unknown }) {
   const nilai = { urutan: ambil("urutan", []), sembunyi: ambil("sembunyi", []), tampil: ambil("tampil", []), lebar: ambil("lebar", {}) };
   await k.c.query("UPDATE perusahaan SET tabel_harian = ? WHERE id IS NOT NULL", [JSON.stringify(nilai)]);
   await catatLog(k, "atur_tabel_harian", "perusahaan", null, null, s);
+  await catatOutlet(k, null, ["perusahaan"]);
   return null;
 }
 
@@ -44,6 +46,7 @@ export async function gantiNamaKategoriBiaya(k: Konteks, a: { p_id: string | nul
   if (await namaBentrok(k, n, a.p_id)) throw new GalatRpc(`Kategori "${n}" sudah ada`);
   await k.c.query("UPDATE kategori_biaya SET nama = ? WHERE id = ?", [n, a.p_id]);
   await catatLog(k, "ganti_nama_kategori_biaya", "kategori_biaya", a.p_id, { nama: lama }, { nama: n });
+  await catatOutlet(k, null, ["kategori_biaya"]);
   return null;
 }
 
@@ -60,6 +63,7 @@ export async function tambahKategoriBiaya(k: Konteks, a: { p_nama: string | null
   const id = (await satu(k, "SELECT UUID() id"))!.id as string;
   await k.c.query("INSERT INTO kategori_biaya (id, nama, grup, urutan, harian) VALUES (?, ?, ?, ?, 1)", [id, n, g, urutan]);
   await catatLog(k, "tambah_kategori_biaya", "kategori_biaya", id, null, { nama: n, grup: g });
+  await catatOutlet(k, null, ["kategori_biaya"]);
   return id;
 }
 
@@ -111,6 +115,7 @@ export async function simpanLaporanInternal(k: Konteks, a: { p_data: unknown; p_
   else await k.c.query("INSERT INTO laporan_internal (outlet_id, periode, sumber, isian, baseline, snapshot, alasan, buka_at, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     [o, p, baru.sumber, js(baru.isian), js(baru.baseline), js(baru.snapshot), baru.alasan, buka, baru.updated_at, k.uid]);
   await auditReimburseInternal(k, baru, lama ?? null);
+  await catatOutlet(k, o, ["laporan_internal"]);
   return waktuPgJson(String(baru.updated_at));
 }
 
@@ -122,6 +127,7 @@ export async function hapusLaporanInternal(k: Konteks, a: { p_outlet: string | n
   if (a.p_versi != null && String(d.updated_at) !== keUtcMikro(a.p_versi)) throw new GalatRpc("Draft sudah diubah pengguna lain. Muat ulang sebelum menghapus.");
   await catatLog(k, "hapus_laporan_internal", "laporan_internal", `${a.p_outlet}|${a.p_periode}`, keJsonPg("laporan_internal", d), { dihapus: true, laporan_resmi_tetap: true });
   await k.c.query("DELETE FROM laporan_internal WHERE outlet_id = ? AND periode = ?", [a.p_outlet, a.p_periode]);
+  await catatOutlet(k, a.p_outlet, ["laporan_internal"]);
   return null;
 }
 

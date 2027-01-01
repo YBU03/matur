@@ -1,6 +1,7 @@
 // M5b-4: isi_data_simulasi & hapus_data_simulasi (Owner). Data mode 'simulasi' untuk latihan/demonstrasi laporan.
 // Catatan: PG memakai setseed(0.42)+random(); generator acak MySQL/Node berbeda, jadi ISI data tidak identik dengan PG
 // (jumlah hari, struktur, aturan dan konsistensi sama). Uji memeriksa struktur, bukan nilai acak.
+import { catatOutlet } from "../siaran";
 import { randomUUID } from "node:crypto";
 import { GalatRpc, hariIniWib, q, satu, tambahHari, tengahMalamWib, type Konteks } from "./dasar";
 import { punyaPeran } from "./izin";
@@ -23,6 +24,7 @@ export async function hapusDataSimulasi(k: Konteks, a: { p_outlet: string | null
   await k.c.query("DELETE FROM sesi_kas WHERE outlet_id = ? AND mode = 'simulasi'", [o]);
   await k.c.query("DELETE FROM mutasi_stok WHERE outlet_id = ? AND mode = 'simulasi'", [o]);
   await hapus(k, "stok", "outlet_id = ? AND mode = 'simulasi'", [o]);
+  await catatOutlet(k, o, ["transaksi", "item_transaksi", "pembayaran", "sesi_kas", "mutasi_stok"]);
   return null;
 }
 
@@ -138,5 +140,6 @@ export async function isiDataSimulasi(k: Konteks, a: { p_outlet: string | null }
      WHERE t.outlet_id = ? AND t.mode = 'simulasi' GROUP BY t.id, t.nomor, t.created_at, r.bahan_id`, [o, o]);
   for (const r of await q(k, "SELECT bahan_id, CAST(SUM(jumlah) AS CHAR) j FROM mutasi_stok WHERE mode = 'simulasi' AND outlet_id = ? GROUP BY bahan_id", [o]))
     await sisip(k, "stok", { mode: SIM, outlet_id: o, bahan_id: r.bahan_id, jumlah: r.j });
+  await catatOutlet(k, o, ["transaksi", "item_transaksi", "pembayaran", "sesi_kas", "mutasi_stok"]);
   return { hari: jmlHari, transaksi: jmlTrx };
 }

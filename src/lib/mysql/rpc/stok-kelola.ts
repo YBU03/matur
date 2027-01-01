@@ -1,4 +1,5 @@
 // M3b: port kelola_stok_outlet (stok_outlet_internal.perintah) dan laporan_stok_outlet (stok_outlet_internal.laporan).
+import { catatOutlet } from "../siaran";
 import { randomUUID } from "node:crypto";
 import { aturanTutupBuku, awalOp, GalatRpc, keUtcMikro, q, satu, tambahHari, tglOp, type Konteks } from "./dasar";
 import { punyaPeran } from "./izin";
@@ -27,6 +28,7 @@ async function pastikanStok(k: Konteks, o: string, b: string) {
   if (await satu(k, "SELECT 1 FROM stok WHERE mode = 'asli' AND outlet_id = ? AND bahan_id = ?", [o, b])) return;
   const id = randomUUID();
   await k.c.query("INSERT INTO stok (id, mode, outlet_id, bahan_id, jumlah) VALUES (?, 'asli', ?, ?, 0)", [id, o, b]);
+  await catatOutlet(k, o, ["stok"]);
   await catatLog(k, "create", "stok", id, null, keJsonPg("stok", (await satu(k, "SELECT * FROM stok WHERE id = ?", [id]))!));
 }
 const bahanAktif = (k: Konteks, b: string | null) => (b == null ? undefined : satu(k, "SELECT * FROM bahan WHERE id = ? AND mode = 'asli' AND deleted_at IS NULL", [b]));

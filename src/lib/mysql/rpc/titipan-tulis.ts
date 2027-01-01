@@ -1,5 +1,6 @@
 // M3: port RPC tulis titipan — barang/isi titipan, jadikan/keluarkan titipan, HPP titipan, produk keluar (marketing)
 // + trigger matur_internal.cek_titipan (titipan_masuk BEFORE INSERT).
+import { catatOutlet } from "../siaran";
 import { GalatRpc, hariIniWib, q, satu, type Konteks } from "./dasar";
 import { punyaPeran } from "./izin";
 import { catatLog, keJsonPg, kunci, peranDiOutlet } from "./umum";
@@ -116,7 +117,7 @@ export async function simpanIsiTitipan(k: Konteks, a: { p_menu: string; p_isi: u
     if ((qn ?? 0) <= 0) throw new GalatRpc("Jumlah isi harus lebih dari 0");
     const bid = uuidPg(teks(x?.barang_id));
     const ada = await satu(k, "SELECT qty FROM isi_titipan WHERE menu_id = ? AND barang_id = ?", [a.p_menu, bid]);
-    if (ada) await k.c.query("UPDATE isi_titipan SET qty = qty + CAST(? AS DECIMAL(38,10)) WHERE menu_id = ? AND barang_id = ?", [teks(x.qty), a.p_menu, bid]);
+    if (ada) { await k.c.query("UPDATE isi_titipan SET qty = qty + CAST(? AS DECIMAL(38,10)) WHERE menu_id = ? AND barang_id = ?", [teks(x.qty), a.p_menu, bid]); await catatOutlet(k, null, ["isi_titipan"]); }
     else await sisip(k, "isi_titipan", { menu_id: a.p_menu, barang_id: bid, qty: teks(x.qty) }, { tanpaId: true });
   }
   await sinkronHargaTitip(k, a.p_menu);

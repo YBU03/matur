@@ -1,4 +1,5 @@
 // M3b: port simpan_opname_terukur, terima_belanja_bahan (operasional_outlet_internal), salin_katalog_outlet (usaha_internal.salin).
+import { catatOutlet } from "../siaran";
 import { createHash, randomUUID } from "node:crypto";
 import { GalatRpc, hariIniWib, q, satu, type Konteks } from "./dasar";
 import { punyaPeran } from "./izin";
@@ -27,6 +28,7 @@ async function pastikanStok(k: Konteks, o: string, b: string) {
   if (await satu(k, "SELECT 1 FROM stok WHERE mode = 'asli' AND outlet_id = ? AND bahan_id = ?", [o, b])) return;
   const id = randomUUID();
   await k.c.query("INSERT INTO stok (id, mode, outlet_id, bahan_id, jumlah) VALUES (?, 'asli', ?, ?, 0)", [id, o, b]);
+  await catatOutlet(k, o, ["stok"]);
   await catatLog(k, "create", "stok", id, null, keJsonPg("stok", (await satu(k, "SELECT * FROM stok WHERE id = ?", [id]))!));
 }
 
@@ -112,6 +114,7 @@ export async function terimaBelanjaBahan(k: Konteks, a: { p: unknown }) {
   const nama = (await satu(k, "SELECT nama FROM pengguna WHERE id = ?", [k.uid]))?.nama ?? null;
   await k.c.query("UPDATE belanja_bahan_outlet SET hasil = ?, diterima_at = ?, diterima_oleh = ?, nama_penerima = ?, catatan = ? WHERE id = ?",
     [pItems === undefined ? null : JSON.stringify(pItems), kini(), k.uid, nama, catatan, r.id]);
+  await catatOutlet(k, String(r.outlet_id), ["belanja_bahan_outlet"]);
   return null;
 }
 
@@ -167,7 +170,7 @@ export async function salinKatalogOutlet(k: Konteks, a: { p: unknown }) {
       for (const h of await q(k, "SELECT menu_id, nama_hpp, seri, komponen, CAST(total_hpp AS CHAR) total_hpp, harga_jual FROM hpp_menu WHERE deleted_at IS NULL AND menu_id IN (?)", [ids]))
         await sisip(k, "hpp_menu", { menu_id: mm.get(String(h.menu_id)), nama_hpp: h.nama_hpp, seri: h.seri, komponen: typeof h.komponen === "string" ? h.komponen : JSON.stringify(h.komponen), total_hpp: h.total_hpp, harga_jual: h.harga_jual });
       for (const t of await q(k, "SELECT menu_id, barang_id, CAST(qty AS CHAR) qty FROM isi_titipan WHERE menu_id IN (?)", [ids]))
-        await k.c.query("INSERT INTO isi_titipan (menu_id, barang_id, qty) VALUES (?, ?, ?)", [mm.get(String(t.menu_id)), t.barang_id, t.qty]);
+        { await k.c.query("INSERT INTO isi_titipan (menu_id, barang_id, qty) VALUES (?, ?, ?)", [mm.get(String(t.menu_id)), t.barang_id, t.qty]); await catatOutlet(k, null, ["isi_titipan"]); }
     }
   }
   await ubah(k, "outlet", "id = ?", [o], { katalog_bersama: false });

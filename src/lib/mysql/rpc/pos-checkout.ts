@@ -2,6 +2,7 @@
 // → matur_internal.buat_transaksi (DEFINISI PRODUKSI 30 Des 2026) + trigger terkait.
 // Jalur akun tablet outlet (POS sehari-hari). Jalur lama akun non-tablet (checkout_lama) BELUM diport → galat jelas.
 // Sinyal realtime (sinyal_dashboard/sinyal_antrean/siar_perubahan) TIDAK di sini: dikirim aplikasi setelah COMMIT (M5).
+import { catatOutlet } from "../siaran";
 import { randomUUID } from "node:crypto";
 import { GalatRpc, n, q, satu, sekarangMysql, type Konteks } from "./dasar";
 import { catatLog, jsonbTeks, keJsonPg, jumlahVarian, kunci, menuBoleh, peranDiOutlet, sha256, waktuPgJson } from "./umum";
@@ -65,9 +66,11 @@ export async function siapkanLangsung(k: KonteksPos, o: string, rahasia: string,
     await k.c.query(`INSERT INTO sesi_kas (id, outlet_id, kasir_id, dibuka_oleh, nama_kasir, pos_tim, kas_harian, modal_laci, tanggal_shift, perangkat_id, batas_at, dibuka_at)
       VALUES (?, ?, ?, ?, ?, TRUE, TRUE, 0, ?, ?, ?, ?)`, [id, o, k.uid, k.uid, "Kas " + nama, tglWib, dev, JAUH, kini]);
     await catatLog(k, "buka_kas_pos_langsung", "sesi_kas", id, null, { modal: 0, otomatis: true });
+    await catatOutlet(k, o, ["sesi_kas"]);
     s = await satu(k, "SELECT * FROM sesi_kas WHERE id = ?", [id]);
   } else if (s.batas_at !== JAUH || !Number(s.kas_harian)) {
     await k.c.query("UPDATE sesi_kas SET batas_at = ?, kas_harian = TRUE WHERE id = ?", [JAUH, s.id]);
+    await catatOutlet(k, o, ["sesi_kas"]);
     s = await satu(k, "SELECT * FROM sesi_kas WHERE id = ?", [s.id]);
   }
   const kat = await katalogPos(k, o);
@@ -285,6 +288,7 @@ async function buatTransaksiInti(k: KonteksPos, p: Json) {
     await k.c.query("INSERT INTO pembayaran (id, transaksi_id, metode, nominal, diterima) VALUES (UUID(), ?, ?, ?, ?)", [id, b.metode, Number(b.nominal), b.metode === "tunai" ? (b.diterima == null ? Number(b.nominal) : Number(b.diterima)) : null]);
   }
   await batalkanVerifikasi(k, id);
+  await catatOutlet(k, outlet, ["transaksi", "item_transaksi", "pembayaran", "sesi_kas"], { antrean: true });
   // kasir → gudang: potong stok sesuai resep (agregat per bahan)
   const pakai = await q(k, `SELECT r.bahan_id, SUM(r.takaran * x.qty * IF(r.varian_id IS NULL, 1, ((CHAR_LENGTH(CAST(x.varian_ids AS CHAR)) - CHAR_LENGTH(REPLACE(CAST(x.varian_ids AS CHAR), r.varian_id, ''))) DIV 36))) jml
     FROM item_transaksi x JOIN resep r ON r.menu_id = x.menu_id AND r.deleted_at IS NULL AND (r.varian_id IS NULL OR JSON_CONTAINS(x.varian_ids, JSON_QUOTE(r.varian_id)))
@@ -328,6 +332,7 @@ export async function geserStok(k: Konteks, mode: string, outlet: string | null,
   }
   await k.c.query("INSERT INTO mutasi_stok (id, mode, outlet_id, bahan_id, jumlah, jenis, ref_id, keterangan, hpp_gudang, dibuat_oleh, created_at) VALUES (UUID(), ?, ?, ?, CAST(? AS DECIMAL(38,10)), ?, ?, ?, ?, ?, UTC_TIMESTAMP(6))",
     [mode, outlet, bahan, jumlah, jenis, ref, ket, hppGudang, k.uid]);
+  await catatOutlet(k, outlet, ["stok", "mutasi_stok"]);
 }
 
 /** trigger tutup_draft_dibayar (+ isi_nama_draft & log_pesanan_draft pada UPDATE). */

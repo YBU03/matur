@@ -1,4 +1,5 @@
 // M3b: port atur_resep_menu, atur_varian_menu (menu_internal), atur_rumus_hpp, tambah_hpp.
+import { catatOutlet } from "../siaran";
 import { GalatRpc, q, satu, type Konteks } from "./dasar";
 import { punyaPeran } from "./izin";
 import { catatLog } from "./umum";
@@ -124,6 +125,7 @@ export async function aturRumusHpp(k: Konteks, a: { p_rumus: unknown; p_grup: un
   const label = lbl == null ? null : [...lbl].slice(0, 60).join("");
   const rumus = { kiriman_gudang: boolPg(ambil(r, "kiriman_gudang")) ?? true, titipan: boolPg(ambil(r, "titipan")) ?? true, label_titipan: label == null || label === "" ? "Tagihan snack & cheesecake" : label };
   await k.c.query("UPDATE perusahaan SET rumus_hpp = ? WHERE id IS NOT NULL", [JSON.stringify(rumus)]);
+  await catatOutlet(k, null, ["perusahaan"]);
   const g = a.p_grup ?? {};
   if (!objek(g)) throw new GalatRpc("cannot call jsonb_each_text on a non-object");
   for (const [kk, v] of Object.entries(g)) {

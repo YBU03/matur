@@ -39,6 +39,7 @@ import * as LP from "./laporan-proyeksi";
 import * as HR from "./hrd";
 import * as HJ from "./hrd-jadwal";
 import { jalankanTunda } from "./tulis";
+import { ambilTopik, buangTopik, terbitkan } from "../siaran";
 import * as GF from "./gaji-final";
 import * as PL from "./proyek-lanjut";
 import * as PG_ from "./pengaturan";
@@ -273,5 +274,20 @@ export async function panggilRpc(k: Konteks, nama: string, argumen: Args = {}) {
   if (!port) throw new GalatRpc(`RPC ${nama} belum diport ke MySQL`);
   const hasil = await port(k, argumen);
   await jalankanTunda(k);
+  return hasil;
+}
+
+/**
+ * Pintu utama aplikasi: jalankan RPC dalam satu transaksi (setara satu panggilan PostgREST), lalu siarkan topik
+ * realtime SETELAH COMMIT berhasil (rollback = tidak ada siaran, sama seperti realtime.send di PG).
+ */
+export async function rpcMysql(uid: string | null, nama: string, argumen: Args = {}) {
+  const { transaksiPengguna } = await import("../db");
+  let topik: string[] = [];
+  const hasil = await transaksiPengguna(uid, async (c) => {
+    const k: Konteks = { c, uid };
+    try { const h = await panggilRpc(k, nama, argumen); topik = ambilTopik(k); return h; } catch (e) { buangTopik(k); throw e; }
+  });
+  terbitkan(topik);
   return hasil;
 }

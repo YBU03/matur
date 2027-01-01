@@ -2,6 +2,7 @@
 // - catat_log / catat_log_sdm (daftar tabel & operasi: database/mysql/akses/trigger-log.json, diekspor dari produksi)
 // - trigger BEFORE yang mengubah baris (mis. versi_profil_outlet) didaftarkan di SEBELUM_UBAH.
 // Sinyal realtime (siar_perubahan, sinyal_dashboard, sinyal_antrean) BUKAN di sini: dikirim aplikasi setelah COMMIT (M5).
+import { catatUbah } from "../siaran";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -349,6 +350,7 @@ export async function sisip(k: Konteks, tabel: string, baris: Baris, opsi: { tan
   const pk = b.id !== undefined ? ["id"] : c;
   const [simpan] = await q(k, `SELECT * FROM \`${tabel}\` WHERE ${pk.map((x) => `\`${x}\` <=> ?`).join(" AND ")} LIMIT 1`, pk.map((x) => nilai(b[x])));
   await log(k, tabel, "ins", null, simpan);
+  await catatUbah(k, tabel, null, simpan);
   await SESUDAH_SISIP[tabel]?.(k, simpan);
   return simpan;
 }
@@ -368,6 +370,7 @@ export async function ubah(k: Konteks, tabel: string, where: string, params: unk
     if (c.length) await k.c.query(`UPDATE \`${tabel}\` SET ${c.map((x) => `\`${x}\` = ?`).join(", ")} WHERE \`${kunciPk}\` = ?`, [...c.map((x) => nilai(baru[x])), lama[kunciPk]]);
     const [simpan] = await q(k, `SELECT * FROM \`${tabel}\` WHERE \`${kunciPk}\` = ?`, [lama[kunciPk]]);
     await log(k, tabel, "upd", lama, simpan);
+    await catatUbah(k, tabel, lama, simpan);
     await SESUDAH_UBAH[tabel]?.(k, lama, simpan, perubahan);
     hasil.push(simpan);
   }
@@ -381,6 +384,7 @@ export async function hapus(k: Konteks, tabel: string, where: string, params: un
     await SEBELUM_HAPUS[tabel]?.(k, r);
     await k.c.query(`DELETE FROM \`${tabel}\` WHERE \`${kunciPk}\` = ?`, [r[kunciPk]]);
     await log(k, tabel, "del", r, null);
+    await catatUbah(k, tabel, r, null);
     await SESUDAH_HAPUS[tabel]?.(k, r);
   }
   return rows;
