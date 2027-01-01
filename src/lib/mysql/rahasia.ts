@@ -39,3 +39,8 @@ export async function bacaRahasia(c: PoolConnection, id: string | null | undefin
   const [r] = await c.query<RowDataPacket[]>("SELECT sandi FROM rahasia_app WHERE id = ?", [id]);
   return r[0] ? dekripsi(r[0].sandi as string) : null;
 }
+/** vault.decrypted_secrets WHERE name = … */
+export async function bacaRahasiaNama(c: PoolConnection, nama: string) {
+  const [r] = await c.query<RowDataPacket[]>("SELECT sandi FROM rahasia_app WHERE nama = ? LIMIT 1", [nama]);
+  return r[0] ? dekripsi(r[0].sandi as string) : null;
+}

@@ -42,6 +42,7 @@ import { jalankanTunda } from "./tulis";
 import * as GF from "./gaji-final";
 import * as PL from "./proyek-lanjut";
 import * as PG_ from "./pengaturan";
+import * as LN from "./lain";
 
 type Args = Record<string, unknown>;
 type Port = (k: Konteks, a: Args) => Promise<unknown>;
@@ -111,6 +112,15 @@ export const REGISTRI: Record<string, Port> = {
   setelan_mode_hemat: (k) => PG_.setelanModeHemat(k),
   atur_skema_outlet: (k, a) => PG_.aturSkemaOutlet(k, a as never),
   sidik_dashboard: (k) => PG_.sidikDashboard(k),
+  catat_waste: (k, a) => LN.catatWaste(k, a as never),
+  simpan_lembar_bantu: (k, a) => LN.simpanLembarBantu(k, a as never),
+  ubah_status_pesanan: (k, a) => LN.ubahStatusPesanan(k, a as never),
+  terima_pembelian: (k, a) => LN.terimaPembelian(k, a as never),
+  izinkan_diskon: (k, a) => LN.izinkanDiskon(k, a as never),
+  daftar_barang_aksi: (k, a) => LN.daftarBarangAksi(k, a as never),
+  qris_demo_pos: (k, a) => LN.qrisDemoPos(k, a as never),
+  qris_demo_publik: (k, a) => LN.qrisDemoPublik(k, a as never),
+  hapus_langganan_mati: (k, a) => LN.hapusLanggananMati(k, a as never),
   koreksi_bayar_belanja_proyek: (k, a) => PY.koreksiBayarBelanjaProyek(k, a as never),
   panel_alur_shift_pos: (k) => SH.panelAlurShiftPos(k),
   status_pos_tim: (k, a) => SH.statusPosTim(k, a as never),
