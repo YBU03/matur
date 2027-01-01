@@ -113,4 +113,24 @@ d("RPC terlewat: kas/setoran POS (PG vs MySQL)", async () => {
     await banding("panel kasir", "kasir1", `select panel_akses_pos_outlet()`, pn()[1], {});
     void anyId;
   });
+  it("setujui_jam_gaji, tolak_pengguna, tolak_staf", { timeout: T }, async () => {
+    const { banding } = u;
+    const sj = (slip: string, siapa: string) => [siapa, ...rpc("setujui_jam_gaji", { p_slip: slip }, { p_slip: "uuid" })] as const;
+    await banding("setujui jam", ...sj("39c6c200-a6e5-478d-ba46-4a5d8e4a6bfe", "hrd"), { harusOk: true });
+    await banding("setujui jam belum lengkap", ...sj("48660206-85e0-4a32-90a6-da094dcde844", "hrd"),
+      fixture([`update slip_gaji set hitungan_jam = '{"belum_lengkap": 2}' where id = '48660206-85e0-4a32-90a6-da094dcde844'`]));
+    await banding("setujui jam final", ...sj("990d723f-5598-4f20-958f-4406dc2350ea", "owner"), {});
+    await banding("setujui jam finance", ...sj("39c6c200-a6e5-478d-ba46-4a5d8e4a6bfe", "finance"), {});
+    const P = "b821becd-6920-4ebc-a9a1-320197bcefae";
+    const tp = (siapa: string, uid = P) => [siapa, ...rpc("tolak_pengguna", { p_uid: uid }, { p_uid: "uuid" })] as const;
+    await banding("tolak pengguna", ...tp("owner"), { harusOk: true });
+    await banding("tolak pengguna aktif (diam)", ...tp("adminpusat", u.id.kasir1), { harusOk: true });
+    await banding("tolak pengguna hrd", ...tp("hrd"), {});
+    const ts = (siapa: string, fx = {}) => [siapa, ...rpc("tolak_staf", { p_uid: P }, { p_uid: "uuid" }), fx] as const;
+    await banding("tolak staf hrd", ...ts("hrd", { harusOk: true }));
+    await banding("tolak staf gudang bukan staf_outlet", ...ts("gudang"));
+    await banding("tolak staf gudang staf_outlet", ...ts("gudang", { ...fixture([`update pengguna set permintaan = '{"jenis": "staf_outlet"}' where id = '${P}'`]), harusOk: true }));
+    await banding("tolak staf sudah ditugaskan", ...ts("hrd", fixture([`insert into penugasan(pengguna_id, outlet_id, peran) values ('${P}', '${u.o1}', 'kasir')`])));
+    await banding("tolak staf owner", ...ts("owner"));
+  });
 });

@@ -221,3 +221,34 @@ export async function koreksiRekonsiliasi(k: Konteks, a: { p_outlet: string; p_t
   await catatLog(k, "koreksi", "rekonsiliasi_kas_harian", `${a.p_outlet}:${tgl}`, lama ? keJsonPg("rekonsiliasi_kas_harian", lama) : { alasan: null, diubah_at: null, diubah_oleh: null, koreksi: null, modal_ditahan: null, outlet_id: null, tanggal: null }, { modal: a.p_modal, koreksi: a.p_koreksi, alasan: a.p_alasan });
   return null;
 }
+
+/** setujui_jam_gaji(p_slip) */
+export async function setujuiJamGaji(k: Konteks, a: { p_slip: string }) {
+  if (!k.uid || !(await punyaPeran(k, ["owner", "hrd"]))) throw new GalatRpc("Hanya HRD/Owner");
+  const g = await satu(k, "SELECT p.* FROM penggajian p JOIN slip_gaji x ON x.penggajian_id = p.id WHERE x.id = ? FOR UPDATE", [a.p_slip]);
+  if (!g || g.status !== "draft") throw new GalatRpc("Slip bukan draft");
+  const s = await satu(k, "SELECT hitungan_jam FROM slip_gaji WHERE id = ?", [a.p_slip]);
+  const hj = s?.hitungan_jam == null ? null : (typeof s.hitungan_jam === "string" ? JSON.parse(s.hitungan_jam) : s.hitungan_jam) as Json | null;
+  const bl = hj?.belum_lengkap;
+  if (bl != null && Number.parseInt(String(bl), 10) > 0) throw new GalatRpc("Lengkapi absen pulang lalu hitung ulang");
+  await ubah(k, "slip_gaji", "id = ?", [a.p_slip], { jam_disetujui: true, jam_disetujui_oleh: k.uid, jam_disetujui_at: keUtcMikro(new Date().toISOString()) });
+  return null;
+}
+
+/** tolak_pengguna(p_uid) */
+export async function tolakPengguna(k: Konteks, a: { p_uid: string }) {
+  if (!(await punyaPeran(k, ["owner", "admin_pusat"]))) throw new GalatRpc("Hanya Owner/Admin Pusat");
+  await ubah(k, "pengguna", "id = ? AND status = 'menunggu'", [a.p_uid], { status: "ditolak" });
+  return null;
+}
+
+/** tolak_staf(p_uid) */
+export async function tolakStaf(k: Konteks, a: { p_uid: string }) {
+  if (!(await punyaPeran(k, ["hrd", "admin_gudang"]))) throw new GalatRpc("Tidak diizinkan");
+  const hrd = await punyaPeran(k, ["hrd"]);
+  const p = await satu(k, `SELECT id FROM pengguna WHERE id = ? AND status = 'menunggu' AND NOT akun_tablet
+    AND (? OR JSON_UNQUOTE(JSON_EXTRACT(permintaan, '$.jenis')) = 'staf_outlet') FOR UPDATE`, [a.p_uid, hrd ? 1 : 0]);
+  if (!p || (await satu(k, "SELECT 1 FROM penugasan WHERE pengguna_id = ? LIMIT 1", [a.p_uid]))) throw new GalatRpc("Pendaftar sudah diproses atau tidak diizinkan");
+  await ubah(k, "pengguna", "id = ?", [a.p_uid], { status: "ditolak" });
+  return null;
+}
