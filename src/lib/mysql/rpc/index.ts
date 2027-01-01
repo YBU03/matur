@@ -43,6 +43,7 @@ import * as GF from "./gaji-final";
 import * as PL from "./proyek-lanjut";
 import * as PG_ from "./pengaturan";
 import * as LN from "./lain";
+import * as SM from "./simulasi";
 
 type Args = Record<string, unknown>;
 type Port = (k: Konteks, a: Args) => Promise<unknown>;
@@ -121,6 +122,8 @@ export const REGISTRI: Record<string, Port> = {
   qris_demo_pos: (k, a) => LN.qrisDemoPos(k, a as never),
   qris_demo_publik: (k, a) => LN.qrisDemoPublik(k, a as never),
   hapus_langganan_mati: (k, a) => LN.hapusLanggananMati(k, a as never),
+  isi_data_simulasi: (k, a) => SM.isiDataSimulasi(k, a as never),
+  hapus_data_simulasi: (k, a) => SM.hapusDataSimulasi(k, a as never),
   koreksi_bayar_belanja_proyek: (k, a) => PY.koreksiBayarBelanjaProyek(k, a as never),
   panel_alur_shift_pos: (k) => SH.panelAlurShiftPos(k),
   status_pos_tim: (k, a) => SH.statusPosTim(k, a as never),
