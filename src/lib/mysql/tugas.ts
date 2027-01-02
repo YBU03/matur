@@ -14,6 +14,8 @@ export const JADWAL = {
   "kosongkan-sampah": "15 19 * * *",
   "tutup-kas-otomatis": "23 * * * *",
   "bersihkan-foto-absen-30-hari": "0 20 * * *",
+  "pengingat-shift": "*/10 * * * *",
+  "notif-stok": "7 * * * *",
 } as const;
 export type NamaTugas = keyof typeof JADWAL;
 
@@ -82,6 +84,8 @@ export async function jalankanTugas(nama: NamaTugas) {
       // setara retensi_absen_internal.jalankan(false): hanya jalan bila jadwal harian atau 7 hari terakhir bulan (dicek di SQL_LAYAK)
       return jalankanRetensiFoto(false);
     }
+    case "pengingat-shift": return (await import("./notif-terjadwal")).kirimPengingatShift();
+    case "notif-stok": return (await import("./notif-terjadwal")).kirimNotifStok();
   }
 }
 
