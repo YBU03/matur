@@ -38,7 +38,11 @@ Total aplikasi terkunci: **±3 menit**. Tidak ada transaksi pada jendela itu.
 - **File**: disk `~/berkas/<bucket>/<path>` + metadata `storage__objects`, dilayani `/api/berkas/*`.
 - **Realtime**: `src/lib/mysql/siaran.ts` (SSE `/api/siaran`), topik sama `t:<tabel>[:…]`.
 - **Tugas terjadwal**: cron Hostinger memanggil `~/tugas.sh <nama>` → `POST /api/tugas/<nama>` dengan header `x-tugas-kunci`
-  (`tutup-kas-otomatis` `23 * * * *`, `kosongkan-sampah` `15 19 * * *`, `bersihkan-foto-absen-30-hari` `0 20 * * *`, UTC).
+  (`tutup-kas-otomatis` `23 * * * *`, `kosongkan-sampah` `15 19 * * *`, `bersihkan-foto-absen-30-hari` `0 20 * * *`,
+  `pengingat-shift` `*/10 * * * *`, `notif-stok` `7 * * * *`, UTC). Dua terakhir ditambahkan 2 Jan 2027 17.00 WIB
+  (`src/lib/mysql/notif-terjadwal.ts`, port `kirim_pengingat_shift`/`kirim_notif_stok`; push langsung lewat `src/lib/push-kirim.ts`).
+  Semua jadwal pg_cron Supabase dinonaktifkan (`cron.alter_job … active := false`, bisa dibalik); penanda terkirim
+  (7 pengingat, 45 stok) disalin ke MariaDB agar tidak ada notifikasi ganda.
 - **BNI**: route `/api/integrasi/bni/*` diproses lokal (`bniLokal`), tidak lagi lewat Edge Supabase. Panel uji SNAP sandbox
   belum tersedia di server baru (menampilkan pesan).
 - **Akses DB untuk pemeliharaan**: SSH Hostinger (nyalakan seperlunya, matikan lagi) + klien `mysql` dengan file
@@ -62,6 +66,8 @@ ke MariaDB setelah 06.50 tidak ikut kembali** dan harus dimasukkan ulang. Makin 
 - [x] Dihapus (shred) dari server: URI DB Supabase, kunci rahasia Supabase, `env-m7.txt`; `node_modules`/log migrasi.
 - [x] SSH dimatikan.
 - [x] 2 Jan 2027 ±07.45 WIB: 20 alamat gambar yang masih menunjuk Supabase Storage (18 `menu.foto_url`, 2 `outlet.qris_url` Kominot/UHB) diubah ke `/api/berkas/publik/<bucket>/<path>` di MariaDB; file sudah ada di `~/berkas`, 20/20 tampil 200. Sisa `supabase.co` hanya di riwayat `log_aktivitas` (dibiarkan sebagai sejarah). Setelah ini aplikasi tidak bergantung pada Supabase sama sekali.
+- [x] Vercel project `matoer`: build otomatis dimatikan (`commandForIgnoringBuildStep: exit 0`) dan seluruh deployment
+  dikunci Vercel Authentication (`matur-alpha.vercel.app` tidak bisa dipakai). **Pemilik** tinggal klik Delete Project di dashboard Vercel.
 - [ ] **Pemilik**: cabut kunci rahasia Supabase (`sb_secret_…`) dan reset password database Supabase.
 - [ ] Opsional: `BREVO_API_KEY`/`EMAIL_PENGIRIM` belum diisi di Hostinger (hanya bila fitur email dipakai).
 - [ ] Setelah beberapa hari stabil: putuskan turun paket/berhenti langganan Supabase (data tetap tersimpan sebagai arsip
