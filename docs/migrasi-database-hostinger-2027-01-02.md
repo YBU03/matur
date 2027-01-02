@@ -61,6 +61,7 @@ ke MariaDB setelah 06.50 tidak ikut kembali** dan harus dimasukkan ulang. Makin 
 
 - [x] Dihapus (shred) dari server: URI DB Supabase, kunci rahasia Supabase, `env-m7.txt`; `node_modules`/log migrasi.
 - [x] SSH dimatikan.
+- [x] 2 Jan 2027 ±07.45 WIB: 20 alamat gambar yang masih menunjuk Supabase Storage (18 `menu.foto_url`, 2 `outlet.qris_url` Kominot/UHB) diubah ke `/api/berkas/publik/<bucket>/<path>` di MariaDB; file sudah ada di `~/berkas`, 20/20 tampil 200. Sisa `supabase.co` hanya di riwayat `log_aktivitas` (dibiarkan sebagai sejarah). Setelah ini aplikasi tidak bergantung pada Supabase sama sekali.
 - [ ] **Pemilik**: cabut kunci rahasia Supabase (`sb_secret_…`) dan reset password database Supabase.
 - [ ] Opsional: `BREVO_API_KEY`/`EMAIL_PENGIRIM` belum diisi di Hostinger (hanya bila fitur email dipakai).
 - [ ] Setelah beberapa hari stabil: putuskan turun paket/berhenti langganan Supabase (data tetap tersimpan sebagai arsip
